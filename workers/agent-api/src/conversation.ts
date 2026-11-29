@@ -14,8 +14,14 @@ interface ConversationRecord {
   messages: ConversationMessage[];
   latestResponseId?: string;
   pendingToolCallId?: string;
+  hasUnlinkedMessage?: boolean;
   inFlight?: { id: string; expiresAt: number };
   updatedAt: number;
+}
+
+export interface RunContext {
+  previousResponseId: string | null;
+  history: Array<Pick<ConversationMessage, 'role' | 'content'>>;
 }
 
 interface ConversationIndexRecord {
@@ -40,7 +46,7 @@ export class AgentConversation {
 
   async fetch(request: Request): Promise<Response> {
     const body = await request.json() as {
-      action: "history" | "append" | "set_response" | "delete_conversation" | "list" | "get_index" | "upsert_index" | "rename_index" | "auto_title" | "delete_index" | "begin_run" | "finish_run" | "abort_run" | "reserve_budget";
+      action: "history" | "append" | "set_response" | "delete_conversation" | "list" | "get_index" | "upsert_index" | "rename_index" | "auto_title" | "delete_index" | "begin_run" | "record_user_message" | "finish_run" | "abort_run" | "reserve_budget";
       ownerKey: string;
       message?: ConversationMessage;
       latestResponseId?: string;
@@ -52,12 +58,13 @@ export class AgentConversation {
       requestType?: string;
       previousResponseId?: string;
       callId?: string;
+      messageId?: string;
       pendingToolCallId?: string;
       perMinute?: number;
       perDay?: number;
     };
     if (body.action === 'reserve_budget') return this.reserveBudget(body.perMinute!, body.perDay!);
-    if (['begin_run', 'finish_run', 'abort_run'].includes(body.action)) return this.handleRun(body);
+    if (['begin_run', 'record_user_message', 'finish_run', 'abort_run'].includes(body.action)) return this.handleRun(body);
     if (["list", "get_index", "upsert_index", "rename_index", "auto_title", "delete_index"].includes(body.action)) return this.handleIndex(body);
 
     const current = await this.state.storage.get("conversation") as ConversationRecord | undefined;
@@ -121,7 +128,7 @@ export class AgentConversation {
 
   private async handleRun(body: {
     action: string; ownerKey: string; runId?: string; requestType?: string;
-    previousResponseId?: string; callId?: string; latestResponseId?: string;
+    previousResponseId?: string; callId?: string; latestResponseId?: string; messageId?: string;
     pendingToolCallId?: string; message?: ConversationMessage;
   }) {
     const response = await this.state.storage.transaction(async (storage: any) => {
@@ -142,10 +149,27 @@ export class AgentConversation {
           inFlight: { id: body.runId!, expiresAt: Date.now() + 5 * 60_000 }
         };
         await storage.put('conversation', next);
-        return Response.json({ previousResponseId: current?.latestResponseId ?? null });
+        const isMessage = body.requestType === 'message';
+        // A pending tool needs its matching output. A failed user turn is absent from the provider chain.
+        const canLink = !isMessage || (!current?.pendingToolCallId && !current?.hasUnlinkedMessage);
+        return Response.json({
+          previousResponseId: canLink ? current?.latestResponseId ?? null : null,
+          history: isMessage ? modelHistory(current?.messages ?? [], body.messageId) : []
+        } satisfies RunContext);
       }
       if (!current || current.inFlight?.id !== body.runId) {
         return Response.json({ error: 'Conversation run is no longer active' }, { status: 409 });
+      }
+      if (body.action === 'record_user_message') {
+        if (!body.message) return Response.json({ error: 'A user message is required' }, { status: 400 });
+        await storage.put('conversation', {
+          ...current,
+          messages: upsertMessage(current.messages, body.message).slice(-60),
+          latestResponseId: current.pendingToolCallId ? undefined : current.latestResponseId,
+          pendingToolCallId: undefined,
+          hasUnlinkedMessage: true
+        } satisfies ConversationRecord);
+        return Response.json({ ok: true });
       }
       if (body.action === 'abort_run') {
         await storage.put('conversation', { ...current, inFlight: undefined });
@@ -156,6 +180,7 @@ export class AgentConversation {
         messages: body.message ? upsertMessage(current.messages, body.message).slice(-60) : current.messages,
         latestResponseId: body.latestResponseId,
         pendingToolCallId: body.pendingToolCallId,
+        hasUnlinkedMessage: false,
         inFlight: undefined,
         updatedAt: Date.now()
       } satisfies ConversationRecord);
@@ -192,7 +217,9 @@ export class AgentConversation {
     if (body.action === "rename_index" || body.action === "auto_title") {
       const existing = current?.conversations.find((item) => item.id === body.conversationId);
       if (!existing) return Response.json({ error: "Conversation not found" }, { status: 404 });
-      if (body.action === "auto_title" && existing.manualTitle) return Response.json({ ok: true, skipped: true });
+      if (body.action === "auto_title" && (existing.manualTitle || (existing.titleUpdatedTurn ?? 0) >= (body.titleUpdatedTurn ?? 0))) {
+        return Response.json({ ok: true, skipped: true });
+      }
       const title = body.title?.trim().slice(0, 48);
       if (!title) return Response.json({ error: "A title is required" }, { status: 400 });
       const updated: ConversationIndexItem = {
@@ -217,6 +244,19 @@ export class AgentConversation {
     await this.refreshExpiry();
     return Response.json({ ok: true });
   }
+}
+
+function modelHistory(messages: ConversationMessage[], messageId?: string): RunContext['history'] {
+  const history: RunContext['history'] = [];
+  let remaining = 16_000;
+  for (const message of messages.slice(-24).reverse()) {
+    if (message.id === messageId || !message.content.trim()) continue;
+    const content = message.content.slice(0, Math.min(4_000, remaining));
+    history.push({ role: message.role, content });
+    remaining -= content.length;
+    if (!remaining || history.length === 12) break;
+  }
+  return history.reverse();
 }
 
 function upsertMessage(messages: ConversationMessage[], incoming: ConversationMessage) {

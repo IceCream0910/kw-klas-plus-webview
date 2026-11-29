@@ -19,6 +19,7 @@ import styles from '../../styles/Agent.module.css';
 
 const MAX_ATTACHMENTS = 3;
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+const TITLE_REFRESH_DELAYS = [1000, 3000, 8000];
 const newId = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
 
 const MARKDOWN_COMPONENTS = {
@@ -45,11 +46,13 @@ export default function AgentExperience({ embedded = false, active = true, initi
     const [renameDraft, setRenameDraft] = useState('');
     const [conversationMutationId, setConversationMutationId] = useState('');
     const [conversationMutationError, setConversationMutationError] = useState('');
-    const previousResponseId = useRef();
     const userId = useRef();
     const conversationId = useRef();
     const sessionToken = useRef('');
     const abortController = useRef();
+    const restoreController = useRef();
+    const lastSubmittedTurn = useRef();
+    const conversationListRequestId = useRef(0);
     const approvalResolver = useRef();
     const bottomRef = useRef();
     const conversationRef = useRef();
@@ -60,21 +63,52 @@ export default function AgentExperience({ embedded = false, active = true, initi
 
     const isRunning = !['idle', 'restoring'].includes(status);
     const activeAssistantId = useMemo(() => [...messages].reverse().find((message) => message.role === 'assistant')?.id, [messages]);
-    const currentConversation = useMemo(() => conversations.find((item) => item.id === conversationId.current), [conversations, messages]);
+    const currentConversation = conversations.find((item) => item.id === conversationId.current);
+    const latestMessage = messages.at(-1);
+    const completedAnswerId = latestMessage?.role === 'assistant' && latestMessage.state === 'completed' ? latestMessage.id : null;
+    const storedTurnCount = messages.slice(-60).filter(message => message.role === 'user').length;
+    const activeConversationId = conversationId.current;
 
     const refreshConversations = useCallback(async (signal) => {
         if (!userId.current) return;
+        const requestId = ++conversationListRequestId.current;
         const result = await fetchConversations(userId.current, signal);
-        setConversations(result.conversations || []);
+        if (signal?.aborted || requestId !== conversationListRequestId.current) return;
+        const items = result.conversations || [];
+        setConversations(items);
+        return items;
     }, []);
+
+    useEffect(() => {
+        if (!completedAnswerId && !historyOpen) return;
+        const controller = new AbortController();
+        let retry = 0, timer;
+        const refresh = async () => {
+            try {
+                const items = await refreshConversations(controller.signal);
+                const item = items?.find(conversation => conversation.id === activeConversationId);
+                if (!completedAnswerId || !item || item.manualTitle) return;
+                const titleDue = typeof item.titleUpdatedTurn !== 'number' ||
+                    (storedTurnCount >= 10 && storedTurnCount % 10 === 0 && item.titleUpdatedTurn < storedTurnCount);
+                if (titleDue && retry < TITLE_REFRESH_DELAYS.length) timer = setTimeout(refresh, TITLE_REFRESH_DELAYS[retry++]);
+            } catch (error) {
+                if (!controller.signal.aborted) console.warn('Agent conversation list refresh failed:', error);
+            }
+        };
+        refresh();
+        return () => {
+            controller.abort();
+            clearTimeout(timer);
+        };
+    }, [activeConversationId, completedAnswerId, historyOpen, refreshConversations, storedTurnCount]);
 
     const restoreConversation = useCallback(async (id, signal) => {
         setStatus('restoring');
         isAtBottomRef.current = true;
         setShowScrollToBottom(false);
         const history = await fetchConversation(id, userId.current, signal);
+        if (signal.aborted || conversationId.current !== id) return;
         setMessages((history.messages || []).map((message) => ({ ...message, state: 'completed', steps: [] })));
-        previousResponseId.current = history.latestResponseId || undefined;
         setStatus('idle');
     }, []);
 
@@ -128,10 +162,14 @@ export default function AgentExperience({ embedded = false, active = true, initi
             profileRequestId.current += 1;
             approvalResolver.current?.(null);
             abortController.current?.abort();
+            restoreController.current?.abort();
+            lastSubmittedTurn.current = undefined;
     }, []);
 
     useEffect(() => {
         const controller = new AbortController();
+        const listController = new AbortController();
+        restoreController.current = controller;
         userId.current = getRybbitUserId();
         conversationId.current = getStoredId('klasAgentConversationId');
         const contextId = new URLSearchParams(window.location.search).get('searchContext');
@@ -145,19 +183,24 @@ export default function AgentExperience({ embedded = false, active = true, initi
             if (contextFromSearch) {
                 conversationId.current = newId();
                 localStorage.setItem('klasAgentConversationId', conversationId.current);
-                previousResponseId.current = undefined;
                 setMessages([]); setDraft(contextFromSearch.question); setSearchContext(agentSearchContext(contextFromSearch)); setStatus('idle');
                 const url = new URL(window.location.href); url.searchParams.delete('searchContext');
                 window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
             } else await restoreConversation(conversationId.current, controller.signal);
-            await refreshConversations(controller.signal);
         })
             .catch((error) => {
+                if (controller.signal.aborted) return;
                 if (error?.name !== 'AbortError') console.warn('Agent history restore failed:', error);
                 setStatus('idle');
             });
-        return () => controller.abort();
-    }, [refreshConversations, restoreConversation]);
+        refreshConversations(listController.signal).catch(error => {
+            if (!listController.signal.aborted) console.warn('Agent conversation list restore failed:', error);
+        });
+        return () => {
+            controller.abort();
+            listController.abort();
+        };
+    }, [refreshConversations, restoreConversation, setDraft]);
 
     const updateScrollState = useCallback(() => {
         const container = conversationRef.current;
@@ -215,7 +258,12 @@ export default function AgentExperience({ embedded = false, active = true, initi
         const text = prompt.trim();
         const outgoingAttachments = suppliedAttachments ?? attachments;
         const outgoingContext = suppliedContext === undefined ? searchContext : agentSearchContext(suppliedContext);
-        if ((!text && outgoingAttachments.length === 0 && !outgoingContext) || status !== 'idle') return;
+        if ((!text && outgoingAttachments.length === 0 && !outgoingContext) || status !== 'idle' || abortController.current) return;
+        const activeConversationId = conversationId.current;
+        const activeUserId = userId.current;
+        const controller = new AbortController();
+        const { signal } = controller;
+        abortController.current = controller;
         const userMessageId = newId();
         const assistantMessageId = newId();
         const attachmentMetadata = outgoingAttachments.map(({ name, mimeType }) => ({ name, mimeType }));
@@ -231,33 +279,43 @@ export default function AgentExperience({ embedded = false, active = true, initi
         { id: assistantMessageId, role: 'assistant', content: '', state: 'streaming', steps: [], createdAt: Date.now() }
         ]);
         setStatus('thinking');
-        abortController.current = new AbortController();
-        let request = {
+        const messageRequest = {
             type: 'message', message: text,
             ...(outgoingContext ? { searchContext: outgoingContext } : {}),
             attachments: outgoingAttachments.map(({ name, mimeType, dataUrl }) => ({ name, mimeType, dataUrl })),
-            messageId: userMessageId, assistantMessageId, userId: userId.current,
-            conversationId: conversationId.current
+            messageId: userMessageId, assistantMessageId, userId: activeUserId,
+            conversationId: activeConversationId
         };
+        lastSubmittedTurn.current = messageRequest;
+        let request = messageRequest;
 
+        let completedContent = '';
         try {
             let toolCallCount = 0;
             while (request) {
                 let pendingTool;
                 let runResult;
+                let runContent = '';
                 await streamAgent(request, {
-                    signal: abortController.current.signal,
+                    signal,
                     onEvent: (event, data) => {
+                        if (signal.aborted) return;
                         if (event === 'content.delta') {
                             setStatus('answering');
+                            runContent += data.delta;
                             updateAssistant(assistantMessageId, (message) => ({ ...message, content: message.content + data.delta }));
                         } else if (event === 'tool.requested') pendingTool = data;
-                        else if (event === 'run.completed') runResult = data;
+                        else if (event === 'run.completed' && !runResult) {
+                            runResult = data;
+                            completedContent += runContent;
+                        }
                         else if (event === 'run.failed') throw new Error(data.message || '답변 생성에 실패했습니다.');
                     }
                 });
-                if (!runResult?.responseId) throw new Error('응답 연결 정보가 없습니다.');
-                previousResponseId.current = runResult.responseId;
+                signal.throwIfAborted();
+                if (!runResult || (pendingTool && (!runResult.responseId || runResult.responseId !== pendingTool.responseId))) {
+                    throw new Error('응답 연결 정보가 없습니다.');
+                }
                 if (!pendingTool) break;
                 toolCallCount += 1;
                 if (toolCallCount > 15) throw new Error('한 번의 요청에서 사용할 수 있는 도구 호출 수를 초과했습니다.');
@@ -275,6 +333,7 @@ export default function AgentExperience({ embedded = false, active = true, initi
                     setStatus('approval');
                     toolArguments = await requestApproval(pendingTool);
                 }
+                signal.throwIfAborted();
                 if (!toolArguments) {
                     output = { ok: false, cancelled: true, error: '사용자가 변경 작업을 승인하지 않았습니다.' };
                     updateStep(updateAssistant, assistantMessageId, stepId, 'cancelled');
@@ -283,43 +342,51 @@ export default function AgentExperience({ embedded = false, active = true, initi
                     updateStep(updateAssistant, assistantMessageId, stepId, 'running');
                     try {
                         output = { ok: true, data: await executeClientTool(pendingTool.name, toolArguments, sessionToken.current) };
+                        signal.throwIfAborted();
                         updateStep(updateAssistant, assistantMessageId, stepId, 'completed');
                     } catch (error) {
+                        signal.throwIfAborted();
                         output = { ok: false, error: error instanceof Error ? error.message : '도구 실행에 실패했습니다.' };
                         updateStep(updateAssistant, assistantMessageId, stepId, 'failed');
                     }
                 }
                 request = {
                     type: 'tool_output', callId: pendingTool.callId, output, assistantMessageId,
-                    userId: userId.current, conversationId: conversationId.current, previousResponseId: pendingTool.responseId
+                    userId: activeUserId, conversationId: activeConversationId, previousResponseId: pendingTool.responseId
                 };
                 setStatus('thinking');
             }
             updateAssistant(assistantMessageId, (message) => ({ ...message, state: 'completed', createdAt: Date.now() }));
-            await refreshConversations();
         } catch (error) {
+            if (abortController.current !== controller) return;
             const stopped = error?.name === 'AbortError';
+            const statusMessage = stopped ? '응답 생성을 중단했어요.' : `답변을 만들지 못했어요. ${error instanceof Error ? error.message : ''}`;
             updateAssistant(assistantMessageId, (message) => ({
                 ...message, state: stopped ? 'stopped' : 'failed',
                 createdAt: Date.now(),
-                content: message.content || (stopped ? '응답 생성을 중단했어요.' : `답변을 만들지 못했어요. ${error instanceof Error ? error.message : ''}`)
+                content: completedContent,
+                statusMessage
             }));
         } finally {
-            setApproval(null);
-            approvalResolver.current = undefined;
-            setStatus('idle');
-            abortController.current = undefined;
+            if (abortController.current === controller) {
+                setApproval(null);
+                approvalResolver.current = undefined;
+                setStatus('idle');
+                abortController.current = undefined;
+            }
         }
-    }, [attachments, searchContext, refreshConversations, requestApproval, status, updateAssistant]);
+    }, [attachments, searchContext, requestApproval, setDraft, status, updateAssistant]);
 
     const startNewConversation = useCallback(() => {
         abortController.current?.abort();
+        abortController.current = undefined;
+        restoreController.current?.abort();
+        lastSubmittedTurn.current = undefined;
         approvalResolver.current?.(null);
         approvalResolver.current = undefined;
         const nextId = newId();
         localStorage.setItem('klasAgentConversationId', nextId);
         conversationId.current = nextId;
-        previousResponseId.current = undefined;
         setApproval(null);
         setAttachments([]);
         setAttachmentError('');
@@ -330,14 +397,20 @@ export default function AgentExperience({ embedded = false, active = true, initi
     }, []);
 
     const selectConversation = useCallback(async (id) => {
-        if (id === conversationId.current || isRunning) return setHistoryOpen(false);
+        if (id === conversationId.current || isRunning || abortController.current) return setHistoryOpen(false);
+        restoreController.current?.abort();
+        lastSubmittedTurn.current = undefined;
+        const controller = new AbortController();
+        restoreController.current = controller;
         conversationId.current = id;
         localStorage.setItem('klasAgentConversationId', id);
         setHistoryOpen(false);
+        setMessages([]);
         setAttachments([]);
         setSearchContext(null);
-        try { await restoreConversation(id); }
+        try { await restoreConversation(id, controller.signal); }
         catch (error) {
+            if (controller.signal.aborted) return;
             if (error?.name !== 'AbortError') console.warn('Conversation restore failed:', error);
             setStatus('idle');
         }
@@ -385,6 +458,7 @@ export default function AgentExperience({ embedded = false, active = true, initi
     }, [conversationMutationId, isRunning, startNewConversation]);
 
     const addAttachments = useCallback(async (event) => {
+        const id = conversationId.current;
         const selected = Array.from(event.target.files || []);
         event.target.value = '';
         const available = MAX_ATTACHMENTS - attachments.length;
@@ -402,18 +476,28 @@ export default function AgentExperience({ embedded = false, active = true, initi
                 continue;
             }
             accepted.push({ id: newId(), name: file.name, mimeType, size: file.size, dataUrl: await readAsDataUrl(file, mimeType) });
+            if (id !== conversationId.current) return;
         }
         setAttachments((current) => [...current, ...accepted].slice(0, MAX_ATTACHMENTS));
     }, [attachments.length]);
 
-    const lastUserMessage = useMemo(() => [...messages].reverse().find((message) => message.role === 'user' && message.content), [messages]);
-    const submitDraft = useCallback(() => submit(draft), [submit, draft]);
+    const precedingMessage = messages.at(-2);
+    const cachedTurn = lastSubmittedTurn.current;
+    let retryTurn;
+    if (status === 'idle' && latestMessage?.role === 'assistant' && precedingMessage?.role === 'user') {
+        if (cachedTurn && cachedTurn.conversationId === activeConversationId && cachedTurn.assistantMessageId === latestMessage.id
+            && cachedTurn.messageId === precedingMessage.id) {
+            retryTurn = cachedTurn;
+        } else if (!precedingMessage.attachments?.length && (precedingMessage.content || precedingMessage.searchContext)) {
+            retryTurn = { message: precedingMessage.content, attachments: [], searchContext: precedingMessage.searchContext };
+        }
+    }
     const removeAttachment = useCallback(id => setAttachments(current => current.filter(file => file.id !== id)), []);
     const stopResponse = useCallback(() => abortController.current?.abort(), []);
     const removeContext = useCallback(() => setSearchContext(null), []);
-    const composer = useMemo(() => ({ value: draft, onChange: setDraft, onSubmit: submitDraft, attachments, onAddAttachments: addAttachments,
+    const composer = useMemo(() => ({ value: draft, onChange: setDraft, onSubmit: submit, attachments, onAddAttachments: addAttachments, conversationId: activeConversationId,
         searchContext, onRemoveContext: removeContext, onRemoveAttachment: removeAttachment, onStop: stopResponse, attachmentError, status, disabled: isRunning || status === 'restoring' }),
-        [draft, setDraft, submitDraft, attachments, addAttachments, searchContext, removeContext, removeAttachment, stopResponse, attachmentError, status, isRunning]);
+        [draft, setDraft, submit, attachments, addAttachments, activeConversationId, searchContext, removeContext, removeAttachment, stopResponse, attachmentError, status, isRunning]);
     useEffect(() => { onComposerChange?.(composer); }, [composer, onComposerChange]);
 
     return <>
@@ -434,13 +518,16 @@ export default function AgentExperience({ embedded = false, active = true, initi
             </header>
 
             <section ref={conversationRef} className={styles.conversation} aria-live="polite" onScroll={updateScrollState}><div className={styles.thread}>
-                {status === 'restoring' ? <RestoreSkeleton /> : messages.length === 0 ? <Welcome submit={submit} studentName={studentName} nameStatus={studentNameStatus} /> : <AnimatePresence initial={false}>
+                {status === 'restoring' ? <RestoreSkeleton /> : messages.length === 0 ? <Welcome key={conversationId.current} submit={submit} studentName={studentName} nameStatus={studentNameStatus} /> : <AnimatePresence initial={false}>
                     {messages.map((message) => {
                         const active = message.id === activeAssistantId && isRunning;
                         return <motion.article key={message.id} className={`${styles.message} ${styles[message.role]}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
                             {message.role === 'assistant' && <ProcessPanel steps={message.steps || []} status={status} active={active} />}
-                            <div className={styles.bubble}>{message.role === 'user' ? <>{message.attachments?.length > 0 && <MessageAttachments attachments={message.attachments} />}<SearchContextCard context={message.searchContext} />{message.content && <div className={styles.userMessageBody}>{message.content}</div>}</> : message.content ? <ReactMarkdown remarkPlugins={MARKDOWN_PLUGINS} components={MARKDOWN_COMPONENTS}>{message.content}</ReactMarkdown> : null}</div>
-                            {message.role === 'assistant' && message.content && <MessageActions content={message.content} createdAt={active ? null : message.createdAt} onRegenerate={message.id === activeAssistantId && !isRunning && lastUserMessage ? () => submit(lastUserMessage.content, [], lastUserMessage.searchContext ?? null) : undefined} />}
+                            <div className={styles.bubble}>{message.role === 'user' ? <>{message.attachments?.length > 0 && <MessageAttachments attachments={message.attachments} />}<SearchContextCard context={message.searchContext} />{message.content && <div className={styles.userMessageBody}>{message.content}</div>}</> : <>
+                                {message.content && <ReactMarkdown remarkPlugins={MARKDOWN_PLUGINS} components={MARKDOWN_COMPONENTS}>{message.content}</ReactMarkdown>}
+                                {message.statusMessage && <p>{message.statusMessage}</p>}
+                            </>}</div>
+                            {message.role === 'assistant' && (message.content || message.statusMessage) && <MessageActions content={message.content || message.statusMessage} createdAt={active ? null : message.createdAt} onRegenerate={message.id === latestMessage.id && retryTurn ? () => submit(retryTurn.message, retryTurn.attachments, retryTurn.searchContext ?? null) : undefined} />}
                         </motion.article>;
                     })}
                 </AnimatePresence>}
@@ -482,11 +569,24 @@ function MessageAttachments({ attachments }) {
     return <div className={styles.messageAttachmentList} aria-label="첨부 파일">{attachments.map((file, index) => <span key={`${file.name}-${index}`}><IonIcon name={file.mimeType?.startsWith('image/') ? 'image-outline' : 'document-text-outline'} />{file.name}</span>)}</div>;
 }
 function Welcome({ submit, studentName, nameStatus }) {
+    const [prompts, setPrompts] = useState([]);
+    const sampled = useRef(false);
+    useEffect(() => {
+        if (sampled.current) return;
+        sampled.current = true;
+        const pool = [...STARTER_PROMPTS];
+        const count = Math.min(5, pool.length);
+        for (let i = 0; i < count; i++) {
+            const j = i + Math.floor(Math.random() * (pool.length - i));
+            [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        setPrompts(pool.slice(0, count));
+    }, []);
     const container = { hidden: {}, visible: { transition: { delayChildren: .08, staggerChildren: .1 } } };
     const item = { hidden: { opacity: 0, y: 18, filter: 'blur(9px)' }, visible: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: .48, ease: [0.22, 1, 0.36, 1] } } };
     return <motion.div className={styles.welcome} variants={container} initial="hidden" animate="visible">
         <motion.h1 variants={item}><span className={styles.greetingLine}><AnimatePresence mode="wait" initial={false}>{nameStatus === 'ready' ? <motion.span key="name" initial={{ opacity: 0, y: 7, filter: 'blur(5px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0 }} transition={{ duration: .35 }}>{studentName}님, 안녕하세요!</motion.span> : nameStatus === 'loading' ? <motion.span key="loading" className={styles.nameSkeleton} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} aria-label="학생 이름을 불러오는 중" /> : <motion.span key="generic" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>안녕하세요!</motion.span>}</AnimatePresence></span><br />어떤 도움이 필요하신가요?</motion.h1>
-        <motion.div className={styles.prompts} variants={container}>{STARTER_PROMPTS.map((prompt) => <motion.button variants={item} key={prompt.label} type="button" onClick={() => submit(prompt.label, [])}><IonIcon name={prompt.icon} /><span>{prompt.label}</span></motion.button>)}</motion.div>
+        <motion.div className={styles.prompts} variants={container}>{prompts.map((prompt) => <motion.button variants={item} key={prompt.label} type="button" onClick={() => submit(prompt.label, [])}><IonIcon name={prompt.icon} /><span>{prompt.label}</span></motion.button>)}</motion.div>
     </motion.div>;
 }
 function ProcessPanel({ steps, status, active }) {

@@ -1,6 +1,7 @@
 import { AGENT_INSTRUCTIONS } from "./prompt";
 import { AGENT_TOOLS, WRITE_TOOL_NAMES } from "./tools";
 import { type AgentSearchContext, validateSearchContext, searchContextInstruction } from './searchContext';
+import type { RunContext } from './conversation';
 export { AgentConversation } from "./conversation";
 
 interface Env {
@@ -23,6 +24,10 @@ interface AgentAttachment {
   dataUrl: string;
 }
 
+interface ExecutionContext {
+  waitUntil(promise: Promise<unknown>): void;
+}
+
 type AgentRequest =
   | { type: "message"; message: string; searchContext?: AgentSearchContext; attachments?: AgentAttachment[]; messageId: string; assistantMessageId: string; conversationId: string; userId: string; previousResponseId?: string }
   | { type: "tool_output"; callId: string; output: unknown; assistantMessageId: string; conversationId: string; userId: string; previousResponseId: string };
@@ -30,7 +35,7 @@ type AgentRequest =
 const encoder = new TextEncoder();
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, context: ExecutionContext): Promise<Response> {
     const origin = request.headers.get("Origin");
     const cors = corsHeaders(origin, env.ALLOWED_ORIGINS);
 
@@ -106,63 +111,78 @@ export default {
     const authorization = await conversationRequest(env, body.conversationId, {
       action: 'begin_run', ownerKey, runId, requestType: body.type,
       previousResponseId: body.previousResponseId,
+      messageId: body.type === 'message' ? body.messageId : undefined,
       callId: body.type === 'tool_output' ? body.callId : undefined
     });
     if (!authorization.ok) return json({ error: 'Invalid conversation continuation' }, authorization.status, cors);
-    const authorized = await authorization.json() as { previousResponseId: string | null };
-    const authorizedBody = { ...body, previousResponseId: authorized.previousResponseId ?? undefined } as AgentRequest;
+    const runContext = await authorization.json() as RunContext;
     const abortRun = async () => {
       await conversationRequest(env, body.conversationId, { action: 'abort_run', ownerKey, runId });
     };
-    const budget = await reserveModelCall(env);
-    if (!budget.ok) {
-      await abortRun();
-      return json({ error: 'Model request budget exhausted' }, budget.status, cors);
-    }
-
-    if (body.type === "message") {
-      const stored = await conversationRequest(env, body.conversationId, {
-        action: "append",
-        ownerKey,
-        message: {
-          id: body.messageId,
-          role: "user",
-          content: body.message.trim(),
-          attachments: (body.attachments ?? []).map(({ name, mimeType }) => ({ name, mimeType })),
-          ...(body.searchContext ? { searchContext: body.searchContext } : {}),
-          createdAt: Date.now()
-        }
-      });
-      if (!stored.ok) {
-        await abortRun();
-        return json({ error: "Conversation could not be saved" }, stored.status, cors);
-      }
-      await userIndexRequest(env, ownerKey, {
-        action: "upsert_index",
-        ownerKey,
-        conversation: { id: body.conversationId, title: "새 대화", updatedAt: Date.now() }
-      });
-    }
-
-    let upstream: Response;
-    try {
-      upstream = await fetch("https://api.openai.com/v1/responses", {
+    const requestModel = (runContext: RunContext) =>
+      fetch("https://api.openai.com/v1/responses", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${env.OPENAI_API_KEY}`,
           "Content-Type": "application/json"
         },
-        body: JSON.stringify(toOpenAIRequest(authorizedBody, env.OPENAI_MODEL ?? "gpt-5.6-terra", ownerKey))
+        signal: request.signal,
+        body: JSON.stringify(toOpenAIRequest(body, runContext, env.OPENAI_MODEL ?? "gpt-5.6-terra", ownerKey))
       });
+
+    let upstream: Response;
+    try {
+      const budget = await reserveModelCall(env);
+      if (!budget.ok) {
+        await abortRun();
+        return json({ error: 'Model request budget exhausted' }, budget.status, cors);
+      }
+
+      if (body.type === "message") {
+        const stored = await conversationRequest(env, body.conversationId, {
+          action: "record_user_message", ownerKey, runId,
+          message: {
+            id: body.messageId,
+            role: "user",
+            content: body.message.trim(),
+            attachments: (body.attachments ?? []).map(({ name, mimeType }) => ({ name, mimeType })),
+            ...(body.searchContext ? { searchContext: body.searchContext } : {}),
+            createdAt: Date.now()
+          }
+        });
+        if (!stored.ok) {
+          await abortRun();
+          return json({ error: "Conversation could not be saved" }, stored.status, cors);
+        }
+        await userIndexRequest(env, ownerKey, {
+          action: "upsert_index", ownerKey,
+          conversation: { id: body.conversationId, title: "새 대화", updatedAt: Date.now() }
+        });
+      }
+
+      upstream = await requestModel(runContext);
+      if (body.type === 'message' && runContext.previousResponseId && upstream.status >= 400) {
+        const detail = await upstream.text();
+        if (isMissingPreviousResponse(upstream.status, detail)) {
+          const retryBudget = await reserveModelCall(env);
+          if (!retryBudget.ok) {
+            await abortRun();
+            return json({ error: 'Model request budget exhausted' }, retryBudget.status, cors);
+          }
+          upstream = await requestModel({ ...runContext, previousResponseId: null });
+        } else {
+          await abortRun();
+          return json({ error: 'OpenAI request failed', detail: detail.slice(0, 1000) }, upstream.status, cors);
+        }
+      }
+      if (!upstream.ok || !upstream.body) {
+        const detail = await upstream.text();
+        await abortRun();
+        return json({ error: 'OpenAI request failed', detail: detail.slice(0, 1000) }, upstream.ok ? 502 : upstream.status, cors);
+      }
     } catch {
       await abortRun();
       return json({ error: 'OpenAI request failed' }, 502, cors);
-    }
-
-    if (!upstream.ok || !upstream.body) {
-      await abortRun();
-      const detail = await upstream.text();
-      return json({ error: "OpenAI request failed", detail: detail.slice(0, 1000) }, upstream.status, cors);
     }
 
     return new Response(normalizeOpenAIStream(upstream.body, async (content, responseId, pendingToolCallId) => {
@@ -172,11 +192,9 @@ export default {
       });
       if (!stored.ok) throw new Error('Conversation could not be saved');
       if (content && !pendingToolCallId) {
-        try {
-          await refreshConversationTitle(env, body.conversationId, ownerKey);
-        } catch (error) {
+        context.waitUntil(refreshConversationTitle(env, body.conversationId, ownerKey).catch(error => {
           console.warn("Conversation title generation failed", error);
-        }
+        }));
       }
     }, abortRun), {
       headers: {
@@ -189,9 +207,20 @@ export default {
   }
 };
 
-function toOpenAIRequest(body: AgentRequest, model: string, safetyIdentifier: string) {
+function isMissingPreviousResponse(status: number, detail: string) {
+  if (status !== 400 && status !== 404) return false;
+  try {
+    const error = JSON.parse(detail)?.error;
+    return error?.code === 'previous_response_not_found'
+      || (error?.param === 'previous_response_id' && /not found|expired|does not exist|not accessible/i.test(error.message ?? ''));
+  } catch {
+    return false;
+  }
+}
+
+function toOpenAIRequest(body: AgentRequest, context: RunContext, model: string, safetyIdentifier: string) {
   const input = body.type === "message"
-    ? [{ role: "user", content: messageContent(body) }]
+    ? [...(context.previousResponseId ? [] : context.history), { role: "user", content: messageContent(body) }]
     : [{ type: "function_call_output", call_id: body.callId, output: JSON.stringify(body.output) }];
 
   return {
@@ -206,20 +235,30 @@ function toOpenAIRequest(body: AgentRequest, model: string, safetyIdentifier: st
     safety_identifier: safetyIdentifier,
     prompt_cache_key: safetyIdentifier,
     max_output_tokens: 2400,
-    ...(body.previousResponseId ? { previous_response_id: body.previousResponseId } : {})
+    ...(context.previousResponseId ? { previous_response_id: context.previousResponseId } : {})
   };
 }
 
-function normalizeOpenAIStream(upstream: ReadableStream<Uint8Array>, onCompleted: (content: string, responseId: string, pendingToolCallId?: string) => Promise<void>, onFailed: () => Promise<void>) {
+function normalizeOpenAIStream(upstream: ReadableStream<Uint8Array>, onCompleted: (content: string, responseId?: string, pendingToolCallId?: string) => Promise<void>, onFailed: () => Promise<void>) {
+  const reader = upstream.getReader();
+  let cancellation: Promise<void> | undefined;
+  const cancelUpstream = (reason?: unknown) => cancellation ??= reader.cancel(reason).catch(() => {});
+  let cancelled = false;
+  let terminalEvent: string | undefined;
   let responseId: string | undefined;
   let pendingTool: { callId: string; name: string; arguments: string } | undefined;
   let outputText = "";
 
   return new ReadableStream<Uint8Array>({
+    async cancel(reason) {
+      cancelled = true;
+      await Promise.allSettled([cancelUpstream(reason), onFailed()]);
+    },
     async start(controller) {
       controller.enqueue(sse("run.started", { status: "thinking" }));
       try {
-        for await (const event of parseSse(upstream)) {
+        for await (const event of parseSse(reader)) {
+          if (cancelled) return;
           if (event.type === "response.output_text.delta") {
             const delta = event.delta ?? "";
             outputText += delta;
@@ -231,14 +270,24 @@ function normalizeOpenAIStream(upstream: ReadableStream<Uint8Array>, onCompleted
               arguments: String(event.item.arguments ?? "{}")
             };
           } else if (event.type === "response.completed" || event.type === "response.incomplete") {
+            terminalEvent = event.type;
             responseId = event.response?.id;
+            break;
           } else if (event.type === "response.failed" || event.type === "error") {
             throw new Error(event.response?.error?.message ?? event.message ?? "Model response failed");
           }
         }
 
-        if (!responseId) throw new Error("The model response did not include an id");
+        if (cancelled) return;
+        if (!terminalEvent) throw new Error("The model response ended before completion");
+        if (terminalEvent !== 'response.completed') {
+          pendingTool = undefined;
+          responseId = undefined;
+        }
+        if (!responseId && (pendingTool || !outputText.trim())) throw new Error("The model response did not include an id");
+        void cancelUpstream();
         await onCompleted(outputText, responseId, pendingTool?.callId);
+        if (cancelled) return;
         if (pendingTool) {
           controller.enqueue(sse("tool.requested", {
             responseId,
@@ -252,38 +301,36 @@ function normalizeOpenAIStream(upstream: ReadableStream<Uint8Array>, onCompleted
           controller.enqueue(sse("run.completed", { status: "completed", responseId }));
         }
       } catch (error) {
-        await onFailed();
-        controller.enqueue(sse("run.failed", {
+        void cancelUpstream(error);
+        if (!cancelled) await onFailed().catch(() => {});
+        if (!cancelled) controller.enqueue(sse("run.failed", {
           message: error instanceof Error ? error.message : "Streaming failed"
         }));
       } finally {
-        controller.close();
+        await cancelUpstream();
+        reader.releaseLock();
+        if (!cancelled) controller.close();
       }
     }
   });
 }
 
-async function* parseSse(stream: ReadableStream<Uint8Array>): AsyncGenerator<any> {
-  const reader = stream.getReader();
+async function* parseSse(reader: ReadableStreamDefaultReader<Uint8Array>): AsyncGenerator<any> {
   const decoder = new TextDecoder();
   let buffer = "";
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      buffer += decoder.decode(value, { stream: !done });
-      const blocks = buffer.split(/\r?\n\r?\n/);
-      buffer = blocks.pop() ?? "";
-      for (const block of blocks) {
-        const data = block.split(/\r?\n/)
-          .filter((line) => line.startsWith("data:"))
-          .map((line) => line.slice(5).trimStart())
-          .join("\n");
-        if (data && data !== "[DONE]") yield JSON.parse(data);
-      }
-      if (done) break;
+  while (true) {
+    const { done, value } = await reader.read();
+    buffer += decoder.decode(value, { stream: !done });
+    const blocks = buffer.split(/\r?\n\r?\n/);
+    if (!done) buffer = blocks.pop() ?? "";
+    for (const block of blocks) {
+      const data = block.split(/\r?\n/)
+        .filter((line) => line.startsWith("data:"))
+        .map((line) => line.slice(5).trimStart())
+        .join("\n");
+      if (data && data !== "[DONE]") yield JSON.parse(data);
     }
-  } finally {
-    reader.releaseLock();
+    if (done) break;
   }
 }
 
