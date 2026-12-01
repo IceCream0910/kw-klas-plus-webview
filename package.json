@@ -23,7 +23,7 @@
   },
   "dependencies": {
     "@egjs/react-flicking": "^4.14.0",
-    "@opennextjs/cloudflare": "1.20.16",
+    "@opennextjs/cloudflare": "1.20.19",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.5.0",
     "@reacticons/ionicons": "^7.1.0",
