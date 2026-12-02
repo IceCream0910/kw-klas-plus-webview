@@ -1,14 +1,17 @@
 import React from 'react';
 import Spacer from '../common/spacer';
 
+const isMenuEntry = entry => entry && typeof entry === 'object';
+
 const TodaysCafeteriaMenu = ({ data }) => {
-  if (!data || !data.restaurants) return null;
+  if (!Array.isArray(data?.restaurants)) return null;
+  const restaurants = data.restaurants.filter(r => r && typeof r === 'object' && Array.isArray(r.weeklyMenu));
 
   const now = new Date();
   const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const todayWeekday = now.toLocaleDateString('ko-KR', { weekday: 'long' });
   const isClosed = now.getHours() >= 14;
-  const hasTodayData = data.restaurants.some(r => Array.isArray(r.weeklyMenu) && r.weeklyMenu.some(i => i && i.date === todayStr));
+  const hasTodayData = restaurants.some(r => r.weeklyMenu.some(item => isMenuEntry(item) && item.date === todayStr));
   if (!hasTodayData) {
     return (
       <div>
@@ -24,7 +27,7 @@ const TodaysCafeteriaMenu = ({ data }) => {
   const tomorrowWeekday = tomorrow.toLocaleDateString('ko-KR', { weekday: 'long' });
 
   const resolveMenuForRestaurant = (restaurant) => {
-    const weekly = Array.isArray(restaurant.weeklyMenu) ? restaurant.weeklyMenu : [];
+    const weekly = restaurant.weeklyMenu.filter(isMenuEntry);
 
     const todayItem = weekly.find(item => item.date === todayStr || item.day === todayWeekday);
     const tomorrowItem = weekly.find(item => item.date === tomorrowStr || item.day === tomorrowWeekday);
@@ -39,7 +42,7 @@ const TodaysCafeteriaMenu = ({ data }) => {
     return { ...restaurant, pickedMenu: null };
   };
 
-  const menus = data.restaurants.reduce((acc, r) => {
+  const menus = restaurants.reduce((acc, r) => {
     const resolved = resolveMenuForRestaurant(r);
     if (resolved.pickedMenu) {
       acc.push(resolved);
@@ -47,7 +50,9 @@ const TodaysCafeteriaMenu = ({ data }) => {
     return acc;
   }, []);
 
-  const hasTomorrowData = data.restaurants.some(r => Array.isArray(r.weeklyMenu) && r.weeklyMenu.some(i => i && (i.date === tomorrowStr || i.day === tomorrowWeekday)));
+  const hasTomorrowData = restaurants.some(r => r.weeklyMenu.some(item => (
+    isMenuEntry(item) && (item.date === tomorrowStr || item.day === tomorrowWeekday)
+  )));
   const headerNote = isClosed ? (hasTomorrowData ? '오늘 학식은 종료되었어요. 내일 식단을 보여드릴게요.' : '오늘 학식은 종료되었어요.') : null;
 
   if (menus.length === 0) {
@@ -59,7 +64,7 @@ const TodaysCafeteriaMenu = ({ data }) => {
   }
 
   const formatMenu = (menuString) => {
-    if (!menuString) return [];
+    if (typeof menuString !== 'string') return [];
     return menuString.split('\r\n').filter(item => item.trim() !== '');
   };
 
@@ -70,9 +75,9 @@ const TodaysCafeteriaMenu = ({ data }) => {
       )}
       {menus.map((restaurant, index) => (
         <div key={index}>
-          <h5>{restaurant.name}</h5>
+          <h5>{typeof restaurant.name === 'string' ? restaurant.name : null}</h5>
           <span style={{ fontSize: '13px', opacity: .4 }}>
-            {restaurant.price} • {restaurant.time}{restaurant.pickedMenu?.isTomorrow ? ' • 내일' : ''}</span>
+            {typeof restaurant.price === 'string' ? restaurant.price : null} • {typeof restaurant.time === 'string' ? restaurant.time : null}{restaurant.pickedMenu?.isTomorrow ? ' • 내일' : ''}</span>
           <Spacer y={10} />
 
           {formatMenu(restaurant.pickedMenu.menu).map((item, idx, arr) => (
