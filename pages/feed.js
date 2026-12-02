@@ -1,7 +1,8 @@
 import { hasKlasSession } from '../lib/core/nativeApp';
 import { setSearchSession } from '../lib/search/session';
 import KlasNativeBridge from '../lib/core/klasNativeBridge';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useRouter } from 'next/router';
 import TodaysCafeteriaMenu from '../components/feed/TodaysCafeteria';
 import IonIcon from '@reacticons/ionicons';
 import { getStoredData, setStoredData } from '../lib/core/storageUtils';
@@ -19,11 +20,12 @@ import FeedDeadlines from '../components/feed/FeedDeadlines';
 import { Skeleton, SkeletonBox, SkulletProvider } from 'skullet/react';
 import { SkeletonLayouts } from '../components/common/Skeleton';
 import NoticeTabs from '../components/feed/NoticeTabs';
-import NoticeList from '../components/feed/NoticeList';
+import NoticeList, { isValidNoticeRow } from '../components/feed/NoticeList';
 import AdvisorInfo from '../components/feed/AdvisorInfo';
 import CampusMapSheet from '../components/common/CampusMapSheet';
 import Logo from '../components/common/Logo';
 import { identifyUser } from '../lib/core/analytics';
+import { scheduleHomeTabPrefetch } from '../lib/core/homeTabPrefetch';
 
 const SEMESTER_SCHEDULE = [
   { yearHakgi: '2025,2', start: new Date(2025, 8, 1), end: new Date(2025, 11, 19) },
@@ -51,7 +53,19 @@ const getCurrentSemesterYearHakgi = (today = new Date()) => {
   return matched ? matched.yearHakgi : null;
 };
 
+function isValidCafeteriaData(data) {
+  return data && typeof data === 'object' && Array.isArray(data.restaurants) &&
+    data.restaurants.every(restaurant => (
+      restaurant && typeof restaurant === 'object' && Array.isArray(restaurant.weeklyMenu) &&
+      restaurant.weeklyMenu.every(entry => (
+        entry && typeof entry === 'object' &&
+        [entry.date, entry.day, entry.menu].every(value => value == null || typeof value === 'string')
+      ))
+    ));
+}
+
 export default function Feed() {
+  const router = useRouter();
   const [yearHakgi] = useState(() => {
     if (typeof window === 'undefined') return null;
     const urlParams = new URLSearchParams(window.location.search);
@@ -59,11 +73,17 @@ export default function Feed() {
   });
   const [token, setToken] = useState(null);
   const [cafeteria, setCafeteria] = useState(null);
+  const [cafeteriaLoading, setCafeteriaLoading] = useState(true);
+  const [cafeteriaError, setCafeteriaError] = useState(false);
   const [kwNotice, setKWNotice] = useState(null);
+  const [kwNoticeLoading, setKwNoticeLoading] = useState(true);
+  const [kwNoticeError, setKwNoticeError] = useState(false);
+  const noticeRequestIdRef = useRef(0);
   const [advisor, setAdvisor] = useState(null);
   const [kwNoticeTab, setKwNoticeTab] = useState("");
   const [mapSheetOpen, setMapSheetOpen] = useState(false);
   const [selectedBuilding, setSelectedBuilding] = useState(null);
+  const feedInitialContentReady = !cafeteriaLoading && !kwNoticeLoading;
 
   const {
     statusText,
@@ -102,7 +122,6 @@ export default function Feed() {
   useEffect(() => {
     setupWindowFunctions();
     try { KlasNativeBridge.completePageLoad() } catch (error) { console.log('not app') }
-    fetchData();
 
     // 더미데이터
     if (process.env.NEXT_PUBLIC_DEVELOPMENT == 'true') {
@@ -140,6 +159,7 @@ export default function Feed() {
       delete window.receiveDeadlineData;
       delete window.receiveNoticeData;
       delete window.receiveTimetableData;
+      delete window.openBuildingMap;
     }
   }, []);
 
@@ -187,49 +207,83 @@ export default function Feed() {
     };
   };
 
-  const fetchData = async () => {
-    try {
-      const CACHE_KEY = 'cafeteriaData';
-      const cachedData = getStoredData(CACHE_KEY);
-      const now = new Date();
-      const isCacheValid = cachedData && new Date().getTime() < cachedData.expiresAt;
+  useEffect(() => {
+    const cachedData = getStoredData('cafeteriaData');
+    if (cachedData && Date.now() < cachedData.expiresAt && isValidCafeteriaData(cachedData.data)) {
+      setCafeteria(cachedData.data);
+      setCafeteriaError(false);
+      setCafeteriaLoading(false);
+      return;
+    }
 
-      let cafeteriaData;
-      if (isCacheValid) {
-        cafeteriaData = cachedData.data;
-      } else {
-        const response = await fetch("/api/crawler/cafeteria");
-        cafeteriaData = await response.json();
+    const controller = new AbortController();
+    const loadCafeteria = async () => {
+      try {
+        const response = await fetch('/api/crawler/cafeteria', { signal: controller.signal });
+        if (!response.ok) throw new Error(`Cafeteria request failed (${response.status})`);
+        const data = await response.json();
+        if (!isValidCafeteriaData(data)) throw new Error('Invalid cafeteria data');
+        if (controller.signal.aborted) return;
 
+        const now = new Date();
         const sunday = new Date(now);
         sunday.setDate(now.getDate() + (7 - now.getDay()));
         sunday.setHours(23, 59, 59, 999);
-
-        setStoredData(CACHE_KEY, {
-          data: cafeteriaData,
-          expiresAt: sunday.getTime()
-        });
+        setStoredData('cafeteriaData', { data, expiresAt: sunday.getTime() });
+        setCafeteria(data);
+        setCafeteriaError(false);
+        setCafeteriaLoading(false);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        console.error('Error fetching cafeteria:', error);
+        setCafeteriaError(true);
+        setCafeteriaLoading(false);
       }
-
-      const [_, kwNoticeData] = await Promise.all([
-        Promise.resolve(cafeteriaData),
-        fetch("/api/crawler/kwNotice?srCategoryId=" + kwNoticeTab).then(res => res.json())
-      ]);
-
-      setCafeteria(cafeteriaData);
-      setKWNotice(kwNoticeData);
-    } catch (error) {
-      console.error('Error fetching data:', error);
-    }
-  };
+    };
+    loadCafeteria();
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
-    if (kwNoticeTab != null) {
-      setKWNotice(null);
-      fetchData();
-    }
+    if (kwNoticeTab == null) return;
+
+    const requestId = ++noticeRequestIdRef.current;
+    const controller = new AbortController();
+    setKWNotice(null);
+    setKwNoticeError(false);
+    setKwNoticeLoading(true);
+
+    const loadNotices = async () => {
+      try {
+        const response = await fetch('/api/crawler/kwNotice?srCategoryId=' + encodeURIComponent(kwNoticeTab), { signal: controller.signal });
+        if (!response.ok) throw new Error(`School notice request failed (${response.status})`);
+        const data = await response.json();
+        if (!Array.isArray(data)) throw new Error('Invalid school notice data');
+        if (controller.signal.aborted || requestId !== noticeRequestIdRef.current) return;
+
+        setKWNotice(data.filter(isValidNoticeRow));
+        setKwNoticeError(false);
+        setKwNoticeLoading(false);
+      } catch (error) {
+        if (controller.signal.aborted || requestId !== noticeRequestIdRef.current) return;
+        console.error('Error fetching school notices:', error);
+        setKWNotice([]);
+        setKwNoticeError(true);
+        setKwNoticeLoading(false);
+      }
+    };
+    loadNotices();
+
+    return () => {
+      noticeRequestIdRef.current += 1;
+      controller.abort();
+    };
   }, [kwNoticeTab]);
 
+  useEffect(() => {
+    if (!feedInitialContentReady) return;
+    return scheduleHomeTabPrefetch({ router, currentPath: router.pathname });
+  }, [feedInitialContentReady, router]);
 
   return (
     <>
@@ -282,8 +336,10 @@ export default function Feed() {
                 isAnimated={false}
                 style={{ paddingBottom: '0.1em' }}
               >
-                {!cafeteria ? (
+                {cafeteriaLoading ? (
                   <SkeletonLayouts.CafeteriaInfo />
+                ) : cafeteriaError ? (
+                  <p style={{ marginBottom: '20px', marginTop: '-5px', fontSize: '15px', opacity: .5 }}>학식 정보를 불러오지 못했어요.</p>
                 ) : (
                   <TodaysCafeteriaMenu data={cafeteria} />
                 )}
@@ -310,7 +366,8 @@ export default function Feed() {
                 />
                 <NoticeList
                   notices={kwNotice}
-                  isLoading={!kwNotice}
+                  isLoading={kwNoticeLoading}
+                  error={kwNoticeError}
                 />
               </Card>
             </div>
