@@ -116,6 +116,7 @@ export function HeaderBar({ title, titleRef, inactive = false }) {
                                 type="button"
                                 style={{ width: 'fit-content' }}
                                 onClick={search.show}
+                                data-rybbit-event="search_clicked"
                                 aria-label="통합 검색 열기"
                                 aria-haspopup="dialog"
                             >
