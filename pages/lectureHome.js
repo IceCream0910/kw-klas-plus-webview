@@ -1,3 +1,4 @@
+import FloatingBackHeading from '../components/common/FloatingBackHeading';
 import { hasKlasSession } from '../lib/core/nativeApp';
 import KlasNativeBridge from '../lib/core/klasNativeBridge';
 import { useState, useEffect } from 'react';
@@ -69,9 +70,11 @@ export default function LectureHome() {
     };
 
     if (!data || !subjectInfo || !subjectPlaceTime) return <main>
-        <Spacer y={40} />
-        <div className="skeleton" style={{ height: '30px', width: '30%', marginBottom: '10px' }} />
-        <div className="skeleton" style={{ height: '10px', width: '40%' }} />
+        <Spacer y={40} className="floating-back-spacer" />
+        <FloatingBackHeading as="div" className="lecture-home-heading" aria-hidden="true">
+            <div className="skeleton lecture-home-heading-placeholder" style={{ height: '30px', width: '30%', marginBottom: '10px' }} />
+            <div className="skeleton" style={{ height: '10px', width: '40%' }} />
+        </FloatingBackHeading>
         <Spacer y={20} />
         <div className="skeleton" style={{ height: '80px', width: '100%' }} />
         <Spacer y={20} />
@@ -89,12 +92,14 @@ export default function LectureHome() {
     return (
         <>
             <main className="lecture-home-page">
-                <Spacer y={20} />
-                <h2>{subjectInfo.name}</h2>
-                <span style={{ opacity: .5, fontSize: '14px' }}>{subjectInfo.label.split(') - ')[1]} | {subjectPlaceTime.split('/')[0]} / <span onClick={() => handleOpenMapSheet(normalizeBuildingName(subjectPlaceTime.split('/')[1]).match(/^([가-힣]+)(\d+.*)?$/)[1])} style={{ textDecoration: 'underline' }}>{normalizeBuildingName(subjectPlaceTime.split('/')[1])}</span>
-                </span>
+                <Spacer y={20} className="floating-back-spacer" />
+                <FloatingBackHeading as="div" className="lecture-home-heading">
+                    <h2>{subjectInfo.name}</h2>
+                    <span className="lecture-home-subtitle">{subjectInfo.label.split(') - ')[1]} | {subjectPlaceTime.split('/')[0]} / <span onClick={() => handleOpenMapSheet(normalizeBuildingName(subjectPlaceTime.split('/')[1]).match(/^([가-힣]+)(\d+.*)?$/)[1])} style={{ textDecoration: 'underline' }}>{normalizeBuildingName(subjectPlaceTime.split('/')[1])}</span>
+                    </span>
+                </FloatingBackHeading>
 
-                <Spacer y={30} />
+                <Spacer y={30} className="lecture-home-heading-gap" />
                 <h3 className="page-heading page-heading--section" onClick={() => KlasNativeBridge.openBoardList("notice", "강의 공지사항")}>강의 공지사항
                     <button style={{ float: "right", width: 'fit-content', marginTop: '-5px' }}>
                         <IonIcon name='add-outline' />

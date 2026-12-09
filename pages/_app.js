@@ -10,6 +10,7 @@ import Head from 'next/head';
 import SearchProvider from '../components/search/SearchProvider';
 import NativeAccessGate from '../components/common/NativeAccessGate';
 import { isNativeFeatureCompatible } from '../lib/core/nativeApp';
+import { installFloatingBack, resetFloatingBack } from '../lib/core/floatingBack';
 import HomeTabTransition from '../components/common/HomeTabTransition';
 
 const READING_ROUTES = new Set([
@@ -29,6 +30,8 @@ const BALANCED_ROUTES = new Set([
   '/searchLecturePlan',
   '/settings'
 ]);
+
+if (typeof window !== 'undefined') installFloatingBack(window);
 
 const HOME_TAB_PATHS = {
   feed: '/feed',
@@ -58,10 +61,12 @@ function MyApp({ Component, pageProps }) {
   const [nativeReady, setNativeReady] = useState(false);
   const handleNativeReady = useCallback(() => setNativeReady(true), []);
   useEffect(() => {
+    router.events.on('routeChangeComplete', resetFloatingBack);
     router.events.on('routeChangeStart', cancelNativeKlasRequests);
     window.addEventListener('pagehide', cancelNativeKlasRequests);
     window.addEventListener('klas-search-reset', cancelNativeKlasRequests);
     return () => {
+      router.events.off('routeChangeComplete', resetFloatingBack);
       router.events.off('routeChangeStart', cancelNativeKlasRequests);
       window.removeEventListener('pagehide', cancelNativeKlasRequests);
       window.removeEventListener('klas-search-reset', cancelNativeKlasRequests);
@@ -92,12 +97,15 @@ function MyApp({ Component, pageProps }) {
         });
     }
 
-    try {
-      Promise.resolve(KlasNativeBridge.completePageLoad()).catch((error) => {
+    const path = window.location.pathname.replace(/\/$/, '');
+    if (path !== '/boardList' && path !== '/boardView') {
+      try {
+        Promise.resolve(KlasNativeBridge.completePageLoad()).catch((error) => {
+          console.error('Failed to complete native page load:', error);
+        });
+      } catch (error) {
         console.error('Failed to complete native page load:', error);
-      });
-    } catch (error) {
-      console.error('Failed to complete native page load:', error);
+      }
     }
 
     const handleRouteChange = (url = router.asPath) => {

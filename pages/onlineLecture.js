@@ -1,3 +1,4 @@
+import FloatingBackHeading from '../components/common/FloatingBackHeading';
 import IonIcon from '@reacticons/ionicons';
 import { useOnlineLecture } from '../lib/lecture/useOnlineLecture';
 import OnlineLectureHeader from '../components/lecture/OnlineLectureHeader';
@@ -16,7 +17,8 @@ export default function Page() {
     const lectures = groups?.[filter];
 
     return (
-        <main className={styles.page}>
+        <main className={`${styles.page} floating-back-no-top-padding`}>
+            <FloatingBackHeading as="h1" className={styles.heading}>온라인 강의</FloatingBackHeading>
             <OnlineLectureHeader groups={groups} filter={filter} onSelectFilter={selectFilter} />
 
             <section aria-label="온라인 강의 목록" aria-busy={!groups}>

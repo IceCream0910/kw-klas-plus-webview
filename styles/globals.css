@@ -1005,7 +1005,9 @@ hr {
 
 .bottom-sheet-footer button {
   width: 100%;
-  padding: 10px;
+  min-height: 52px;
+  padding: 15px 20px;
+  font-size: 15px;
   text-align: center;
   border-radius: 10px;
   background-color: var(--card-background);
@@ -1302,6 +1304,9 @@ input[type="datetime-local"] {
 .page-action-bar-inner button {
   flex: 1 1 0;
   min-width: 0;
+  min-height: 52px;
+  padding: 15px 20px;
+  font-size: 15px;
 }
 
 .page-action-reserve {
@@ -1580,4 +1585,138 @@ input[type="datetime-local"] {
   .board-view-page .board-content {
     font-size: 15px;
   }
+}
+
+.floating-back-context,
+.floating-back-heading-backdrop {
+  display: none;
+}
+
+html[data-klas-floating-back] body {
+  overflow-x: clip;
+}
+
+html[data-klas-floating-back] .floating-back-heading {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: 52px;
+  margin-block-start: 0 !important;
+  margin-inline: calc(-1 * var(--page-gutter));
+  padding: 4px var(--page-gutter) 4px 72px;
+  overflow-wrap: anywhere;
+}
+
+html[data-klas-floating-back] .floating-back-heading-backdrop {
+  --backdrop-fade: 24px;
+
+  display: block;
+  position: absolute;
+  inset: 0 0 calc(-1 * var(--backdrop-fade));
+  z-index: -1;
+  pointer-events: none;
+}
+
+html[data-klas-floating-back] .floating-back-heading-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    to bottom,
+    var(--background) 8px,
+    var(--background-transparent) calc(100% - var(--backdrop-fade)),
+    transparent 100%
+  );
+  background: linear-gradient(
+    to bottom,
+    var(--background) 8px,
+    color-mix(in srgb, var(--background) 64%, transparent) calc(100% - var(--backdrop-fade)),
+    transparent 100%
+  );
+}
+
+html[data-klas-floating-back] .floating-back-spacer {
+  display: none;
+}
+
+html[data-klas-floating-back] .floating-back-no-top-padding {
+  padding-block-start: 0;
+}
+
+
+.lecture-home-subtitle {
+  opacity: .5;
+  font-size: 14px;
+}
+
+html[data-klas-floating-back="/lectureHome"] .lecture-home-heading {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+html[data-klas-floating-back] :is(.lecture-home-heading, .lecture-plan-heading) h2 {
+  font-size: 1.3rem;
+  line-height: 1.25;
+  letter-spacing: inherit;
+}
+
+html[data-klas-floating-back] :is(.lecture-home-subtitle, .lecture-plan-heading-category, .lecture-plan-heading-code) {
+  color: color-mix(in srgb, var(--text-color) 70%, var(--background));
+  opacity: 1;
+  font-size: .8125rem;
+  line-height: 1.3;
+  letter-spacing: inherit;
+}
+
+html[data-klas-floating-back="/lectureHome"] .lecture-home-heading-placeholder {
+  height: 20px !important;
+  margin-bottom: 4px !important;
+}
+
+html[data-klas-floating-back="/lectureHome"] .lecture-home-heading-gap {
+  height: 16px !important;
+}
+
+
+.lecture-plan-heading-category {
+  padding: 5px;
+  border-radius: 10px;
+  background: #ff766160;
+  font-size: 13px;
+}
+
+.lecture-plan-heading-code {
+  opacity: .5;
+  font-size: 14px;
+}
+
+html[data-klas-floating-back="/lecturePlan"] .lecture-plan-heading-content {
+  display: grid;
+  grid-template-columns: [start] auto [code] minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 8px;
+}
+
+html[data-klas-floating-back="/lecturePlan"] .lecture-plan-heading-content h2 {
+  grid-area: 1 / start / 2 / -1;
+}
+
+html[data-klas-floating-back="/lecturePlan"] .lecture-plan-heading-category,
+html[data-klas-floating-back="/lecturePlan"] .lecture-plan-heading-code {
+  grid-row: 2;
+}
+
+html[data-klas-floating-back="/lecturePlan"] .lecture-plan-heading-category {
+  grid-column: start;
+  padding-block: 0;
+  color: var(--text-color);
+}
+
+html[data-klas-floating-back="/lecturePlan"] .lecture-plan-heading-category ~ .lecture-plan-heading-code {
+  grid-column: code;
 }

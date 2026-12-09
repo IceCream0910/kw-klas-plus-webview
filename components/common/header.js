@@ -5,7 +5,7 @@ import Spacer from "../common/spacer";
 import KlasNativeBridge from "../../lib/core/klasNativeBridge";
 import { getNativeAppFromUserAgent, isNativeFeatureCompatible } from "../../lib/core/nativeApp";
 import toast, { Toaster } from 'react-hot-toast';
-import GradualBlur from "../common/GradualBlur";
+import { HeaderGradualBlur } from "./GradualBlur";
 import { useSearch } from '../search/SearchProvider';
 import HomeTabHeaderContext from './HomeTabHeaderContext';
 
@@ -159,11 +159,7 @@ export function HeaderBar({ title, titleRef, inactive = false }) {
                 </div>
 
 
-                <GradualBlur
-                    position="top"
-                    height="5rem"
-                    strength={1.5}
-                />
+                <HeaderGradualBlur />
             </div>
         </>
     );

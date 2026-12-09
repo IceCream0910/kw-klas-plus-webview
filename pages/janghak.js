@@ -1,3 +1,4 @@
+import FloatingBackHeading from '../components/common/FloatingBackHeading';
 import { hasKlasSession } from '../lib/core/nativeApp';
 import KlasNativeBridge from '../lib/core/klasNativeBridge';
 import React, { useState, useEffect } from "react";
@@ -51,49 +52,27 @@ export default function Janghak() {
       });
   }, [token]);
 
-  const handleOpenKlas = () => {
-    KlasNativeBridge.openPage('https://klas.kw.ac.kr/std/cps/inqire/JanghakStdPage.do');
-  };
-
   const handleOpenScholarshipInfo = () => {
     KlasNativeBridge.openPage('https://www.kw.ac.kr/ko/life/summary.jsp');
   };
 
-  if (isLoading) {
-    return (
-      <div style={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        height: '100vh',
-        background: 'var(--background)'
-      }}>
-        <LoadingComponent texts={["장학 정보 불러오는 중"]} />
-      </div>
-    );
-  }
-
   return (
     <main className="janghak-page" style={{ paddingBottom: '20px' }}>
-      <Spacer y={5} />
-      <h2 className="page-heading">장학 조회
-        <button
-          onClick={handleOpenKlas}
-          style={{
-            float: 'right',
-            border: '1px solid var(--card-background)',
-            width: 'fit-content',
-            fontSize: '14px',
-            marginTop: '-5px',
-            borderRadius: '20px',
-            padding: '10px 15px'
-          }}
-        >
-          KLAS에서 열기
-        </button>
-      </h2>
-
-      {janghak.length <= 0 ? (
+      {!isLoading && <Spacer y={5} className="floating-back-spacer" />}
+      <FloatingBackHeading className={isLoading ? 'page-heading floating-back-context' : 'page-heading'}>
+        장학 조회
+      </FloatingBackHeading>
+      {isLoading ? (
+        <div style={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          height: '100vh',
+          background: 'var(--background)'
+        }}>
+          <LoadingComponent texts={["장학 정보 불러오는 중"]} />
+        </div>
+      ) : janghak.length <= 0 ? (
         <>
           <div style={{
             position: 'absolute',

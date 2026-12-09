@@ -15,25 +15,10 @@
 .heading {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.heading h1 {
+  min-block-size: 40px;
   font-size: 1.3rem;
   line-height: 1.25;
-}
-
-.heading .openKlas {
-  width: auto;
-  min-height: 40px;
-  margin-inline-start: auto;
-  padding: 8px 13px;
-  border: 1px solid var(--card-border);
-  border-radius: 999px;
-  font-size: .8125rem;
-  white-space: nowrap;
+  margin-bottom: 16px;
 }
 
 .filters {

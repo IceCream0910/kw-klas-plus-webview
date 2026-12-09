@@ -1,5 +1,5 @@
-import KlasNativeBridge from '../lib/core/klasNativeBridge';
 import React from 'react';
+import FloatingBackHeading from '../components/common/FloatingBackHeading';
 import Spacer from '../components/common/spacer';
 import Skeleton from '../components/common/Skeleton';
 import LectureBasicInfo from '../components/lecturePlan/LectureBasicInfo';
@@ -19,16 +19,13 @@ import { formatTextWithBreaks } from "../lib/lecturePlan/lecturePlanUtils";
 ChartJS.register(CategoryScale, LinearScale, PointElement, BarElement, Title, Tooltip, Legend);
 
 export default function LecturePlan() {
-    const { data, subjId, isLoading, error } = useLecturePlan();
-
-    const handleOpenInKlas = () => {
-        KlasNativeBridge.openPage('https://klas.kw.ac.kr/std/cps/atnlc/popup/LectrePlanStdView.do?selectSubj=' + subjId);
-    };
+    const { data, isLoading, error } = useLecturePlan();
 
 
     if (isLoading || !data) {
         return (
             <main>
+                <FloatingBackHeading className="floating-back-context">강의계획서</FloatingBackHeading>
                 <Skeleton height="h-5" width="w-16" className="mb-4" />
                 <Skeleton height="h-8" width="w-3/4" className="mb-2" />
                 <Skeleton height="h-4" width="w-1/2" className="mb-6" />
@@ -44,8 +41,9 @@ export default function LecturePlan() {
 
     if (error) {
         return (
-            <main className="p-4">
-                <div className="text-center py-12">
+            <main>
+                <FloatingBackHeading className="floating-back-context">강의계획서</FloatingBackHeading>
+                <div className="p-4 text-center py-12">
                     <div className="text-red-500 mb-4">
                         <IonIcon name="alert-circle-outline" size="large" />
                     </div>
@@ -61,21 +59,21 @@ export default function LecturePlan() {
 
     return (
         <main>
-            <button onClick={handleOpenInKlas}
-                style={{ float: 'right', border: '1px solid var(--card-background)', width: 'fit-content', fontSize: '14px', marginTop: 0, borderRadius: '20px', padding: '10px 15px' }}>
-                KLAS에서 열기
-            </button>
-
-            <Spacer y={16} />
-
-            {data.lecturePlan[0].codeName1 && (
-                <>
-                    <span style={{ background: '#ff766160', color: 'var(--text-color)', padding: '5px', borderRadius: '10px', fontSize: '13px' }}>{data.lecturePlan[0].codeName1}</span>
-                    <Spacer y={10} />
-                </>
-            )}
-            <h2>{data.lecturePlan[0].gwamokKname}</h2>
-            <span style={{ opacity: .5, fontSize: '14px' }}>{data.lecturePlan[0].openMajorCode}-{data.lecturePlan[0].openGrade}-{data.lecturePlan[0].openGwamokNo}-{data.lecturePlan[0].bunbanNo}</span>
+            <Spacer y={16} className="floating-back-spacer" />
+            <FloatingBackHeading as="div" className="lecture-plan-heading">
+                <div className="lecture-plan-heading-content">
+                    {lecturePlan.codeName1 && (
+                        <>
+                            <span className="lecture-plan-heading-category">{lecturePlan.codeName1}</span>
+                            <Spacer y={10} className="floating-back-spacer" />
+                        </>
+                    )}
+                    <h2>{lecturePlan.gwamokKname}</h2>
+                    <span className="lecture-plan-heading-code">
+                        {lecturePlan.openMajorCode}-{lecturePlan.openGrade}-{lecturePlan.openGwamokNo}-{lecturePlan.bunbanNo}
+                    </span>
+                </div>
+            </FloatingBackHeading>
             <Spacer y={20} />
 
             {/* 강의 기본 정보 */}

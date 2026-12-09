@@ -268,7 +268,7 @@ export default function CalendarPage() {
                         </>
                     )}
                     <Spacer y={15} />
-                    <button type="button" style={{ background: 'var(--card-background)', width: '100%', padding: '15px', borderRadius: '15px', border: 'none', fontWeight: 'bold' }} onClick={() => {
+                    <button type="button" style={{ background: 'var(--card-background)', width: '100%', minHeight: '52px', padding: '15px 20px', fontSize: '15px', textAlign: 'center', borderRadius: '15px', border: 'none', fontWeight: 'bold' }} onClick={() => {
                         openAddEventModal();
                     }}>
                         + 일정 추가

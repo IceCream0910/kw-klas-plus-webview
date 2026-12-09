@@ -82,11 +82,13 @@ function GradualBlur(props) {
         }
     };
 
+    const Element = config.as ?? 'div';
+
     return (
-        <div ref={containerRef} style={containerStyle}>
-            <div style={{ position: 'absolute', width: '100%', height: '100%', zIndex: 0 }}>
+        <Element ref={containerRef} style={containerStyle}>
+            <Element style={{ position: 'absolute', width: '100%', height: '100%', zIndex: 0 }}>
                 {adjustedBlurLayers.map((layer, idx) => (
-                    <div
+                    <Element
                         key={`blur-${idx}`}
                         style={{
                             position: 'absolute',
@@ -100,14 +102,18 @@ function GradualBlur(props) {
                         }}
                     />
                 ))}
-            </div>
-        </div>
+            </Element>
+        </Element>
     );
 }
 
 const GradualBlurMemo = React.memo(GradualBlur);
 GradualBlurMemo.displayName = 'GradualBlur';
 GradualBlurMemo.PRESETS = PRESETS;
+export function HeaderGradualBlur(props) {
+    return <GradualBlurMemo position="top" height="5rem" strength={1.5} {...props} />;
+}
+
 export default GradualBlurMemo;
 
 
