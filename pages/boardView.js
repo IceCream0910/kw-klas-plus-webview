@@ -11,16 +11,21 @@ import { useBoardData, useBoardDetail } from "../lib/useBoardData";
 export default function BoardViewWrapper() {
   const router = useRouter();
   const { boardNo, masterNo } = router.query;
+  const requestData = useBoardData();
 
   if (!boardNo || !masterNo) return null;
 
-  return <BoardView key={`${boardNo}-${masterNo}`} />;
+  return (
+    <BoardView
+      key={`${boardNo}-${masterNo}`}
+      boardNo={boardNo}
+      masterNo={masterNo}
+      requestData={requestData}
+    />
+  );
 }
 
-function BoardView() {
-  const router = useRouter();
-  const { boardNo, masterNo } = router.query;
-  const requestData = useBoardData();
+function BoardView({ boardNo, masterNo, requestData }) {
   const { data, attachment } = useBoardDetail(requestData, boardNo, masterNo);
 
   if (!data) {
@@ -71,6 +76,7 @@ function BoardView() {
       />
 
       <Spacer y={30} />
+      <Spacer y={0} style={{ height: 'env(safe-area-inset-bottom, 0px)' }} />
     </main>
   );
 }

@@ -1,38 +1,26 @@
 import IonIcon from '@reacticons/ionicons';
+import styles from './Pagination.module.css';
 
 const Pagination = ({ currentPage, totalPages, onPrevious, onNext }) => (
-    <div style={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        gap: '10px'
-    }}>
+    <div className={styles.pagination}>
         <button
-            style={{
-                background: 'var(--card-background)',
-                width: '55px',
-                height: '55px',
-                boxSizing: 'border-box',
-                borderRadius: '50%'
-            }}
+            type="button"
+            className={styles.button}
+            aria-label="이전 페이지"
             onClick={onPrevious}
             disabled={currentPage === 0}
         >
-            <IonIcon name="chevron-back-outline" />
+            <IonIcon name="chevron-back-outline" aria-hidden="true" />
         </button>
         <span>{currentPage + 1} / {totalPages}</span>
         <button
-            style={{
-                background: 'var(--card-background)',
-                width: '55px',
-                height: '55px',
-                boxSizing: 'border-box',
-                borderRadius: '50%'
-            }}
+            type="button"
+            className={styles.button}
+            aria-label="다음 페이지"
             onClick={onNext}
             disabled={currentPage === totalPages - 1}
         >
-            <IonIcon name="chevron-forward-outline" />
+            <IonIcon name="chevron-forward-outline" aria-hidden="true" />
         </button>
     </div>
 );

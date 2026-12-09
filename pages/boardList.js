@@ -1,4 +1,4 @@
-import KlasNativeBridge from '../lib/core/klasNativeBridge';
+import FloatingBackHeading from '../components/common/FloatingBackHeading';
 import { useState, useEffect } from "react";
 import Spacer from "../components/common/spacer";
 import BoardListItem from "../components/board/BoardListItem";
@@ -28,14 +28,8 @@ export default function BoardList() {
 
   return (
     <main className="board-list-page">
-      <Spacer y={20} />
-      <h2 className="page-heading">{boardTitle || "게시판"}
-
-        <button onClick={() => KlasNativeBridge.openPage(`https://klas.kw.ac.kr/std/lis/sport/${requestData && requestData.path}/BoardListStdPage.do`)}
-          style={{ float: 'right', border: '1px solid var(--card-background)', width: 'fit-content', fontSize: '14px', marginTop: '-7px', borderRadius: '20px', padding: '10px 15px' }}>
-          KLAS에서 열기
-        </button>
-      </h2>
+      <Spacer y={20} className="floating-back-spacer" />
+      <FloatingBackHeading className="page-heading">{boardTitle || "게시판"}</FloatingBackHeading>
       <Spacer y={15} />
 
       <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -55,6 +49,7 @@ export default function BoardList() {
         onNext={handleNextPage}
       />
       <Spacer y={20} />
+      <Spacer y={0} style={{ height: 'env(safe-area-inset-bottom, 0px)' }} />
     </main>
   );
 }

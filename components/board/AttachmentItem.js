@@ -1,7 +1,11 @@
 import { useRouter } from "next/router";
-import IonIcon from '@reacticons/ionicons';
+import AttachmentIcon from './AttachmentIcon';
+import styles from './BoardView.module.css';
 
-const formatFileSize = (size) => {
+const formatFileSize = (fileSize) => {
+    if (fileSize == null || fileSize === '') return null;
+    const size = Number(fileSize);
+    if (!Number.isFinite(size) || size < 0) return null;
     if (size < 1024) return `${size} B`;
     if (size < 1048576) return `${(size / 1024).toFixed(2)} KB`;
     if (size < 1073741824) return `${(size / 1048576).toFixed(2)} MB`;
@@ -10,41 +14,23 @@ const formatFileSize = (size) => {
 
 const AttachmentItem = ({ file }) => {
     const router = useRouter();
+    const size = formatFileSize(file.fileSize);
 
     const handleDownload = () => {
         router.push(`https://klas.kw.ac.kr/${file.download}`);
     };
 
     return (
-        <button type="button" onClick={handleDownload}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{
-                    display: 'flex',
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                    background: 'var(--card-background)',
-                    width: '50px',
-                    height: '40px',
-                    borderRadius: '10px'
-                }}>
-                    <IonIcon name='attach-outline' />
-                </span>
-                <span style={{ width: '100%' }}>
-                    {file.fileName}
-                    <span style={{
-                        background: 'var(--button-background)',
-                        padding: '3px 5px',
-                        borderRadius: '10px',
-                        fontSize: '12px',
-                        position: 'relative',
-                        left: '5px',
-                        top: '-1px',
-                        opacity: 0.8
-                    }}>
-                        {formatFileSize(file.fileSize)}
-                    </span>
-                </span>
-            </div>
+        <button type="button" className={styles.attachment} onClick={handleDownload}>
+            <AttachmentIcon fileName={file.fileName} />
+            <span className={styles.attachmentText}>
+                <span className={styles.attachmentName}>{file.fileName}</span>
+                {size && <span className={styles.attachmentSize}>{size}</span>}
+            </span>
+            <svg className={styles.downloadIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                <path d="M12 3v11m-4-4 4 4 4-4M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" />
+            </svg>
         </button>
     );
 };

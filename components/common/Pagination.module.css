@@ -1,0 +1,23 @@
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+}
+
+.button {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    box-sizing: border-box;
+    border-radius: 50%;
+    background: var(--card-background);
+}
+
+.button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}

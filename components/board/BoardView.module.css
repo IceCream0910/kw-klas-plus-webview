@@ -1,0 +1,173 @@
+.metadata {
+    display: grid;
+    gap: 4px;
+    color: var(--text-color);
+    font-size: 15px;
+}
+
+.metadataRow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.metadataIcon {
+    flex-shrink: 0;
+    color: var(--button-text);
+}
+
+.metadataRow span:last-child,
+.postTitle,
+.attachmentName {
+    overflow-wrap: anywhere;
+}
+
+.navigation {
+    display: grid;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+.navigationLink {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 6px 12px;
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    background: var(--card-background);
+    color: var(--text-color);
+    font-size: 14px;
+    text-decoration: none;
+    -webkit-touch-callout: none;
+    transition: transform 0.3s;
+}
+
+.navigationLink:hover:not(:active),
+.attachment:hover:not(:active) {
+    border-color: currentColor;
+}
+
+.navigationLink:active,
+.attachment:active {
+    outline: none;
+}
+
+.navigationLink:active {
+    transform: scale(0.98);
+}
+
+.navigationLink:focus-visible:not(:active),
+.attachment:focus-visible:not(:active) {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
+
+.navigationIcon {
+    font-size: 16px;
+}
+
+.direction {
+    color: var(--button-text);
+    font-size: 13px;
+}
+
+.attachment {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    background: var(--card-background);
+    font-size: 14px;
+}
+
+.attachment + .attachment {
+    margin-top: 6px;
+}
+
+.attachmentText {
+    display: grid;
+    gap: 2px;
+    line-height: 1.4;
+}
+
+.attachmentSize {
+    color: var(--text-color);
+    font-size: 12px;
+}
+
+.attachmentIcon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    color: var(--file-color);
+    background: color-mix(in srgb, currentColor 12%, var(--background));
+}
+
+.attachmentIcon svg {
+    width: 20px;
+    height: 20px;
+}
+
+.downloadIcon {
+    width: 18px;
+    height: 18px;
+}
+
+.pdfIcon {
+    --file-color: #a22230;
+    --file-color-dark: #ffa1a9;
+}
+
+.documentIcon {
+    --file-color: #215da5;
+    --file-color-dark: #9cc9ff;
+}
+
+.spreadsheetIcon {
+    --file-color: #216743;
+    --file-color-dark: #8edbae;
+}
+
+.slidesIcon {
+    --file-color: #984918;
+    --file-color-dark: #ffb289;
+}
+
+.imageIcon {
+    --file-color: #704098;
+    --file-color-dark: #d9b3ff;
+}
+
+.archiveIcon {
+    --file-color: #765a11;
+    --file-color-dark: #e6ce82;
+}
+
+.audioIcon {
+    --file-color: #146874;
+    --file-color-dark: #8cdfeb;
+}
+
+.videoIcon {
+    --file-color: #963a6c;
+    --file-color-dark: #ffadd7;
+}
+
+.genericIcon {
+    --file-color: #545265;
+    --file-color-dark: #c4c1d4;
+}
+
+@media (prefers-color-scheme: dark) {
+    .attachmentIcon {
+        color: var(--file-color-dark);
+    }
+}
