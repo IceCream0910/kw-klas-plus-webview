@@ -3,6 +3,7 @@ package board.parser
 import board.Board
 import board.Notice
 import board.NoticeParser
+import board.mergeDuplicates
 import org.jsoup.Jsoup
 import time.NoticeDates
 
