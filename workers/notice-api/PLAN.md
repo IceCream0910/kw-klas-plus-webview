@@ -34,9 +34,12 @@
 src/main/kotlin/
 ├─ Main.kt              설정 읽기 → 주기 루프 → 상태 기록(healthcheck용)
 ├─ board/
-│  ├─ Board.kt          boardId, url, type, topic, college, excludeIdsFrom
+│  ├─ Board.kt          boardId, name, kind, type, url, topic, siteType, charset, college, excludeIdsFrom, categories
+│  ├─ BoardConfig.kt    boards.json 읽기와 검증
 │  ├─ Notice.kt         boardId, id(String), title, url, postedAt, isPinned, category
 │  ├─ NoticeParser.kt   interface: parse(html): List<Notice>
+│  ├─ NoticeParsers.kt  유형에 맞는 파서 선택
+│  ├─ PageUrls.kt       유형별 페이지 주소, 최대 페이지 수
 │  └─ parser/           유형별 구현 (KwMain, TypeA, TypeB, WixRss, WixSitemap, ChemCms)
 ├─ fetch/Fetcher.kt     Ktor Client(Java 엔진), UA, 타임아웃, 재시도, 지연·지터, backoff
 ├─ detect/NewNoticeDetector.kt  본 ID 집합, 작성일 가드, aicon 겹침 제외
@@ -46,7 +49,9 @@ src/main/kotlin/
 │  ├─ MessageBuilder.kt 제목 정리, 묶음 알림, payload
 │  └─ QuietHours.kt     KST 00~08시 보류
 ├─ alert/Alerter.kt     interface → DiscordAlerter (경고, 하루 요약)
-└─ time/Clock.kt        테스트에서 시각을 바꿀 수 있게 주입
+└─ time/
+   ├─ Clock.kt          테스트에서 시각을 바꿀 수 있게 주입
+   └─ NoticeDates.kt    게시판별 날짜 형식 → KST 날짜
 config/boards.json      게시판 설정 (이미지에 포함, 볼륨으로 덮어쓰기 가능)
 ```
 
@@ -65,7 +70,7 @@ config/boards.json      게시판 설정 (이미지에 포함, 볼륨으로 덮�
 
 Spring Boot는 쓰지 않습니다. API와 DB가 없고 주기 실행 하나뿐이라 순수 Kotlin으로 충분합니다. 나중에 API가 필요해지면 다시 검토합니다.
 
-조사 기준(2026-12-13): 모든 게시판이 UTF-8입니다. `chemng`을 제외한 게시판은 인증서 체인이 정상입니다.
+조사 기준(2026-12-13): `english`를 제외한 게시판은 UTF-8입니다. `english`는 `<meta charset=utf-8>`을 선언하지만 실제로는 CP949로 보내므로 `boards.json`에 `"charset": "x-windows-949"`를 둡니다. 그래서 `Fetcher`는 HTTP 헤더나 `<meta>`가 아니라 게시판 설정의 `charset`으로 디코딩하고, 파서는 디코딩된 문자열을 받습니다. `archi`, `elcomm`은 게시판 표 밖의 주석·메뉴에만 CP949 바이트가 섞여 있어 UTF-8로 읽습니다. `chemng`을 제외한 게시판은 인증서 체인이 정상입니다. 컨테이너 JRE를 jlink로 줄일 때는 `x-windows-949`가 들어 있는 `jdk.charsets` 모듈을 넣습니다.
 
 ## 설정
 
@@ -97,14 +102,18 @@ Spring Boot는 쓰지 않습니다. API와 DB가 없고 주기 실행 하나뿐�
   | A | `CURRENT_PAGE=N` |
   | B | `page=N&site_type=n` |
   | aicon | `page=N&site_type=` |
+  | B' (`chemng`, `sports`) | `page=N` |
   | 화학과 | `page=N` |
   | 건축학과 RSS, 미디어커뮤니케이션학부 사이트맵 | 페이지 없음 |
+
+  1페이지는 파라미터 없이 게시판 주소를 씁니다. B 유형은 `site_type=n`만 붙입니다.
 - 주소는 HTTPS와 포트 없는 주소를 씁니다(학교 안내 페이지의 `http://`, `:501` 포트는 쓰지 않음).
 
 ### 새 글 판정
 - 게시판마다 **이미 본 ID 집합**(최대 500개)을 저장하고, 집합에 없는 글을 새 글로 봅니다. ID는 문자열로 다룹니다. 미디어커뮤니케이션학부는 상세 주소, 건축학과 RSS는 문자열 guid라 숫자 비교를 쓸 수 없습니다. 이 방식은 "ID가 작성 순서대로 커진다"는 가정에도 기대지 않습니다.
 - 집합의 각 ID에는 **목록에서 마지막으로 본 시각**을 기록하고, 실행마다 목록에 보인 글은 이 시각을 갱신합니다. 500개를 넘으면 이 시각이 가장 오래된 것부터 지웁니다. 매번 보이는 오래된 고정 공지가 지워졌다가 새 글로 다시 잡히는 일을 막습니다.
 - **고정 공지도 판정 대상입니다.** 새 글이 곧바로 고정되는 경우가 많습니다.
+- 한 페이지에 같은 글이 고정 공지와 일반 목록에 함께 나오면(인문사회과학대학 1페이지의 고정 5건) 파서가 글 하나로 합치고 일반 글로 봅니다. 페이지 넘김에서 멈출 곳을 일반 글로 정하기 때문입니다.
 - **작성일 가드**: 새 글로 판정되어도 작성일이 3일 넘게 지났으면 보내지 않고 집합에만 넣습니다. 수정으로 위로 올라온 옛 글(전체 공지는 수정일 순), 상태 파일 손상을 막습니다. 날짜는 KST 기준이며 형식이 게시판마다 다릅니다: 대부분 `YYYY-MM-DD`, 화학과 `YY.MM.DD`, 건축학과 RSS는 RFC 822 `pubDate`, 미디어커뮤니케이션학부는 사이트맵 `lastmod`(수정일).
 - **기준선은 게시판별로 잡습니다.** 처음 실행할 때, 상태 파일이 없을 때, 게시판을 새로 추가했을 때는 그 게시판의 현재 글을 모두 집합에 넣고 알림을 보내지 않습니다.
 - 파싱 결과가 0건이면 상태를 바꾸지 않고 경고를 보냅니다.
@@ -154,9 +163,9 @@ Spring Boot는 쓰지 않습니다. API와 DB가 없고 주기 실행 하나뿐�
 `boards.json`에 게시판 설정을 둡니다. 게시판마다 `boardId`, URL, 유형, 토픽과 함께 학과 게시판에는 소속 단과대(`college`), aicon에는 겹침을 거를 학과 게시판 목록(`excludeIdsFrom`)을 둡니다. 크롤러는 이 파일을 설정으로 읽습니다. 앱/웹이 같은 파일로 학과 선택 목록을 그리는 방안은 메인테이너와 정합니다.
 
 유형:
-- **A**: `?BoardMode=view&UID=<id>`, 한 페이지 20건, 고정 표시 `icon_notice.gif` 또는 `<td class="d_no">공지</td>`
-- **B**: `/department_office/lecture.php?admin_mode=read&no=<id>&site_type=<n>`, 한 페이지 10건, 고정 표시 `ico_nt.gif`
-- **B'**: B와 같은 형식, 경로 `/community/notice.php` 등
+- **A**: `?BoardMode=view&UID=<id>`, 한 페이지 20건(법학부는 100건), 고정 표시 `icon_notice.gif`, `<tr class="notice_tr">` 또는 `<td class="d_no">공지</td>`. 작성일은 `td.d_dt`
+- **B**: `/department_office/lecture.php?admin_mode=read&no=<id>&site_type=<n>`, 한 페이지 10건, 고정 표시 `ico_nt.gif`. 작성일은 `td.w_date`
+- **B'**: B와 같은 형식, 경로 `/community/notice.php` 등. `site_type`이 없습니다. 스포츠융합과학과는 고정 표시가 `<span class="notice">공지</span>`이고 작성일은 `td.date`입니다
 
 | boardId | 대상 | URL | 유형 |
 |---|---|---|---|
@@ -174,13 +183,13 @@ Spring Boot는 쓰지 않습니다. API와 DB가 없고 주기 실행 하나뿐�
 | `cs` | 소프트웨어학부 | https://cs.kw.ac.kr/department_office/lecture.php | B (`site_type=3`) |
 | `ic` | 정보융합학부 | https://ic.kw.ac.kr/department_office/lecture.php | B (`site_type=4`) |
 | `archi` | 건축공학과 | https://archi.kw.ac.kr/community/notice.php | A |
-| `chemng` | 화학공학과 | https://chemng.kw.ac.kr/community/notice.php | B' (인증서 체인 불완전) |
+| `chemng` | 화학공학과 | https://chemng.kw.ac.kr/community/notice.php | B' (인증서 체인 불완전, 로컬 JDK 21 `HttpClient`로는 열림) |
 | `kwuarch` | 건축학과 | https://www.kwuarchitecture.com/blog-feed.xml | Wix 블로그 RSS (`공지` 카테고리, 외부 도메인) |
-| `chem` | 화학과 | https://chem.kw.ac.kr/board/department | 자체 CMS (`viewMode=view&idx=`) |
+| `chem` | 화학과 | https://chem.kw.ac.kr/board/department | 자체 CMS (`viewMode=view&idx=`, 상세 경로 `/kor/board/department`, 마지막 글 2024-02) |
 | `sports` | 스포츠융합과학과 | https://sports.kw.ac.kr/community/notice.php | B' |
 | `chss` | 인문사회과학대학 (단과대) | https://chss.kw.ac.kr/notice/news.php | A |
 | `korean` | 국어국문학과 | https://korean.kw.ac.kr/community/notice.php | A |
-| `english` | 영어산업학과 | https://english.kw.ac.kr/new/bulletin/notice.php | A |
+| `english` | 영어산업학과 | https://english.kw.ac.kr/new/bulletin/notice.php | A (CP949) |
 | `kwmedia` | 미디어커뮤니케이션학부 | https://www.kwmedia.info/sitemap.xml → `dynamic-notices-<연도>…-sitemap.xml` | Wix 사이트맵 (외부 도메인) |
 | `psy` | 산업심리학과 | https://psy.kw.ac.kr/community/notice.php | A |
 | `kwpa` | 행정학과 | https://kwpa.kw.ac.kr/notice/faculty.php | A |
@@ -198,7 +207,7 @@ Spring Boot는 쓰지 않습니다. API와 DB가 없고 주기 실행 하나뿐�
 - `sitemap.xml` 목차에서 `dynamic-notices-*` 항목을 찾습니다. 해가 바뀌어 새 컬렉션(`notices-2027`)이 생기면 자동으로 따라갑니다. 여러 개면 모두 조회합니다.
 - 글 사이트맵에는 글마다 상세 주소와 `lastmod`가 있습니다(2026-12-13 기준 86건, 최신 항목은 목록 최신 글과 같음).
 - 글 ID는 상세 주소, 날짜는 `lastmod`(수정일)입니다.
-- 새 글일 때만 상세 페이지를 열어 `<title>`에서 제목을 읽습니다(새 글 1건당 요청 1번).
+- 새 글일 때만 상세 페이지를 열어 `<title>`에서 제목을 읽고 끝의 ` | 광운대학교 미디어커뮤니케이션학부`를 뺍니다(새 글 1건당 요청 1번). 상세 페이지를 열기 전이나 열지 못했을 때는 주소 slug를 풀어 만든 제목을 씁니다.
 - 글을 올린 뒤 사이트맵이 얼마나 빨리 갱신되는지는 확인하지 못했습니다. M3에서 목록 페이지와 비교합니다.
 
 ### 단과대학 공지
@@ -272,16 +281,17 @@ M0~M3은 Firebase 없이 진행할 수 있어서 메인테이너 답변을 기�
 
 ### M1. 파서
 각 항목은 fixture 테스트를 먼저 쓰고 실패를 확인한 뒤 구현합니다.
-- [ ] 게시판마다 HTML fixture를 한 번만 받아 저장합니다(현재 페이지 1~3개, 사이트맵·RSS 포함). 이후에는 학교 사이트를 다시 호출하지 않습니다.
-- [ ] 날짜 파싱 테스트 → 구현(KST): `YYYY-MM-DD`, `YY.MM.DD`, RFC 822, 사이트맵 `lastmod`
-- [ ] 전체 공지 파서 테스트 → 구현: 고정 공지, 수정일 순 정렬, 카테고리 추출과 매핑, 모르는 카테고리, 제목 정리(카테고리 `<strong>`, `신규게시글`·`Attachment` `<span>` 제거)
-- [ ] A 파서 테스트 → 구현: 고정 표시 두 방식, 모든 페이지에 반복되는 고정 공지, `<tr>` 누락 HTML(법학부)
-- [ ] B·B' 파서 테스트 → 구현: `site_type`, 공용 `no` 번호, aicon의 학과명 접두어
-- [ ] RSS 파서(건축학과) 테스트 → 구현: `공지` 카테고리만, guid, `pubDate`
-- [ ] Wix 사이트맵 파서(미디어커뮤니케이션학부) 테스트 → 구현: 사이트맵 목차에서 `dynamic-notices-*` 찾기, 상세 주소와 `lastmod`, 상세 `<title>`
-- [ ] 화학과 파서 테스트 → 구현
-- [ ] 페이지 주소 테스트 → 구현: 유형별 `tpage`, `CURRENT_PAGE`, `page`
-- [ ] `boards.json` 검증 테스트 → 구현: boardId 중복, 토픽 이름 규칙, `college`·`excludeIdsFrom` 참조
+- [x] 게시판마다 HTML fixture를 한 번만 받아 저장합니다(현재 페이지 1~3개, 사이트맵·RSS 포함). 이후에는 학교 사이트를 다시 호출하지 않습니다.
+  - 2026-12-13에 `src/test/resources/fixtures/<boardId>/`로 받았습니다. 게시판마다 1·2페이지, 건축학과 RSS, 미디어커뮤니케이션학부 사이트맵 목차·글 사이트맵·상세 1건으로 모두 56건입니다. 상세 페이지는 764KB라 `<title>`과 `og:` 메타만 남겼습니다.
+- [x] 날짜 파싱 테스트 → 구현(KST): `YYYY-MM-DD`, `YY.MM.DD`, RFC 822, 사이트맵 `lastmod`
+- [x] 전체 공지 파서 테스트 → 구현: 고정 공지, 수정일 순 정렬, 카테고리 추출과 매핑, 모르는 카테고리, 제목 정리(카테고리 `<strong>`, `신규게시글`·`Attachment` `<span>` 제거)
+- [x] A 파서 테스트 → 구현: 고정 표시 두 방식, 모든 페이지에 반복되는 고정 공지, `<tr>` 누락 HTML(법학부)
+- [x] B·B' 파서 테스트 → 구현: `site_type`, 공용 `no` 번호, aicon의 학과명 접두어
+- [x] RSS 파서(건축학과) 테스트 → 구현: `공지` 카테고리만, guid, `pubDate`
+- [x] Wix 사이트맵 파서(미디어커뮤니케이션학부) 테스트 → 구현: 사이트맵 목차에서 `dynamic-notices-*` 찾기, 상세 주소와 `lastmod`, 상세 `<title>`
+- [x] 화학과 파서 테스트 → 구현
+- [x] 페이지 주소 테스트 → 구현: 유형별 `tpage`, `CURRENT_PAGE`, `page`
+- [x] `boards.json` 검증 테스트 → 구현: boardId 중복, 토픽 이름 규칙, `college`·`excludeIdsFrom` 참조
 
 ### M2. 판정, 상태, 발송
 각 항목은 Fake(`FakePushSender`, `InMemoryStateStore`, Fake HTTP, 주입한 `Clock`)로 테스트를 먼저 쓰고 실패를 확인한 뒤 구현합니다.

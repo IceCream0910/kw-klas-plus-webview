@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="ko">
+ <head>
+	<title>광운대학교 인문사회과학대학</title>
+	<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+	<meta charset="UTF-8">
+	<meta name="referrer" content="strict-origin-when-cross-origin" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1">
+	<meta name="keywords" content="광운대학교, 인문사회과학대학, 광운대학교 인문사회과학대학">
+	<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/font-awesome/4.3.0/css/font-awesome.min.css">
+	
+	<link rel="stylesheet" type="text/css" href="/LIB/CSS/swiper.min.css">
+	<link rel="stylesheet" type="text/css" href="/LIB/CSS/common.css?ver=1">
+	<link rel="stylesheet" type="text/css" href="/LIB/CSS/main.css?ver=1">
+	<link rel="stylesheet" type="text/css" href="/LIB/CSS/sub.css?ver=1">
+	<link rel="stylesheet" href="/LIB/CSS/jquery.bxslider.css">
+	<!-- <link rel="stylesheet" type="text/css" href="/LIB/CSS/font.css"> -->
+	<link rel="stylesheet" type="text/css" href="/LIB/CSS/board.css">
+	<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@100;300;400;500;700;900&display=swap" rel="stylesheet">
+
+	<script src="/LIB/JS/jquery-3.1.1.min.js"></script>
+	<script src="/LIB/JS/menu.js"></script>
+	<script src="/LIB/JS/jquery.bxslider.js"></script>
+	
+	<!--favicon-->
+	<link rel="shortcut icon" href="/img/favicon.ico">
+	<link rel="icon" href="/img/favicon.ico">
+
+	<script type="text/javascript" src="/LIB/JS/jquery.easing.1.3.js"></script>
+	<script type="text/javascript" src="/LIB/JS/kit.js"></script>
+	<script type="text/javascript" src="/LIB/JS/layout.js"></script>
+	<script type="text/javascript" src="/LIB/JS/sub.js"></script>
+	<script type="text/javascript" src="/LIB/JS/swiper.min.js"></script>
+
+	<script src="/LIB/JS/common.js"></script>
+</head>
+<body >
+
+<script type="text/javascript" nonce=0454a8d72f0fda8244e7ec5754978037816c3118b0a1316d1cd352bd5d76c159 >
+	$(document).ready(function() {		
+		$('.ul_tab a').click(function() {
+			$('.ul_tab a').removeClass('on');
+			$(this).addClass('on');
+			var idx = ($(this).parent().index()) ;
+			$('.lv').hide();
+			$('.lv:eq(' + idx + ')').show();
+			//resizeHeight();
+		});
+	});
+</script>
+
+
+<div id="header" class="header"><!-- //header -->
+	<div class="headTop"><!-- //headTop -->
+		<div class="inner">
+			<div class="hLeft floatL">
+				<a href="https://www.kw.ac.kr/ko/index.jsp" target="_blank">광운대학교</a>
+			</div>
+			<div class="hRight floatR">
+				<a href="https://klas.kw.ac.kr/" target="_blank">KLAS종합정보서비스</a>
+				<a href="/notice/news.php">공지사항</a>
+			</div>
+		</div>
+	</div><!-- headTop// -->
+	<div class="headMid"><!-- //headMid -->
+		<div class="inner">
+			<h1 class="logo floatL">
+				<a href="/" class="clearfix">
+					<img src="/img/logo01.png" alt="광운대 인문사회과학대학">
+				</a>
+			</h1>
+			<ul class="depMenu">
+				<li><a href="/guide/greeting.php">대학 소개</a></li>
+				<li><a href="/department/department01.php">학과(부) 소개</a></li>
+				<li><a href="/program/program.php">프로그램 안내</a></li>
+				<li><a href="/notice/news.php">커뮤니티</a></li>
+			</ul>
+		</div>
+	</div><!-- headBottom// -->
+	<div class="headDep"><!-- //headDep -->
+		<div class="inner">
+			<ul>	
+				<li class="topMenu">
+					<a href="#">대학 소개</a>
+					<ul>
+						<li><a href="/guide/greeting.php">학장 인사말</a></li> 
+						<li><a href="/guide/goal.php">교육목표</a></li> 
+						<li><a href="/bachelor/schedule.php">학사일정</a></li>
+						<li><a href="/guide/organization.php">현황 및 조직도</a></li> 
+						<li><a href="/guide/contact.php">오시는 길</a></li> 	
+					</ul>
+				</li>		
+				<li class="topMenu">
+					<a href="#">학과(부) 소개</a>
+					<ul>					
+						<li><a href="/department/department01.php">국어국문학과</a></li> 
+						<li><a href="/department/department02.php">영어산업학과</a></li>
+						<li><a href="/department/department03.php">산업심리학과</a></li> 
+						<li><a href="/department/department04.php">미디어커뮤니케이션학부</a></li>
+						<li><a href="/department/department05.php">동북아문화산업학부</a></li>
+					</ul>
+				</li>	
+				<li class="topMenu">
+					<a href="#">프로그램 안내</a>
+					<ul>  												
+						<li><a href="/program/deans_list.php">성적우수자 (Dean's List)</a></li>
+						<li><a href="/program/program.php">동북아문화산업학부 외국어프로그램</a></li>
+					</ul>
+				</li>	
+				<li class="topMenu">
+					<a href="#">커뮤니티</a>
+					<ul>  						
+						<li><a href="/notice/news.php">공지사항</a></li> 	     				
+						<li><a href="/notice/info.php">장소사용 및 기자재대여 안내</a></li>
+						<!-- <li><a href="/notice/work.php">취업 및 기타공지</a></li> -->
+					</ul>
+				</li>
+			</ul>
+			<a href="javascript:;" class="btnClose">메뉴닫기</a>
+		</div>
+	</div><!-- headDep// -->
+</div><!-- header// --><div class="sub_visual_wrap ei06">
+	<h2>커뮤니티</h2>
+</div>
+<div class="nav-wrap">
+	<div id="nav_header_fix">
+		<nav>
+			<ul>
+				
+				<li class="first">
+					<div class="nav_title"><a href="">커뮤니티</a></div>
+				</li>
+				
+				<li class="second">
+					<div class="nav_title">
+						<a href="">공지사항</a>
+						<span class=''></span>					</div>
+				</li>
+				
+				<li class="third">
+					<div class="nav_title">
+						<a href=""></a>
+											</div>
+				</li>
+			</ul>
+		</nav>
+	</div>
+</div>
+
+<div class="contents">
+	<div class="center_wrap">
+		<div id="container" class="loaded">
+			<div class="side">
+	<div class="side_title">
+		<div class="inner_wrap">
+			<strong>커뮤니티</strong>
+		</div>
+	</div>
+	<nav class="side_menu">
+		<ul class="depth2_menu">
+			<li class="depth2_list actived">
+				<a class="depth2_anchor" href="/notice/news.php" style="cursor:pointer" target="_self">공지사항</a>
+			</li>
+			<li class="depth2_list ">
+				<a class="depth2_anchor" href="/notice/info.php" style="cursor:pointer" target="_self">장소사용 및 기자재대여 안내</a>
+			</li>
+			<!-- <li class="depth2_list ">
+				<a class="depth2_anchor" href="/notice/work.php" style="cursor:pointer" target="_self">취업 및 기타공지</a>
+			</li> -->
+		</ul>
+	</nav>
+</div><!-- //side -->
+
+<div class="right_wrap">
+	<h2 class="sub_title">공지사항</h2>		
+		
+
+	
+
+		
+
+<!-- 컨텐츠 -->
+<link rel="stylesheet" type="text/css" href="/LIB/CSS/board.css">
+<div class="kw_notice clearfix">
+	<p class="notice_img"><img src="/img/mike.png" /></p>
+	<p class="notice_txt">건전한 게시판 운영을 위해 개인정보 유출, 명예훼손, 욕설 및 도배, 광고, 기타 법령에 위배되는 게시물은 정보통신망 이용촉진 및 정보보호 등에 관한 법률 ∙ 규정에 따라 삭제하거나 해당 게시물 작성자의 게시판 이용을 제한 ∙ 정지할 수 있으며, 정보공개 관련 법률 ∙ 규정에 따라 작성자 정보를 공개 할 수 있습니다 
+		<span class="notice_txt2">개인정보 유출(노출)을 미연에 방지하고자 보안에 취약한 엑셀파일은 업로드할 수 없습니다. </span>
+		<span>또한 주민등록번호가 포함된 첨부파일이나 게시물을 등록할 수 없습니다.</span>
+	</p>
+</div>
+<!-- default_con -->
+<div class="default_con">
+	<!-- list_sort_wrap -->
+	<form name='boardSearchFrm'>
+		<input type='hidden' name='cate' value="">
+		<div class="list_sort_wrap">
+						<div class="gallery_select">
+
+
+				<div class="space_wrap">
+					<ul class="tabMenu tabMenu07 tabMenu1">
+						<li class="on"><a class="cateSch" id="all" style='cursor:pointer'>전체</a></li>
+												<li class=""><a class="cateSch" id="0" style='cursor:pointer'>[공지]</a></li>
+												<li class=""><a class="cateSch" id="1" style='cursor:pointer'>[기타]</a></li>
+												<li class=""><a class="cateSch" id="2" style='cursor:pointer'>[외국어프로그램]</a></li>
+												<li class=""><a class="cateSch" id="3" style='cursor:pointer'>[학사]</a></li>
+											</ul>
+				</div>
+
+			</div>
+						<div class="list_search">
+				<p class="l_s_input">
+					<input type="text" name="searchKey" value="" placeholder="검색어를 입력하세요">
+				</p>
+				<p class="l_s_btn"><a style="cursor:pointer">
+					<img src="/Board/img/btn_search.gif" id="schBtn" alt="" width=""></a>
+				</p>
+			</div>
+		</div>
+	</form>
+	<!-- //list_sort_wrap --> 
+
+	<!-- notice_list -->
+	<div class="notice_list">
+	<table class="board_table" >
+	<form name='List' method='post'>
+		<caption>
+			
+		</caption>
+		<colgroup>
+						<col width="48px">
+						<!-- <col width="70px"> -->
+						<col >
+			<col width="">
+			<col width="110px">
+			<col width="50px">
+		</colgroup>
+		<thead>
+		<tr>
+						<th scope="col" class="d_no">No.</th>
+						<!-- <th scope="col" class="d_sj">구분</th> -->
+						<th scope="col" class="d_sj">제목</th>
+			<th scope="col" class="d_ck">글쓴이</th>
+			<th scope="col" class="d_dt">등록일</th>
+			<th scope="col" class="d_ck">조회</th>
+		</tr>
+		</thead>
+		<tbody>
+
+		<tr class="notice_tr">
+			
+			<td class="d_no"><img src='/Board/img/icon_notice.gif'></td>
+						<!-- <td class="d_no">[공지]</td> -->
+						
+			
+			<td class="d_sj tl" >
+				<b class="subject_widthcol">
+														
+											<a href="/notice/news.php?BoardMode=view&UID=204&CURRENT_PAGE=2"><font color='#0000FF'>[[공지]]</font>[경력다양성 전문가 2차 특강] 세계속의 나: 현상학의 관점에서 본 인간적 지성과 인공적 지성  </a>
+					
+								</b>
+			</td>
+			<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2026-11-17</span></td>
+			<td class="d_ck"><span>369</span></td>
+		</tr>
+		<tr class="notice_tr">
+			
+			<td class="d_no"><img src='/Board/img/icon_notice.gif'></td>
+						<!-- <td class="d_no">[공지]</td> -->
+						
+			
+			<td class="d_sj tl" >
+				<b class="subject_widthcol">
+														
+											<a href="/notice/news.php?BoardMode=view&UID=203&CURRENT_PAGE=2"><font color='#0000FF'>[[공지]]</font>[경력다양성 전문가 2차 특강] 인문사회대 학생들을 위한 취업 특강  </a>
+					
+								</b>
+			</td>
+			<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2026-11-17</span></td>
+			<td class="d_ck"><span>428</span></td>
+		</tr>
+		<tr class="notice_tr">
+			
+			<td class="d_no"><img src='/Board/img/icon_notice.gif'></td>
+						<!-- <td class="d_no">[공지]</td> -->
+						
+			
+			<td class="d_sj tl" >
+				<b class="subject_widthcol">
+														
+											<a href="/notice/news.php?BoardMode=view&UID=202&CURRENT_PAGE=2"><font color='#0000FF'>[[공지]]</font>2026학년도 인문학 기업 탐방 성과발표회 및 발표자료 제출 안내  </a>
+					
+								</b>
+			</td>
+			<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2026-11-16</span></td>
+			<td class="d_ck"><span>417</span></td>
+		</tr>
+		<tr class="notice_tr">
+			
+			<td class="d_no"><img src='/Board/img/icon_notice.gif'></td>
+						<!-- <td class="d_no">[공지]</td> -->
+						
+			
+			<td class="d_sj tl" >
+				<b class="subject_widthcol">
+														
+											<a href="/notice/news.php?BoardMode=view&UID=201&CURRENT_PAGE=2"><font color='#0000FF'>[[공지]]</font>인문사회과학대학 경력다양성 전문가 특강 안내  </a>
+					
+								</b>
+			</td>
+			<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2026-11-04</span></td>
+			<td class="d_ck"><span>360</span></td>
+		</tr>
+		<tr class="notice_tr">
+			
+			<td class="d_no"><img src='/Board/img/icon_notice.gif'></td>
+						<!-- <td class="d_no">[공지]</td> -->
+						
+			
+			<td class="d_sj tl" >
+				<b class="subject_widthcol">
+														
+											<a href="/notice/news.php?BoardMode=view&UID=200&CURRENT_PAGE=2"><font color='#0000FF'>[[공지]]</font>2026학년도 인문학 기업 탐방 안내  </a>
+					
+								</b>
+			</td>
+			<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2026-09-29</span></td>
+			<td class="d_ck"><span>744</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>174</span></td>
+						<!-- <td class="d_no">[공지]</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/news.php?BoardMode=view&UID=184&CURRENT_PAGE=2"><font color='#0000FF'>[[공지]]</font>[대학혁신사업] 2024학년도 인문학 기업탐방  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2024-09-25</span></td>
+			<td class="d_ck"><span>729</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>173</span></td>
+						<!-- <td class="d_no">[공지]</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/news.php?BoardMode=view&UID=181&CURRENT_PAGE=2"><font color='#0000FF'>[[공지]]</font>인문사회과학대학 전문가 특강 안내(가을 속의 인사대와 문화 특강)  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2023-11-08</span></td>
+			<td class="d_ck"><span>1943</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>172</span></td>
+						<!-- <td class="d_no">[공지]</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/news.php?BoardMode=view&UID=180&CURRENT_PAGE=2"><font color='#0000FF'>[[공지]]</font>인문사회과학대학 경력다양성 전문가 특강 안내  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2023-11-01</span></td>
+			<td class="d_ck"><span>1357</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>171</span></td>
+						<!-- <td class="d_no">[공지]</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/news.php?BoardMode=view&UID=178&CURRENT_PAGE=2"><font color='#0000FF'>[[공지]]</font>[대학혁신사업] 인문학 기업탐방  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2023-08-21</span></td>
+			<td class="d_ck"><span>2312</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>170</span></td>
+						<!-- <td class="d_no">[공지]</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/news.php?BoardMode=view&UID=177&CURRENT_PAGE=2"><font color='#0000FF'>[[공지]]</font>인문사회과학대학 교학팀 정상근무 안내  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2023-08-16</span></td>
+			<td class="d_ck"><span>930</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>169</span></td>
+						<!-- <td class="d_no">[공지]</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/news.php?BoardMode=view&UID=176&CURRENT_PAGE=2"><font color='#0000FF'>[[공지]]</font>KW-TESOL (영어교육 전문가 과정) 수료증 신청 안내  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2023-06-28</span></td>
+			<td class="d_ck"><span>1040</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>168</span></td>
+						<!-- <td class="d_no">[기타]</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/news.php?BoardMode=view&UID=175&CURRENT_PAGE=2"><font color='#0000FF'>[[기타]]</font>외국인 유학생 말하기 대회  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2023-04-07</span></td>
+			<td class="d_ck"><span>712</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>167</span></td>
+						<!-- <td class="d_no">[외국어프로그램]</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/news.php?BoardMode=view&UID=169&CURRENT_PAGE=2"><font color='#0000FF'>[[외국어프로그램]]</font>2022 학년도 2학기 문화원 및 국제교육원 수강료 지원 안내  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2022-12-06</span></td>
+			<td class="d_ck"><span>2244</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>166</span></td>
+						<!-- <td class="d_no">[외국어프로그램]</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/news.php?BoardMode=view&UID=168&CURRENT_PAGE=2"><font color='#0000FF'>[[외국어프로그램]]</font>[계절학기] 동계 계절수업 지원 신청 안내  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2022-11-29</span></td>
+			<td class="d_ck"><span>1038</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>165</span></td>
+						<!-- <td class="d_no">[외국어프로그램]</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/news.php?BoardMode=view&UID=166&CURRENT_PAGE=2"><font color='#0000FF'>[[외국어프로그램]]</font>[4주연수] 2022학년도 동계방학 일본 4주연수 실시 안내  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2022-10-28</span></td>
+			<td class="d_ck"><span>2594</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>164</span></td>
+						<!-- <td class="d_no">[외국어프로그램]</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/news.php?BoardMode=view&UID=165&CURRENT_PAGE=2"><font color='#0000FF'>[[외국어프로그램]]</font>[4주연수] 2022학년도 동계방학 대만 4주연수 실시 안내(11.04. 수정)  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2022-10-25</span></td>
+			<td class="d_ck"><span>1793</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>163</span></td>
+						<!-- <td class="d_no">[외국어프로그램]</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/news.php?BoardMode=view&UID=164&CURRENT_PAGE=2"><font color='#0000FF'>[[외국어프로그램]]</font>[4주연수] 2022학년도 동계방학 아일랜드 4주연수 실시 안내(11.02. 수정)  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2022-10-24</span></td>
+			<td class="d_ck"><span>2129</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>162</span></td>
+						<!-- <td class="d_no">[공지]</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/news.php?BoardMode=view&UID=162&CURRENT_PAGE=2"><font color='#0000FF'>[[공지]]</font>경력다양성 전문가 특강 안내  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2022-09-21</span></td>
+			<td class="d_ck"><span>945</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>161</span></td>
+						<!-- <td class="d_no">[공지]</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/news.php?BoardMode=view&UID=161&CURRENT_PAGE=2"><font color='#0000FF'>[[공지]]</font>KW-TESOL (영어교육 전문가 과정) 수료증 신청 안내  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2022-07-05</span></td>
+			<td class="d_ck"><span>921</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>160</span></td>
+						<!-- <td class="d_no">[공지]</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/news.php?BoardMode=view&UID=160&CURRENT_PAGE=2"><font color='#0000FF'>[[공지]]</font>하계방학 집중휴가 안내  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2022-06-30</span></td>
+			<td class="d_ck"><span>919</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>159</span></td>
+						<!-- <td class="d_no"></td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/news.php?BoardMode=view&UID=159&CURRENT_PAGE=2">[위탁교육] 2022-2 중국 수도사범대학 온라인 위탁교육 실시 안내  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2022-06-27</span></td>
+			<td class="d_ck"><span>1328</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>158</span></td>
+						<!-- <td class="d_no">[외국어프로그램]</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/news.php?BoardMode=view&UID=158&CURRENT_PAGE=2"><font color='#0000FF'>[[외국어프로그램]]</font>2022학년도 이후 외국어프로그램 시행(안)  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2022-06-15</span></td>
+			<td class="d_ck"><span>1776</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>157</span></td>
+						<!-- <td class="d_no">[외국어프로그램]</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/news.php?BoardMode=view&UID=157&CURRENT_PAGE=2"><font color='#0000FF'>[[외국어프로그램]]</font>[4주연수] 2022학년도 하계방학 아일랜드 4주연수 취소 안내  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2022-06-11</span></td>
+			<td class="d_ck"><span>1333</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>156</span></td>
+						<!-- <td class="d_no">[공지]</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/news.php?BoardMode=view&UID=156&CURRENT_PAGE=2"><font color='#0000FF'>[[공지]]</font>Dean's List 수상자 안내(2021학년도 2학기 성적기준)  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2022-06-10</span></td>
+			<td class="d_ck"><span>1418</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>155</span></td>
+						<!-- <td class="d_no">[외국어프로그램]</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/news.php?BoardMode=view&UID=155&CURRENT_PAGE=2"><font color='#0000FF'>[[외국어프로그램]]</font>[4주연수] 2022학년도 하계방학 중국 온라인 연수 실시 안내  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>인사대교학팀</span></td>
+			<td class="d_dt"><span>2022-06-03</span></td>
+			<td class="d_ck"><span>1449</span></td>
+		</tr>
+
+
+      </tbody>
+	</form>
+    </table>  
+
+	<form name='pwForm' method='post' onsubmit='return pwSubmit();'>
+	<input type='hidden' name='UID' >
+	<input type='hidden' name='BoardMode' value='pwcheck2'>
+	<div class="pw_pop" id="qna_pwd" style="display:none;">
+		<p class="poptitle">비밀번호 확인</p>
+		<p class="info">이 게시글의 비밀번호를 입력해주세요</p>
+		<p class="input_pw">
+			<input type="password" maxlength="20" name="passwd" id=""/>
+			<a style="cursor:pointer" onclick="pwSubmit()" title="확인" class="btn_com">확인</a>
+		</p>
+		<a style='cursor:pointer' class="btn_close" onclick="pwNone()"><img src="/Board/img/btn_close.png" alt=""></a>
+	</div>
+	</form>
+
+	<div class="btn_list b_r">
+
+	
+	    </div>
+
+    <div class="paging_wrap">
+		<a href='/notice/news.php?BoardMode=list&BOARD_CODE=notice&cate=&searchKey=&CURRENT_PAGE=1' OnFocus='this.blur();'><img src='/img/prevEnd01.gif'></a>&nbsp;&nbsp;<font style="font-weight:'none';"><a href='/notice/news.php?BoardMode=list&BOARD_CODE=notice&cate=&searchKey=&CURRENT_PAGE=1' OnFocus='this.blur();'>1</a></font>&nbsp;<font style="font-weight:'bold';" class='on'>2</font>&nbsp;<font style="font-weight:'none';"><a href='/notice/news.php?BoardMode=list&BOARD_CODE=notice&cate=&searchKey=&CURRENT_PAGE=3' OnFocus='this.blur();'>3</a></font>&nbsp;<font style="font-weight:'none';"><a href='/notice/news.php?BoardMode=list&BOARD_CODE=notice&cate=&searchKey=&CURRENT_PAGE=4' OnFocus='this.blur();'>4</a></font>&nbsp;<font style="font-weight:'none';"><a href='/notice/news.php?BoardMode=list&BOARD_CODE=notice&cate=&searchKey=&CURRENT_PAGE=5' OnFocus='this.blur();'>5</a></font>&nbsp;<font style="font-weight:'none';"><a href='/notice/news.php?BoardMode=list&BOARD_CODE=notice&cate=&searchKey=&CURRENT_PAGE=6' OnFocus='this.blur();'>6</a></font>&nbsp;<font style="font-weight:'none';"><a href='/notice/news.php?BoardMode=list&BOARD_CODE=notice&cate=&searchKey=&CURRENT_PAGE=7' OnFocus='this.blur();'>7</a></font>&nbsp;<font style="font-weight:'none';"><a href='/notice/news.php?BoardMode=list&BOARD_CODE=notice&cate=&searchKey=&CURRENT_PAGE=8' OnFocus='this.blur();'>8</a></font>&nbsp;<font style="font-weight:'none';"><a href='/notice/news.php?BoardMode=list&BOARD_CODE=notice&cate=&searchKey=&CURRENT_PAGE=9' OnFocus='this.blur();'>9</a></font>&nbsp;<font style="font-weight:'none';"><a href='/notice/news.php?BoardMode=list&BOARD_CODE=notice&cate=&searchKey=&CURRENT_PAGE=10' OnFocus='this.blur();'>10</a></font>&nbsp;<a href='/notice/news.php?BoardMode=list&BOARD_CODE=notice&cate=&searchKey=&CURRENT_PAGE=10' OnFocus='this.blur();'>&nbsp;<img src='/img/nextEnd01.gif'></a>	</div>
+
+
+
+<!-- div class="pageNumber">
+	<a href='/notice/news.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=1' OnFocus='this.blur();'></a>&nbsp;&nbsp;<font style="font-weight:'none';"><a href='/notice/news.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=1' OnFocus='this.blur();'>1</a></font>&nbsp;<font style="font-weight:'bold';" class='on'>2</font>&nbsp;<font style="font-weight:'none';"><a href='/notice/news.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=3' OnFocus='this.blur();'>3</a></font>&nbsp;<font style="font-weight:'none';"><a href='/notice/news.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=4' OnFocus='this.blur();'>4</a></font>&nbsp;<font style="font-weight:'none';"><a href='/notice/news.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=5' OnFocus='this.blur();'>5</a></font>&nbsp;<font style="font-weight:'none';"><a href='/notice/news.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=6' OnFocus='this.blur();'>6</a></font>&nbsp;<font style="font-weight:'none';"><a href='/notice/news.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=7' OnFocus='this.blur();'>7</a></font>&nbsp;<font style="font-weight:'none';"><a href='/notice/news.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=8' OnFocus='this.blur();'>8</a></font>&nbsp;<font style="font-weight:'none';"><a href='/notice/news.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=9' OnFocus='this.blur();'>9</a></font>&nbsp;<font style="font-weight:'none';"><a href='/notice/news.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=10' OnFocus='this.blur();'>10</a></font>&nbsp;<a href='/notice/news.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=10' OnFocus='this.blur();'>&nbsp;</a>	 <div class="paging"> <a href="#" class="prevEnd"><img src="/img/board/prevEnd01.gif" alt="맨처음"></a> <span class="prev"><img src="/img/board/prev01.gif" alt="이전10개"></span> <strong class="border">1</strong><a>2</a> <span class="next"><img src="/img/board/next01.gif" alt="다음10개"></span> <a href="#" class="nextEnd"><img src="/img/board/nextEnd01.gif" alt="맨마지막"></a> </div>
+	</div> -->
+  </div>
+
+
+  <!-- //notice_list --> 
+</div>
+
+<iframe name='hidden_frame' width='500' height='500' style="display:none;"></iframe>
+
+<!-- <script language='JavaScript' src='/LIB/JS/AllSelect.js'></script> -->
+
+<script nonce=0454a8d72f0fda8244e7ec5754978037816c3118b0a1316d1cd352bd5d76c159 >
+
+var cateAry = new Array();
+	cateAry[0] = "[공지]";
+	cateAry[1] = "[기타]";
+	cateAry[2] = "[외국어프로그램]";
+	cateAry[3] = "[학사]";
+
+$(document).ready(function() {
+	$("#schBtn").click(function() {
+		document.boardSearchFrm.submit();
+	});
+	$(".cateSch").click(function() {
+		id = $(this).attr("id");
+		if(id == "all") {
+			cateSubmit('');
+		} else {
+			cateSubmit(cateAry[id]);
+		}
+	});
+});
+
+function passForm(uid) {
+	$('#qna_pwd').show();
+	document.pwForm.UID.value = uid;
+
+}
+function pwSubmit() {
+	var f=document.pwForm;
+	if(f.passwd.value == "") {
+		alert("비밀번호를 입력하세요")
+	}
+	f.target = "BoardProcessFrame";
+	f.action = "/notice/news.php";
+	f.submit();
+}
+
+function pwNone() {
+	$('#qna_pwd').hide();
+}
+
+var frm = document.List;
+
+function AllSelect(){
+	frm.allbox.checked = true;
+	CA();
+}
+
+function SelectCancel(){
+	frm.allbox.checked = false;
+	CA();
+}
+
+function DeleteBoard(){
+	select_ok = false;
+	DeleteBoardList = '';
+
+	for( i = 1; i < frm.elements.length; i++ ){
+		if( frm.elements[i].checked == true ){
+			if(DeleteBoardList == '') {
+				DeleteBoardList = frm.elements[i].value;
+			} else {
+				DeleteBoardList = DeleteBoardList + ',' + frm.elements[i].value;
+			}
+			select_ok = true;
+		}
+	}
+
+	if( select_ok == true ){
+		window.open("/notice/news.php?BoardMode=delete_board&DeleteBoardList="+DeleteBoardList,"hidden_frame");
+		frm.allbox.checked = false;
+		CA();
+		frm.reset()
+	}else{
+		alert('삭제할 글을 선택하십시요.');
+	}
+}
+function cateSubmit(cate) {
+	document.boardSearchFrm.cate.value = encodeURIComponent(cate);
+	document.boardSearchFrm.submit();
+}
+
+function urlencode(str) {
+    str = (str + '').toString();
+    return encodeURIComponent(str)
+        .replace(/!/g, '%21')
+        .replace(/'/g, '%27')
+        .replace(/\(/g, '%28')
+        .replace(/\)/g, '%29')
+        .replace(/\*/g, '%2A')
+        .replace(/%20/g, '+');
+}
+function schSubmit() {
+	
+}
+</script><iframe name='BoardProcessFrame' width='500' height='500' style='display:none'></iframe><!-- //컨텐츠 -->
+
+			</div><!-- // right_wrap -->
+		</div><!-- // container -->
+	</div> <!-- // center_wrap -->
+</div><!-- // contents --><footer>
+	<div class="unfold">
+		<div class="unfold-top">
+			<a href="javascript:;">기관 및 바로가기</a>
+		</div>
+		<div class="unfold-con">
+			<ul>
+				<li>
+					<h4>대학소개</h4>
+					<ul class="depth">
+						<li><a href="/guide/greeting.php">학장인사말</a></li>
+						<li><a href="/guide/goal.php">교육목표</a></li>
+						<li><a href="/bachelor/schedule.php">학사일정</a></li>
+						<li><a href="/guide/organization.php">현황 및 조직도</a></li>
+						<li><a href="/guide/contact.php">오시는길</a></li>
+					</ul>
+				</li>
+				<li>
+					<h4>학과(부) 소개</h4>
+					<ul class="depth">
+						<li><a href="/department/department01.php">국어국문학과</a></li>
+						<li><a href="/department/department02.php">영어영문학과</a></li>
+						<li><a href="/department/department03.php">산업심리학과</a></li>
+						<li><a href="/department/department04.php">미디어영상학부</a></li>
+						<li><a href="/department/department05.php">동북아문화산업학부</a></li>
+					</ul>
+				</li>
+				<li>
+					<h4>프로그램 안내</h4>
+					<ul class="depth">
+						<li><a href="/program/program.php">동문산 외국어프로그램</a></li>
+						<li><a href="/program/deans_list.php">성적우수자 (Dean's List)</a></li>
+					</ul>
+				</li>
+				<li>
+					<h4>커뮤니티</h4>
+					<ul class="depth">
+						<li><a href="/notice/news.php">공지사항</a></li>
+						<li><a href="/notice/info.php">장소사용 및 기자재대여 안내</a></li>
+					</ul>
+				</li>
+			</ul>
+		</div>
+	</div>
+	<div class="fTop">
+		<div class="inner">
+			<a href="https://www.kw.ac.kr/ko/info/privacy.jsp" target="_blank">개인정보처리방침</a>
+			<a href="javascript:;">대학정보공시</a>
+			<a href="/guide/contact.php">위치 및 교통안내</a>
+		</div>
+	</div>
+	<div class="inner">
+		<div class="fBottom">
+			<h1 class="floatL">
+				<img src="/img/logo02.png" alt="광운대 인문사회과학대학">
+			</h1>
+			<address class="floatL">
+				<div class="">
+					<span>서울시 노원구 광운로 20 (월계동 447-1) 광운대학교 (01897)</span>
+					<span>대표전화 02-940-5785</span>
+				</div>
+				<p>COPYRIGHTⓒKWANGWOON UNIVERSITY. ALL RIGHTS RESERVED</p>
+			</address>
+		</div>
+	</div>
+	<!--  -->
+</footer>
+</body>
+
+<script nonce=0454a8d72f0fda8244e7ec5754978037816c3118b0a1316d1cd352bd5d76c159 >
+function pcmobile(t) {
+	var url = "/include/pcmobile.php";
+	var param = "t="+t;
+	$.ajax({
+		type:"POST",
+		url:url,
+		data:param,
+		success:function(args){
+			window.location.href="/";
+		}
+	});
+}
+
+	$(function(){
+		$('.conMenu li').mouseenter(function(){//메인중간컨텐츠
+			$(this).addClass('on').siblings().removeClass('on');
+		});
+		$('.conMenu li').mouseleave(function(){
+			$(this).removeClass('on');
+		});
+
+		$('.headDep .inner > ul > li:gt(0)').hide();//header열고닫는메뉴
+		$('.depMenu li').mouseover(function(){
+			var num = $(this).index();
+			$(this).addClass('on').siblings().removeClass('on');
+			$('.headDep').show();
+			$('.headDep .inner > ul > li').eq(num).show().siblings().hide();
+		});
+		$('.header').mouseleave(function(){
+			$(this).find('li').removeClass('on');
+			$('.headDep').hide();
+		});
+		$('.header .btnClose').click(function(){
+			$('.headDep').hide();
+			$('.depMenu li').removeClass('on');
+		});
+	});
+</script>
+
+
+<iframe name="footerFrame" width="0" height="0" style="display:none"></iframe>
+</html>
+	

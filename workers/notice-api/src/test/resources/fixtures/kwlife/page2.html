@@ -1,0 +1,1103 @@
+
+<html lang="ko">
+ <head>
+  
+<title>광운대학교 참빛인재대학</title>
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="referrer" content="strict-origin-when-cross-origin" />
+<meta http-equiv="Expires" content="-1">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1">
+<meta name="keywords" content="참빛인재대학, 광운대, 광운대학교, 광운대학교 참빛인재대학">
+
+<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/font-awesome/4.3.0/css/font-awesome.min.css">
+
+<!-- 프리텐다드 폰트 -->
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+
+<script src="/LIB/JS/jquery-2.2.3.min.js"></script>
+<script src="/LIB/JS/jquery-1.8.1.min.js"></script>
+
+<link rel="stylesheet" type="text/css" href="/LIB/CSS/jquery.bxslider.css">
+
+<link rel="stylesheet" type="text/css" href="/LIB/CSS/swiper.min.css">
+<link rel="stylesheet" type="text/css" href="/LIB/CSS/swiper-bundle.min.css">
+
+<link rel="stylesheet" href="/LIB/CSS/board.css">
+<link rel="stylesheet" type="text/css" href="/LIB/CSS/common.css">
+<link rel="stylesheet" type="text/css" href="/LIB/CSS/table.css">
+<link rel="stylesheet" type="text/css" href="/LIB/CSS/main.css?ver=1">
+<link rel="stylesheet" type="text/css" href="/LIB/CSS/sub.css?ver=260417">
+<link rel="stylesheet" type="text/css" href="/LIB/CSS/mobile2.css" media="screen and (min-width:320px) and (max-width:800px)">
+<link rel="stylesheet" type="text/css" href="/LIB/CSS/mobile.css" media="screen and (min-width:320px) and (max-width:800px)">
+<link rel="stylesheet" href="/LIB/CSS/jquery.bxslider.css">
+<script src="/LIB/JS/jquery.bxslider.js"></script>
+
+<!-- 메뉴 js(위치 위로 옮기면 적용안됨)-->
+<script src="/LIB/JS/menu.js"></script>
+<script src="/LIB/JS/jquery.bxslider.js"></script>
+
+<!-- // 메뉴 js-->
+<script src="/LIB/JS/swiper.min.js"></script>
+<script type="text/javascript" src="/LIB/JS/swiper-bundle.min.js"></script>
+<script type="text/javascript" src="/LIB/JS/jquery.easing.1.3.js"></script>
+<script type="text/javascript" src="/LIB/JS/kit.js?ver=1797162012"></script>
+<script type="text/javascript" src="/LIB/JS/layout.js"></script>
+<script type="text/javascript" src="/LIB/JS/sub2.js"></script>
+<!--favicon-->
+<link rel="shortcut icon" href="/img/favicon.ico">
+<link rel="icon" href="/img/favicon.ico">
+
+<script language="javascript" nonce=73352dbe01eaf5e063590356fca278158488377671555cb85a230d504a7b78d7 >
+function pageLink(link,target) {
+	if(target=='_self')location.href=link;	
+	else window.open(link);
+}
+function flashResize(num){
+	document.getElementById("menuDiv").style.height = num
+}
+function flashResizeBanner(num){
+	document.getElementById("bannerDiv").style.height = num
+}
+	function div_con(no,total){
+	for(i=0;i<total;i++){
+		if(no != i){
+			document.getElementById('form_'+i).style.display = 'none';
+			document.getElementById('form2_'+i).style.display = 'none';
+			document.getElementById('content_'+i).value = '';
+			document.getElementById('content2_'+i).value = '';
+		}else{
+			if(document.getElementById('form_'+no).style.display == ''){
+				document.getElementById('form_'+no).style.display = 'none';
+				document.getElementById('form2_'+no).style.display = 'none';
+				document.getElementById('content_'+no).value = '';
+				document.getElementById('content2_'+no).value = '';
+			}else{
+				document.getElementById('form_'+no).style.display = '';
+			}
+		}
+	}
+}
+function div_con2(no,total){
+	for(i=0;i<total;i++){
+		if(no != i){
+			document.getElementById('form_'+i).style.display = 'none';
+			document.getElementById('form2_'+i).style.display = 'none';
+			document.getElementById('content_'+i).value = '';
+			document.getElementById('content2_'+i).value = '';
+		}else{
+			if(document.getElementById('form2_'+no).style.display == ''){
+				document.getElementById('form_'+no).style.display = 'none';
+				document.getElementById('form2_'+no).style.display = 'none';
+				document.getElementById('content_'+no).value = '';
+				document.getElementById('content2_'+no).value = '';
+			}else{
+				document.getElementById('form2_'+no).style.display = '';
+			}
+		}
+	}
+}
+function win_pop(div_id){
+	
+	//전체 사이즈 - 백그라운드 처리 
+	var h = document.body.scrollHeight;
+	
+	//현재 보이는 사이즈 - 이력서 바깥테두리
+	var s = document.body.clientHeight;
+		
+	//전체 사이즈 크기를 백그라운드div 높이 적용
+	document.getElementById('bg').style.height = h;
+
+	//백그라운드 노출
+	document.getElementById('bg').style.display = '';
+	
+	//window.open(url,"pop","width=730,height=800");	
+
+	//페이지 스크롤 삭제
+	//document.body.scroll = 'no'; 
+
+	document.getElementById(div_id).style.display = '';
+
+	}
+function searchFn(txt){
+	location.href="/webservice/search.php?search="+encodeURIComponent(txt);
+}
+function popup(){
+	window.open ("/intro.html", "intro", "width=836,height=558,scrollbars=no,toolbar=no,top=0,left=0,noresize");
+}
+
+
+
+</script>
+
+
+
+<!-- lnb-->
+
+ <script src="/LIB/JS/lnb.js"></script>
+
+
+  <!-- <script type="text/javascript">
+  	var $j = jQuery.noConflict(); 
+  	$(function(){ //jquery 시작
+  		$j('div.navi_sec').hide();
+  		$j('#navi_bg').hide();
+  		$j('ul#navi > li,#navi_bg').mouseover(function(){
+  			$j('div.navi_sec').show();
+  			$j('#navi_bg').show();
+  		}).mouseout(function(){
+  			$j('div.navi_sec').hide();
+  			$j('#navi_bg').hide();
+  		});
+  	});//jquery 종료
+  </script>
+   -->
+</head>
+<body>
+
+
+<div bgcolor="#ffffff" id="bg" style="width:100%; height:100%; background:#000000; position:absolute; left:0; top:0; z-index:10; opacity:0.4; filter:alpha(opacity=40); display:none"></div>
+
+<!-- header -->
+<div class="header active" id="header">
+	<div class="head-box">
+		<div class="inner">
+			<h1 class="logo logo-b">
+				<a href="/"><img src="/img/logo-red.png" alt="광운대학교 참빛인재대학"></a>
+			</h1>
+			<div class="menu-box">
+				<ul class="drop-menu">	
+					<li class="">
+						<a href="/introduction/greeting.php">대학소개</a>
+						<ul class="depth-menu">
+							<li><a href="/introduction/greeting.php">학장인사말</a></li> 	     	
+							<li><a href="/introduction/purpose.php">교육 목표</a></li> 	     		
+							<li><a href="/introduction/organization.php">조직 및 기구표</a></li> 	   			 	     			
+							<li><a href="/introduction/campus.php">캠퍼스 안내</a></li>
+						</ul>
+					</li>	
+					<li class="">
+						<a href="/curriculum/curriculum.php">교육과정</a>
+						<ul class="depth-menu">
+							<li><a href="/curriculum/professor.php">교수소개</a></li>
+							<li><a href="/curriculum/curriculum.php">교육과정</a></li> 	
+							<li><a href="/curriculum/schedule.php">강의시간표</a></li> 	
+						</ul>
+					</li>	
+					<li class="">
+						<a href="/notice/notice.php">학사행정</a>
+						<ul class="depth-menu">  												   							   				
+							<li><a href="/notice/notice.php">대학공지사항</a></li> 	 
+							<li><a href="https://www.kw.ac.kr/ko/life/bachelor_calendar.jsp" target="_blank">학사일정</a></li> 	 
+							<li><a href="/notice/faq.php">FAQ</a></li> 	
+							<li><a href="/notice/qna.php">Q&A</a></li>	       		
+						</ul>
+					</li>						
+					<li class="">
+						<a href="/community/union.php">커뮤니티</a>
+						<ul class="depth-menu">  												   							   				
+							<li><a href="/community/union.php">학생회 모임</a></li> 	 
+							<li><a href="/community/club.php">동아리 모임</a></li> 	
+							<li><a href="/community/free.php">자유게시판</a></li> 	     	  
+							<li><a href="/community/gallery.php">참빛인재 갤러리</a></li> 	     		
+						</ul>
+					</li>	
+
+					<li class="">
+						<a href="/admission/process.php">입학전형</a>
+						<ul class="depth-menu">  												   							   				
+							<li><a href="/admission/process.php">성인학습자 입학전형</a></li> 	 
+							<li><a href="/admission/requirement.php">지원자격</a></li> 
+							<li><a href="/admission/adult.php">성인학습자 학사제도</a></li> 	
+						</ul>
+					</li>	
+				</ul>
+			</div>
+		</div>
+		<div class="depth-wrap">&nbsp;</div>
+	</div>
+</div>
+<!-- //header -->
+<div id="wrap">
+	<div class="tablet_gnb_wrap">
+		<h1 class="logo">
+			<a href="/"><img src="/img/logo-red.png" alt="광운대 참빛인재대학"></a>
+		</h1>
+		<nav class="tablet_gnb_sep">
+			<ul>
+				<li class="tablet_gnb04"><a href="javascript:void(0);"><span class="a11y" role="button">메뉴열기</span></a></li>
+			</ul>
+		</nav>
+	</div>
+	<div class="mob_gnb_dimm"></div>
+	<div class="mob_gnb_wrap">
+		<div class="mob_gnb_wrap_inner">
+			<ul class="top-box">
+				<li>
+					<ul>
+						<li><a href="/"><img src="/img/logo-gray.png"></a></li>
+						<li class="btn_gnb_close"><a href="javascript:void(0);" title="메뉴닫기" role="button">닫기</a></li>
+					</ul>
+				</li>
+			</ul>
+			<nav class="mob_gnb_menus bottom-box">
+				<div class="depth1">
+					<a href="javascript:;">대학소개<span class="mob_gnb_arrow_down"></span></a>
+					<ul class="depth2">
+						<li><a href="/introduction/greeting.php" class="sub_first">학장인사말</a></li>
+						<li><a href="/introduction/purpose.php">교육목표</a></li>
+						<li><a href="/introduction/organization.php">조직 및 기구표</a></li>
+						<li><a href="/introduction/campus.php">캠퍼스안내</a></li>
+					</ul>
+				</div>
+				<div class="depth1">
+					<a href="javascript:;">교육과정<span class="mob_gnb_arrow_down"></span></a>
+					<ul class="depth2">
+						<li><a href="/curriculum/professor.php" class="sub_first">교수소개</a></li>
+						<li><a href="/curriculum/curriculum.php">교육과정</a></li>
+						<li><a href="/curriculum/schedule.php">강의시간표</a></li>
+					</ul>
+				</div>
+				<div class="depth1">
+					<a href="javascript:;">학사행정<span class="mob_gnb_arrow_down"></span></a>
+					<ul class="depth2">
+						<li><a href="/notice/notice.php" class="sub_first">대학공지사항</a></li>
+						<li><a href="https://www.kw.ac.kr/ko/life/bachelor_calendar.jsp" target="_blank">학사일정</a></li>
+						<li><a href="/notice/faq.php">FAQ</a></li>
+						<li><a href="/notice/qna.php">Q&A</a></li>
+					</ul>
+				</div>
+				<div class="depth1">
+					<a href="javascript:;">커뮤니티<span class="mob_gnb_arrow_down"></span></a>
+					<ul class="depth2">
+						<li><a href="/community/union.php" class="sub_first">학생회 모임</a></li>
+						<li><a href="/community/club.php">동아리 모임</a></li>
+						<li><a href="/community/free.php">자유게시판</a></li>
+						<li><a href="/community/gallery.php">참빛인재 갤러리</a></li>
+					</ul>
+				</div>
+				<div class="depth1">
+					<a href="javascript:;">입학전형<span class="mob_gnb_arrow_down"></span></a>
+					<ul class="depth2">
+						<li><a href="/admission/process.php" class="sub_first">성인학습자 입학전형</a></li>
+						<li><a href="/admission/requirement.php">지원자격</a></li>
+						<li><a href="/admission/adult.php">성인학습자 학사제도</a></li>
+					</ul>
+				</div>
+			</nav>
+		</div>
+	</div>
+</div>
+<div class="sub_visual_wrap ei05">
+	<h2>학사행정</h2>
+</div>
+<div class="pc_on">
+<div id="nav_header_fix">
+	<nav>
+		<ul>
+			
+			<li class="first">
+				<div class="nav_title"><a href="">학사행정</a></div>
+			</li>
+			
+			<li class="second">
+				<div class="nav_title">
+					<a href="">대학공지사항</a>
+					<!-- <span class=''></span> -->
+				</div>
+			</li>
+			
+			<!-- <li class="third">
+				<div class="nav_title">
+					<a href="">대학공지사항</a>
+					<span class=''></span>				</div>
+			</li> -->
+		</ul>
+	</nav>
+</div>
+</div>
+
+<div class="contents">
+	<div class="center_wrap">
+		<div id="container" class="loaded">
+			<div class="side">
+	<div class="side_title">
+		<div class="inner_wrap">
+			<strong>학사행정</strong>
+		</div>
+	</div>
+	<nav class="side_menu">
+		<ul class="depth2_menu">
+			<li class="depth2_list actived">
+				<a  class="depth2_anchor" href="/notice/notice.php" target="_self">대학공지사항</a>
+			</li>
+			<li class="depth2_list " >
+				<a  class="depth2_anchor" href="https://www.kw.ac.kr/ko/life/bachelor_calendar.jsp" target="_blank">학사일정</a>
+			</li>
+			<li class="depth2_list ">
+				<a  class="depth2_anchor" href="/notice/faq.php" target="_self">FAQ</a>
+			</li>
+			<li class="depth2_list ">
+				<a  class="depth2_anchor" href="/notice/qna.php" target="_self">Q&A</a>
+			</li>
+			
+		</ul>
+	</nav>
+</div><!-- //side -->
+
+<div class="right_wrap">
+		<h2 class="sub_title">대학공지사항</h2>
+<!-- 컨텐츠 -->
+<div class="space_wrap">
+<link rel="stylesheet" type="text/css" href="/LIB/CSS/board.css">
+<!-- <div class="kw_notice clearfix">
+	<p class="notice_img"><img src="/img/mike.png" /></p>
+	<p class="notice_txt">건전한 게시판 운영을 위해 개인정보 유출, 명예훼손, 욕설 및 도배, 광고, 기타 법령에 위배되는 게시물은 정보통신망 이용촉진 및 정보보호 등에 관한 법률 ∙ 규정에 따라 삭제하거나 해당 게시물 작성자의 게시판 이용을 제한 ∙ 정지할 수 있으며, 정보공개 관련 법률 ∙ 규정에 따라 작성자 정보를 공개 할 수 있습니다 
+		<span class="notice_txt2">개인정보 유출(노출)을 미연에 방지하고자 보안에 취약한 엑셀파일은 업로드할 수 없습니다. </span>
+		<span>또한 주민등록번호가 포함된 첨부파일이나 게시물을 등록할 수 없습니다.</span>
+	</p>
+</div> -->
+<!-- default_con -->
+<div class="default_con">
+	<!-- list_sort_wrap -->
+	<form name='boardSearchFrm'>
+		<div class="list_sort_wrap">
+			
+						<div class="list_search">
+				
+				<p class="l_s_input">
+					<input type="text" name="searchKey" value="" placeholder="검색어를 입력하세요">
+				</p>
+				<p class="l_s_btn"><a class="schBtn" >
+					<img src="/Board/img/btn_search.gif" alt="" width=""></a>
+				</p>
+			</div>
+		</div>
+	</form>
+	<!-- //list_sort_wrap --> 
+
+	<!-- notice_list -->
+	<div class="notice_list">
+	<table class="board_table" >
+	<form name='List' method='post'>
+		<caption>
+			
+		</caption>
+		<colgroup>
+						<col width="48px">
+						<col >
+			<col width="">
+			<col width="">
+			<col width="110px">
+			<!-- <col width="50px"> -->
+		</colgroup>
+		<thead>
+		<tr>
+						<th scope="col" class="d_no">No.</th>
+						<th scope="col" class="d_sj">제목</th>
+						<th scope="col" class="d_ck">글쓴이</th>
+			<th scope="col" class="d_dt">등록일</th>
+			<th scope="col" class="d_ck">조회</th>
+		</tr>
+		</thead>
+		<tbody>
+
+		<tr class="notice_tr">
+			
+			<td class="d_no"><img src='/Board/img/icon_notice.gif'></td>
+						
+			
+			<td class="d_sj tl" >
+				<b class="subject_widthcol">
+														
+											<a href="/notice/notice.php?BoardMode=view&UID=2063&CURRENT_PAGE=2">[안내] 2026년도 2학기 참빛인재대학 원격수업 교과목 기말고사 대면 시험 일정 안내  </a>
+					
+								</b>
+			</td>
+						<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2026-12-04</span></td>
+			<td class="d_ck"><span>156</span></td>
+		</tr>
+		<tr class="notice_tr">
+			
+			<td class="d_no"><img src='/Board/img/icon_notice.gif'></td>
+						
+			
+			<td class="d_sj tl" >
+				<b class="subject_widthcol">
+														
+											<a href="/notice/notice.php?BoardMode=view&UID=2041&CURRENT_PAGE=2">[안내] 참빛인재대학 학생을 위한 단기 해외연수(자비 어학연수) 안내  </a>
+					
+								</b>
+			</td>
+						<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2026-08-10</span></td>
+			<td class="d_ck"><span>908</span></td>
+		</tr>
+		<tr class="notice_tr">
+			
+			<td class="d_no"><img src='/Board/img/icon_notice.gif'></td>
+						
+			
+			<td class="d_sj tl" >
+				<b class="subject_widthcol">
+														
+											<a href="/notice/notice.php?BoardMode=view&UID=2040&CURRENT_PAGE=2">[안내] 참빛인재대학 학생을 위한 광운대학교 교환학생 프로그램 안내  </a>
+					
+								</b>
+			</td>
+						<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2026-08-10</span></td>
+			<td class="d_ck"><span>1158</span></td>
+		</tr>
+		<tr class="notice_tr">
+			
+			<td class="d_no"><img src='/Board/img/icon_notice.gif'></td>
+						
+			
+			<td class="d_sj tl" >
+				<b class="subject_widthcol">
+														
+											<a href="/notice/notice.php?BoardMode=view&UID=2007&CURRENT_PAGE=2">[안내] 2026학년도 2학기 교내 주차장 이용 안내  </a>
+					
+								</b>
+			</td>
+						<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2026-02-13</span></td>
+			<td class="d_ck"><span>3261</span></td>
+		</tr>
+		<tr class="notice_tr">
+			
+			<td class="d_no"><img src='/Board/img/icon_notice.gif'></td>
+						
+			
+			<td class="d_sj tl" >
+				<b class="subject_widthcol">
+														
+											<a href="/notice/notice.php?BoardMode=view&UID=1906&CURRENT_PAGE=2">참빛인재대학 기자재(노트북) 대여 신청 안내  </a>
+					
+								</b>
+			</td>
+						<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2024-04-09</span></td>
+			<td class="d_ck"><span>2109</span></td>
+		</tr>
+		<tr class="notice_tr">
+			
+			<td class="d_no"><img src='/Board/img/icon_notice.gif'></td>
+						
+			
+			<td class="d_sj tl" >
+				<b class="subject_widthcol">
+														
+											<a href="/notice/notice.php?BoardMode=view&UID=1901&CURRENT_PAGE=2">참빛인재대학 교학팀 운영 안내  </a>
+					
+								</b>
+			</td>
+						<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2024-03-25</span></td>
+			<td class="d_ck"><span>2084</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>72</span></td>
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/notice.php?BoardMode=view&UID=1997&CURRENT_PAGE=2">[안내] 교학팀 사무실 10월 휴무 안내  </a>
+									
+			</td>
+
+									<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2025-09-29</span></td>
+			<td class="d_ck"><span>566</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>71</span></td>
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/notice.php?BoardMode=view&UID=1996&CURRENT_PAGE=2">[홍보] 직업계고 졸업자 중 대학 진학자에 대한 설문조사 안내  </a>
+									
+			</td>
+
+									<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2025-09-11</span></td>
+			<td class="d_ck"><span>880</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>70</span></td>
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/notice.php?BoardMode=view&UID=1995&CURRENT_PAGE=2">2025학년도 광운 취업박람회 행사 안내(온·오프라인)  </a>
+									
+			</td>
+
+									<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2025-09-04</span></td>
+			<td class="d_ck"><span>514</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>69</span></td>
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/notice.php?BoardMode=view&UID=1989&CURRENT_PAGE=2">[안내] 2025-2학기 교내 주차장 이용 안내  </a>
+									
+			</td>
+
+									<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2025-08-18</span></td>
+			<td class="d_ck"><span>2484</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>68</span></td>
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/notice.php?BoardMode=view&UID=1988&CURRENT_PAGE=2">[안내] 2025학년도 2학기 재학생 등록금 납부 및 분할납부 안내  </a>
+									
+			</td>
+
+									<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2025-08-12</span></td>
+			<td class="d_ck"><span>1758</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>67</span></td>
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/notice.php?BoardMode=view&UID=1987&CURRENT_PAGE=2">[안내] 교학팀 8월 업무시간 변경 안내  </a>
+									
+			</td>
+
+									<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2025-08-11</span></td>
+			<td class="d_ck"><span>816</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>66</span></td>
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/notice.php?BoardMode=view&UID=1985&CURRENT_PAGE=2">[안내] 2025학년도 하계방학 교학팀 업무시간 변경 안내  </a>
+									
+			</td>
+
+									<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2025-06-30</span></td>
+			<td class="d_ck"><span>688</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>65</span></td>
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/notice.php?BoardMode=view&UID=1984&CURRENT_PAGE=2">[안내] 교학팀 사무실 6월 휴무 안내  </a>
+									
+			</td>
+
+									<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2025-05-30</span></td>
+			<td class="d_ck"><span>682</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>64</span></td>
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/notice.php?BoardMode=view&UID=1983&CURRENT_PAGE=2">[안내] 교학팀 사무실 5월 휴무 안내  </a>
+									
+			</td>
+
+									<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2025-04-28</span></td>
+			<td class="d_ck"><span>703</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>63</span></td>
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/notice.php?BoardMode=view&UID=1981&CURRENT_PAGE=2">[안내] 교학팀 사무실 4월 휴무 안내  </a>
+									
+			</td>
+
+									<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2025-03-31</span></td>
+			<td class="d_ck"><span>653</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>62</span></td>
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/notice.php?BoardMode=view&UID=1980&CURRENT_PAGE=2">[안내] 2주기 대학의 평생교육체제 지원사업(LiFE 2.0 사업) 참여 대학 재학생 종합 만족도 조사 실시 안내  </a>
+									
+			</td>
+
+									<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2025-03-24</span></td>
+			<td class="d_ck"><span>772</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>61</span></td>
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/notice.php?BoardMode=view&UID=1979&CURRENT_PAGE=2">[안내] 2025학년도 전공미리보기(OT학기제) 수강포기 및 출석인정 안내  </a>
+									
+			</td>
+
+									<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2025-03-18</span></td>
+			<td class="d_ck"><span>1375</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>60</span></td>
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/notice.php?BoardMode=view&UID=1977&CURRENT_PAGE=2">[성인학습성공센터] 성인학습자 경력 관리 역량 강화 프로그램(~3/16까지)  </a>
+									
+			</td>
+
+									<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2025-03-12</span></td>
+			<td class="d_ck"><span>990</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>59</span></td>
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/notice.php?BoardMode=view&UID=1976&CURRENT_PAGE=2">2025 참빛인재대학 신입생 예비대학 자료 공유  </a>
+									
+			</td>
+
+									<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2025-03-12</span></td>
+			<td class="d_ck"><span>682</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>58</span></td>
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/notice.php?BoardMode=view&UID=1974&CURRENT_PAGE=2">[안내] 단과대학 공통 교과목 수강신청 안내  </a>
+									
+			</td>
+
+									<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2025-02-19</span></td>
+			<td class="d_ck"><span>931</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>57</span></td>
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/notice.php?BoardMode=view&UID=1973&CURRENT_PAGE=2">[~03.03] 2주기 대학의 평생교육체제 지원사업(LiFE2.0) 성인학습자 학습수기 공모전 안내  </a>
+									
+			</td>
+
+									<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2025-02-18</span></td>
+			<td class="d_ck"><span>1025</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>56</span></td>
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/notice.php?BoardMode=view&UID=1924&CURRENT_PAGE=2">[안내] 2025-1학기 교내 주차장 이용 안내  </a>
+									
+			</td>
+
+									<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2025-02-18</span></td>
+			<td class="d_ck"><span>3695</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>55</span></td>
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/notice.php?BoardMode=view&UID=1972&CURRENT_PAGE=2">[안내] 2025학년도 전공미리보기(OT학기제) 학점 부여 기준 안내  </a>
+									
+			</td>
+
+									<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2025-02-17</span></td>
+			<td class="d_ck"><span>2670</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>54</span></td>
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/notice.php?BoardMode=view&UID=1969&CURRENT_PAGE=2">[안내] 2025학년도 1학기 재학생 등록금 납부 및 분할납부 안내  </a>
+									
+			</td>
+
+									<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2025-02-06</span></td>
+			<td class="d_ck"><span>1078</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>53</span></td>
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/notice/notice.php?BoardMode=view&UID=1968&CURRENT_PAGE=2">[안내] 2025 참빛인재대학 신입생 예비대학 개최  </a>
+									
+			</td>
+
+									<td class="d_ck"><span>교학팀</span></td>
+			<td class="d_dt"><span>2025-01-31</span></td>
+			<td class="d_ck"><span>1060</span></td>
+		</tr>
+
+
+      </tbody>
+	</form>
+    </table>  
+
+	<form name='pwForm' method='post' onsubmit='return pwSubmit();'>
+	<input type='hidden' name='UID' >
+	<input type='hidden' name='BoardMode' value='pwcheck2'>
+	<div class="pw_pop" id="qna_pwd" style="display:none;">
+		<p class="poptitle">비밀번호 확인</p>
+		<p class="info">이 게시글의 비밀번호를 입력해주세요</p>
+		<p class="input_pw">
+			<input type="password" maxlength="20" name="passwd" id=""/>
+			<a style="cursor:pointer" onclick="pwSubmit()" title="확인" class="btn_com">확인</a>
+		</p>
+		<a style='cursor:pointer' class="btn_close" onclick="pwNone()"><img src="/Board/img/btn_close.png" alt=""></a>
+	</div>
+	</form>
+
+	<div class="btn_list b_r">
+
+	
+	    </div>
+
+<div class="paging_wrap">
+<div class='paginate'><a href='/notice/notice.php?BOARD_CODE=notice&CURRENT_PAGE=1' OnFocus='this.blur();' class='prevEnd'><img src='/img/page/prevEnd01.gif'></a><span><a href='/notice/notice.php?BOARD_CODE=notice&CURRENT_PAGE=1' OnFocus='this.blur();'>1</a><strong class='first'>2</strong><a href='/notice/notice.php?BOARD_CODE=notice&CURRENT_PAGE=3' OnFocus='this.blur();'>3</a><a href='/notice/notice.php?BOARD_CODE=notice&CURRENT_PAGE=4' OnFocus='this.blur();'>4</a><a href='/notice/notice.php?BOARD_CODE=notice&CURRENT_PAGE=5' OnFocus='this.blur();'>5</a></span><a href='/notice/notice.php?BOARD_CODE=notice&CURRENT_PAGE=5' OnFocus='this.blur();'  class='nextEnd'><img src='/img/page/nextEnd01.gif'></a></div></div>
+
+
+
+
+
+<!-- div class="pageNumber">
+	<div class='paginate'><a href='/notice/notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=1' OnFocus='this.blur();' class='prevEnd'></a><span><a href='/notice/notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=1' OnFocus='this.blur();'>1</a><strong class='first'>2</strong><a href='/notice/notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=3' OnFocus='this.blur();'>3</a><a href='/notice/notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=4' OnFocus='this.blur();'>4</a><a href='/notice/notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=5' OnFocus='this.blur();'>5</a></span><a href='/notice/notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=5' OnFocus='this.blur();'  class='nextEnd'></a></div>	 <div class="paging"> <a href="#" class="prevEnd"><img src="/img/board/prevEnd01.gif" alt="맨처음"></a> <span class="prev"><img src="/img/board/prev01.gif" alt="이전10개"></span> <strong class="border">1</strong><a>2</a> <span class="next"><img src="/img/board/next01.gif" alt="다음10개"></span> <a href="#" class="nextEnd"><img src="/img/board/nextEnd01.gif" alt="맨마지막"></a> </div>
+	</div> -->
+  </div>
+
+
+  <!-- //notice_list --> 
+</div>
+
+<iframe name='hidden_frame' width='500' height='500' style="display:none;"></iframe>
+
+<!-- <script language='JavaScript' src='/LIB/JS/AllSelect.js'></script> -->
+
+<script nonce=73352dbe01eaf5e063590356fca278158488377671555cb85a230d504a7b78d7 >
+
+$(document).ready(function() {
+	$(".schBtn").click(function() {
+		document.boardSearchFrm.submit();
+	});
+	
+	$(".select_box1").change(function() {
+		document.boardSearchFrm.submit();
+	});
+	
+	$(".select_box2").change(function() {
+		val = document.boardSearchFrm.BOARD_CODE.value;
+		codeChg(val);
+	});
+});
+
+
+
+function passForm(uid) {
+	$('#qna_pwd').show();
+	document.pwForm.UID.value = uid;
+
+}
+function pwSubmit() {
+	var f=document.pwForm;
+	if(f.passwd.value == "") {
+		alert("비밀번호를 입력하세요")
+	}
+	f.target = "BoardProcessFrame";
+	f.action = "/notice/notice.php";
+	f.submit();
+}
+
+function pwNone() {
+	$('#qna_pwd').hide();
+}
+
+var frm = document.List;
+
+function AllSelect(){
+	frm.allbox.checked = true;
+	CA();
+}
+
+function SelectCancel(){
+	frm.allbox.checked = false;
+	CA();
+}
+
+function DeleteBoard(){
+	select_ok = false;
+	DeleteBoardList = '';
+
+	for( i = 1; i < frm.elements.length; i++ ){
+		if( frm.elements[i].checked == true ){
+			if(DeleteBoardList == '') {
+				DeleteBoardList = frm.elements[i].value;
+			} else {
+				DeleteBoardList = DeleteBoardList + ',' + frm.elements[i].value;
+			}
+			select_ok = true;
+		}
+	}
+
+	if( select_ok == true ){
+		window.open("/notice/notice.php?BoardMode=delete_board&DeleteBoardList="+DeleteBoardList,"hidden_frame");
+		frm.allbox.checked = false;
+		CA();
+		frm.reset()
+	}else{
+		alert('삭제할 글을 선택하십시요.');
+	}
+}
+
+function  CheckAll(v) {
+	var form = document.List;
+	if (v){     // 체크가 될경우
+		for (i=0; i < form.elements.length; i++) {
+			if (form.elements[i].name =="CHECKID[]" && !form.elements[i].disabled) {
+				form.elements[i].checked = true;
+			}
+		}
+	} else {
+		for (i=0; i < form.elements.length; i++) {
+			if (form.elements[i].name =="CHECKID[]") {
+				form.elements[i].checked = false;
+			}
+		}
+	}
+}
+</script>
+<iframe name='BoardProcessFrame' width='500' height='500' style='display:none'></iframe></div>
+<!-- //컨텐츠 -->
+
+		</div><!-- // right_wrap -->
+	</div> <!-- // center_wrap -->
+</div><!-- // contents -->	<footer>		
+		<div class="top">
+			<div class="inner">
+				<a href="https://www.kw.ac.kr/ko/info/privacy.jsp" target="_blank">개인정보처리방침</a>
+			</div>
+		</div>
+		<div class="bottom">
+			<div class="inner">
+				<h1><img src="/img/logo-gray.png" alt="광운대 참빛인재대학"></h1>
+				<div class="bottom01">
+					<div class="bottom02">
+						<address>서울특별시 노원구 광운로 20 (월계동 447-1) 광운대학교 139-701 연구관 101호 참빛인재대학 교학팀</address>
+					</div>
+					<p>COPYRIGHT © KWANGWOON College of Veritas et Lux Talents Development.  ALL RIGHTS RESERVED.</p>
+				</div>
+			</div>
+			
+		<div>
+	</footer>
+	</body>
+
+<script nonce=73352dbe01eaf5e063590356fca278158488377671555cb85a230d504a7b78d7 >
+function pcmobile(t) {
+	var url = "/include/pcmobile.php";
+	var param = "t="+t;
+	$.ajax({
+		type:"POST",
+		url:url,
+		data:param,
+		success:function(args){
+			window.location.href="/";
+		}
+	});
+}
+</script>
+
+</html>
+	

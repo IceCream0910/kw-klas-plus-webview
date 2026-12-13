@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html class="kor">
+<head>
+<title>KWANGWOON UNIVERSITY - 학부 공지사항</title>
+<meta name="description" content="KWANGWOON UNIVERSITY" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="KWANGWOON UNIVERSITY" />
+<meta property="og:description" content="CHEMISTRY WEBSITE" />
+<meta property="og:image" content="https://chem.kw.ac.kr:443/superboard/data/siteconfig/2023020617374716756726676344.jpg" />
+<meta property="og:url" content="https://chem.kw.ac.kr" />
+<meta name="naver-site-verification" content="">
+<meta name="google-site-verification" content="">
+<meta http-equiv="content-type" content="text/html; charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta name="format-detection" content="telephone=no" />
+<meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=3, user-scalable=yes">
+<link rel="stylesheet" type="text/css" href="/css/fonts.css?20261213" />
+<link rel="stylesheet" type="text/css" href="/css/common.css?20261213" />
+<link rel="stylesheet" type="text/css" href="/css/global.css?20261213" />
+<link rel="stylesheet" type="text/css" href="/css/respond.css?20261213" />
+<script type="text/javascript" src="/js/jquery.min.js?20261213"></script>
+<script type="text/javascript" src="/js/global.js?20261213"></script>
+<script type="text/javascript" src="/js/java.js?20261213"></script>
+<script type="text/javascript" src="/js/ajaxController.js?20261213"></script>
+<script type="text/javascript" src="/js/dynamicController.js?20261213"></script>
+<script type="text/javascript" src="/js/formController.js?20261213"></script>
+<script type="text/javascript" src="https://chem.kw.ac.kr:443/superboard/js/sb_board.js"></script>
+<script type="text/javascript" src="https://chem.kw.ac.kr:443/superboard/js/web.util.js"></script>
+
+<!-- language 처리 script (현재 언어와 호출 언어가 상이한 경우의 처리) -->
+<script type="text/javascript">
+var href = window.document.location.href;
+var now_language = 'kor';
+if(href.indexOf('http://')!=-1){
+	var protocols = 'http://';
+}
+if(href.indexOf('https://')!=-1){
+	var protocols = 'https://';
+}
+var domain = href.replace(protocols,'');
+if(domain.indexOf('/')!=-1){
+	domain = domain.substring(0,domain.indexOf('/'));
+}
+
+			if(href.indexOf(protocols + domain + "/kor/")!=-1){
+				var call_language = "kor";
+			}
+		if(call_language && now_language != call_language){
+	if(href.indexOf('?')!=-1){
+		window.document.location.href = href + '&language=' + call_language;
+	}else{
+		window.document.location.href = href + '?language=' + call_language;
+	}
+}
+</script>
+
+
+<!-- 스크립트 -->
+
+
+</head>
+<body class="sub">
+
+	<div id="wrap">
+		<div id="_device_pc"></div>
+<div id="_device_ta"></div>
+<div id="_device_mo"></div>
+
+<!--
+PC,Mobile 공통 header
+-->
+<header id="header">
+    <div class="tmbWrap">
+        <div class="inr">
+
+            <a href="https://www.kw.ac.kr/" target="_blank" class="site"> 광운대학교</a>
+
+            <!-- tnb -->
+    		<ul id="tnb">
+                        		<li><a href="/member/login">로그인</a></li>
+        		<li><a href="/member/join">회원가입</a></li>
+        		                <!--<li><a href="/member/mypage">마이페이지</a></li>-->
+    		</ul>
+
+        </div>
+    </div>
+	<div class="hdWrap">
+
+		<!-- logo -->
+		<h1 class="logo"><a href="/"><img src="https://chem.kw.ac.kr:443/superboard/data/siteconfig/2022122709564216721026022805.jpg" alt="KWANGWOON UNIVERSITY" /></a></h1>
+
+		<!-- gnb -->
+		<ul id="gnb">
+			<!--
+주소/?laguage=가 kor인 경우 /company/aboutus => _subpage/kor/company/aboutus.php
+주소/?laguage=가 eng인 경우 /company/aboutus => _subpage/eng/company/aboutus.php
+-->
+<li class="">
+	<a href="/company/aboutus">학과소개</a>
+	<ul>
+		<li class=""><a href="/company/aboutus">교육목표 및 진로</a></li>
+		<li class=""><a href="/company/roadmap">전공 로드맵</a></li>
+		<li class=""><a href="/company/location">찾아오시는 길</a></li>
+	</ul>
+</li>
+<li class="">
+	<a href="/company/people">교수진</a>
+</li>
+<li class="">
+	<a href="/curriculum/department">교과과정</a>
+	<ul>
+        <li class=""><a href="/curriculum/department">학부</a></li>
+        <li class=""><a href="/curriculum/graduateschool">대학원</a></li>
+	</ul>
+</li>
+<li class="active">
+	<a href="/board/department">게시판</a>
+	<ul>
+		<li class="active"><a href="/board/department">학부 공지사항</a></li>
+        <li class=""><a href="/board/graduateschool">대학원 공지사항</a></li>
+        <li class=""><a href="/board/news">화학과 소식</a></li>
+	</ul>
+</li>
+
+<!--
+서브페이지에 LNB 자동 생성을 위해 GNB 소스코드가 추가 되어야 하지만 GNB에는 노출되지 않길 원하는 경우
+li 에 'hidden-gnb' Class 추가
+-->
+<li class=" hidden-gnb">
+	<a href="/doc/policy">약관 및 정책</a>
+	<ul>
+		<li class=""><a href="/doc/policy">이용약관</a></li>
+		<li class=""><a href="/doc/private">개인정보처리방침</a></li>
+		<li class=""><a href="/doc/antiemail">이메일무단수집거부</a></li>
+	</ul>
+</li>
+		</ul>
+
+		<!-- slide button -->
+        <div id="slide-btn">
+			<button><span></span></button>
+			Open menu
+		</div>
+
+	</div>
+</header>
+<div id="drdw"><ul class="inner"></ul></div>
+
+
+<!--
+Mobile 햄버거메뉴
+-->
+<div id="slide-menu">
+	<div class="tit">
+
+		<a href="#" id="slide-close"></a>
+
+	</div>
+
+	<!-- tnb -->
+	<ul id="tnb-mo">
+				<li><a href="/member/login">로그인</a></li>
+		<li><a href="/member/join">회원가입</a></li>
+		
+		<li><a href="https://www.kw.ac.kr/" target="_blank"> 광운대학교</a></li>
+	</ul>
+
+	<!-- gnb -->
+	<ul id="gnb-mo">
+		<!--
+주소/?laguage=가 kor인 경우 /company/aboutus => _subpage/kor/company/aboutus.php
+주소/?laguage=가 eng인 경우 /company/aboutus => _subpage/eng/company/aboutus.php
+-->
+<li class="">
+	<a href="/company/aboutus">학과소개</a>
+	<ul>
+		<li class=""><a href="/company/aboutus">교육목표 및 진로</a></li>
+		<li class=""><a href="/company/roadmap">전공 로드맵</a></li>
+		<li class=""><a href="/company/location">찾아오시는 길</a></li>
+	</ul>
+</li>
+<li class="">
+	<a href="/company/people">교수진</a>
+</li>
+<li class="">
+	<a href="/curriculum/department">교과과정</a>
+	<ul>
+        <li class=""><a href="/curriculum/department">학부</a></li>
+        <li class=""><a href="/curriculum/graduateschool">대학원</a></li>
+	</ul>
+</li>
+<li class="active">
+	<a href="/board/department">게시판</a>
+	<ul>
+		<li class="active"><a href="/board/department">학부 공지사항</a></li>
+        <li class=""><a href="/board/graduateschool">대학원 공지사항</a></li>
+        <li class=""><a href="/board/news">화학과 소식</a></li>
+	</ul>
+</li>
+
+<!--
+서브페이지에 LNB 자동 생성을 위해 GNB 소스코드가 추가 되어야 하지만 GNB에는 노출되지 않길 원하는 경우
+li 에 'hidden-gnb' Class 추가
+-->
+<li class=" hidden-gnb">
+	<a href="/doc/policy">약관 및 정책</a>
+	<ul>
+		<li class=""><a href="/doc/policy">이용약관</a></li>
+		<li class=""><a href="/doc/private">개인정보처리방침</a></li>
+		<li class=""><a href="/doc/antiemail">이메일무단수집거부</a></li>
+	</ul>
+</li>
+	</ul>
+</div>
+<div id="slide-bg"></div>
+
+		<section id="sub">
+
+			<div class="sub-vis" style="background-image: url('/images/layout/sub-visual.jpg');">
+				<h2>
+					게시판					<em>Department of Chemistry</em>
+				</h2>
+			</div>
+
+            <!-- <div class="lnbWrap">
+                <ul id="lnb"></ul>
+            </div> -->
+
+
+			<!-- navigator -->
+			
+
+<div id="navigator">
+    <ul>
+    	<li><a href="/"><i class="axi axi-home"></i></a></li>
+    	<li class="d1">
+    		<a href="#">게시판</a>
+    	</li>
+    	    	<li class="d2">
+    		<a href="#">학부 공지사항</a>
+    	</li>
+    	    </ul>
+</div>
+
+            <!-- start content -->
+			<div id="content" class="sub-department">
+
+				<div class="sub-tit">
+					<h3>학부 공지사항</h3>
+									</div>
+
+
+
+
+
+<!-- 기본 style 적용-->
+<link rel="stylesheet" type="text/css" href="https://chem.kw.ac.kr:443/superboard/css/sb_common.css"/>
+<link rel="stylesheet" type="text/css" href="https://chem.kw.ac.kr:443/superboard/css/sb_board.css"/>
+<!-- 기본 style 적용-->
+
+<!-- skin style 적용-->
+<link rel="stylesheet" type="text/css" href="https://chem.kw.ac.kr:443/superboard/skin/board/basic/style.css"/>
+<!-- skin style 적용--><!-- basic skin list -->
+	<div id="sb-wrap">
+
+		<!-- s:게시판 검색 -->
+		<div id="sb-search">
+			<span class="total">전체 <strong></strong>건</span>
+			<form action="/kor/board/department" method="get">
+				<fieldset>
+					<legend>게시판 검색</legend>
+
+					<!--카테고리 검색 -->
+										<!--카테고리 검색 -->
+
+					<!-- select 검색바 출력-->
+					<div class="where">
+						<select name="sel_search" id="sel_search">
+<option value="all" >전체</option>
+<option value="title" >제목</option>
+<option value="name" >작성자</option>
+<option value="content" >내용</option>
+</select>
+					</div>
+					<!-- select 검색바 출력-->
+
+					<div class="inp">
+						<input type="text" name="txt_search" id="txt_search" class="keyword" placeholder="검색어를 입력해주세요." value="" maxlength="30"/>
+						<input type="submit" value="검색" class="sbm" />
+					</div>
+				</fieldset>
+			</form>
+		</div>
+		<!-- e:게시판 검색 -->
+
+        <!-- s:게시판 카테고리 -->
+                <!-- e:게시판 카테고리 -->
+
+		<div id="sb-list">
+			<table class="list_tbl">
+				<colgroup>
+					<col style="width: 70px;" />
+					<col style="width: auto;" />
+					<col style="width: 120px;" />
+					<col style="width: 70px;" />
+					<col style="width: 70px;" />
+				</colgroup>
+				<thead>
+					<tr>
+						<th class="no">번호</th>
+						<th class="sbj">제목</th>
+						<th class="writer">작성자</th>
+						<th class="date">작성일</th>
+						<th class="view">조회</th>
+					</tr>
+				</thead>
+				<tbody>
+				<!-- 공지글 -->
+								<!-- 공지글 -->
+
+				<!-- 일반글 -->
+									<tr>
+						<td class="no">2</td>
+						<td class="sbj ">
+                            <a href="/kor/board/department?viewMode=view&ca=&sel_search=&txt_search=&page=2&idx=6">2022학년도 후기(2023년 8월) 졸업연기 및 조기졸업 신청 안내        						        						                            </a>
+                        </td>
+						<td class="writer">관리자</td>
+						<td class="date"><em>작성일</em>23.03.02</td>
+						<td class="view"><em>조회</em>830</td>
+					</tr>
+									<tr>
+						<td class="no">1</td>
+						<td class="sbj ">
+                            <a href="/kor/board/department?viewMode=view&ca=&sel_search=&txt_search=&page=2&idx=5">2023학년도 1학기 등록금 분할 납부 신청        						        						                            </a>
+                        </td>
+						<td class="writer">이윤미</td>
+						<td class="date"><em>작성일</em>23.02.08</td>
+						<td class="view"><em>조회</em>780</td>
+					</tr>
+				
+				<!-- 일반글 -->
+				</tbody>
+			</table>
+
+            		</div>
+
+
+		<!-- 리스트 페이징 -->
+		<div class='paging'>
+<a href='/kor/board/department?ca=&sel_search=&txt_search=&amp;page=1' class='first axi axi-angle-double-left'></a>
+<a href='/kor/board/department?ca=&sel_search=&txt_search=&amp;page=1'>1</a>
+<a href='#' class='active'>2</a>
+</div>
+		<!-- 리스트 페이징 -->
+
+
+		<!-- s:foot button -->
+		<div id="sb-footer">
+			<div class="right">
+							</div>
+		</div>
+		<!-- e:foot button -->
+
+
+	</div>
+<!-- basic skin list -->
+<script type="text/javascript">
+$(document).ready(function() {
+	//토탈카운터 설정
+	var boardTotalCount = '12';
+	$('#sb-wrap #sb-search .total strong').text(boardTotalCount);
+});
+</script>
+
+    
+        <!--
+
+        ┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚
+        ┚
+        ┚
+        ┚
+        ┚    적용된 게시판 스킨 : basic
+        ┚
+        ┚
+        ┚
+        ┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚┚
+
+        -->
+    
+
+
+
+			</div>
+		</section>
+
+		<!-- s:footer -->
+		<footer id="footer">
+	<div class="fnbWrap">
+		<div class="inner">
+
+			<!-- fnb -->
+			<ul id="fnb">
+				<li><a href="/company/aboutus">학과소개</a></li>
+				<li><a href="/company/location">찾아오시는 길</a></li>
+								<!-- <li><a href="/doc/policy">이용약관</a></li> -->
+				<li><a href="/doc/private">개인정보처리방침</a></li>
+				<li><a href="/doc/antiemail">이메일무단수집거부</a></li>
+							</ul>
+
+			<!-- body top button -->
+			<a href="#" id="gotop">Go Top</a>
+
+		</div>
+	</div>
+	<div class="ftWrap">
+
+        <!-- flogo -->
+        <h2><img src="/images/layout/flogo.jpg" alt="KWANGWOON UNIVERSITY"></h2>
+
+		<!-- address -->
+		<address>
+													서울 노원구 광운로 20  (월계동 447-1) 광운대학교 (01897)<hr />					대표전화 : 02-940-5240<hr />					팩스번호 : 02-940-0108					<br />
+			
+												
+			<span class="copyright">COPYRIGHT(C) KWANGWOON UNIVERSITY. CO.LTD ALL RIGHT RESERVED.</span>
+		</address>
+
+        <!-- SNS Channels (지우지 마세요. 관리페이지에서 설정한 경우에만 자동 노출)-->
+        
+		<!-- family site
+		<div id="ft-fam">
+			<a href="#">Family site</a>
+			<ul>
+							</ul>
+		</div> -->
+
+	</div>
+</footer>
+
+
+<!-- 스크립트 -->
+
+
+		<!-- e:footer -->
+	</div>
+</body>
+</html>

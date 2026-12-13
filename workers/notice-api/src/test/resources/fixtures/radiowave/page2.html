@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="ko">
+ <head>
+	<title>광운대학교 전자융합공학과</title>
+	<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+	<meta name="referrer" content="strict-origin-when-cross-origin" />
+	<meta http-equiv="Expires" content="-1">
+	<meta http-equiv="Pragma" content="no-cache">
+	<meta http-equiv="Cache-Control" content="no-cache">
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1">
+	<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/font-awesome/4.3.0/css/font-awesome.min.css">
+	
+	<link rel="stylesheet" type="text/css" href="/LIB/CSS/common.css?ver=1797161968">
+	<link rel="stylesheet" type="text/css" href="/LIB/CSS/main.css?ver=1797161968">
+	<link rel="stylesheet" type="text/css" href="/LIB/CSS/sub.css?ver=1797161968">
+	<link rel="stylesheet" href="/LIB/CSS/jquery.bxslider.css">
+	<link rel="stylesheet" type="text/css" href="/LIB/CSS/font.css">
+	<link rel="stylesheet" type="text/css" href="/LIB/CSS/board.css">
+
+	<!-- <script src="/LIB/JS/jquery-3.1.1.min.js"></script> -->
+	<script src="/LIB/JS/jquery-3.7.1.min.js"></script>
+	<script src="/LIB/JS/menu.js"></script>
+	<script src="/LIB/JS/jquery.bxslider.js"></script>
+
+	<script type="text/javascript" src="/LIB/JS/jquery.easing.1.3.js"></script>
+	<script type="text/javascript" src="/LIB/JS/kit.js"></script>
+	<script type="text/javascript" src="/LIB/JS/layout.js"></script>
+	<script type="text/javascript" src="/LIB/JS/sub.js"></script>
+
+	<script src="/LIB/JS/common.js"></script>
+
+
+</head>
+<body>
+
+<script type="text/javascript" nonce=140bef94491494c65295c80b0029d4b0181b3073d13131f5513078ed434e138a >
+	$(document).ready(function() {		
+		$('.ul_tab a').click(function() {
+			$('.ul_tab a').removeClass('on');
+			$(this).addClass('on');
+			var idx = ($(this).parent().index()) ;
+			$('.lv').hide();
+			$('.lv:eq(' + idx + ')').show();
+			//resizeHeight();
+		});
+	});
+</script>
+
+
+	<div id="divHeader">
+		<div class="top_util">
+			<div class="center_wrap">
+				<div class="top_location">
+					<a href="https://www.kw.ac.kr" target="_blank">광운대학교</a>
+					<a href="https://ei.kw.ac.kr/" target="_blank" class="ei_site">전자정보공과대학</a>
+					<!--a href="">ENGLISH</a-->
+				</div>
+			</div>
+		</div>
+		<!-- header -->
+		<div class="header">
+			<div class="clearfix">
+				<h1 class="logo"><a href="/" class="clearfix"><img src="/img/logo.jpg" alt="광운대 전자정보공과대학 전자융합공학과"><span>전자융합공학과</span></a></h1>
+				<!-- <h1 class="logo"><a href="/" class="clearfix"><img src="/img/radiowave.png" alt="광운대 전자정보공과대학 전자융합공학과"></a></h1> -->
+				<!-- Top Menu -->
+				<div id="divTopMenu">
+					<div>
+						<ul>	
+							<li class="topMenu1">
+								<a href="/guide/intro.php">학과안내</a>
+								<ul>
+									<li><a href="/guide/intro.php">학과소개</a></li> 
+									<li><a href="/guide/greeting.php">학과장인사말</a></li> 
+									<li><a href="/guide/history.php">연혁</a></li> 	
+									<li><a href="/guide/road.php">오시는길</a></li>
+								</ul>
+							</li>	
+								
+							<li class="topMenu2">
+								<a href="/edu/objective.php">교육</a>
+								<ul>					
+									<li><a href="/edu/objective.php">학부</a></li> 
+									<li><a href="/edu/master.php">대학원</a></li>
+								</ul>
+							</li>	
+							
+							<li class="topMenu4">
+								<a href="/research/professor.php">교수진</a>
+								<ul>  						
+									<li><a href="/research/professor.php">교수</a></li>
+									<li><a href="/research/laboratory.php">연구실</a></li>
+								</ul>
+							</li>	
+							
+							<li class="topMenu5">
+								<a href="/academic/schedule.php">학사정보</a>
+								<ul>  						
+									<li><a href="/academic/schedule.php">학부</a></li> 	     				
+									<li><a href="/academic/linkage.php">연계전공</a></li> 	     				
+									<li><a href="/academic/micro.php">마이크로전공 </a></li> 	     			
+									<li><a href="/academic/objectives.php">공학인증제</a></li> 	     	
+									<li><a href="/academic/schedule2.php">대학원</a></li> 	     
+								</ul>
+							</li>	
+
+							<li class="topMenu6">
+								<a href="/community/s_notice.php">커뮤니티</a>
+								<ul>  						
+									<li><a href="/community/s_notice.php">공지사항</a></li> 	     				
+									<li><a href="/community/employment.php">취업정보</a></li>
+									<li><a href="/community/freeboard.php">자유게시판</a></li>
+									<li><a href="/community/gallery.php">포토갤러리</a></li>
+									<li><a href="/community/somoim.php">학과소모임</a></li>
+								</ul>
+							</li>	
+							
+							<li class="topMenu7">
+								<a href="/BK21/">BK21 Four</a>
+								<ul>  						
+									<li><a href="/BK21/">사업목표 및 내용</a></li> 	     				
+									<li><a href="/BK21/BKprofessor.php">교육팀 및 참여교수 소개</a></li>
+									<li><a href="/BK21/performance.php">사업성과</a></li>
+									<li><a href="/BK21/BKactivity.php">연구활동</a></li>
+									<li><a href="/BK21/BKothers.php">기타자료</a></li>
+								</ul>
+							</li>	
+						</ul>
+					</div>
+				</div>
+				<!-- //Top Menu -->
+			</div>
+		</div>
+		<!-- //header -->
+	</div>
+<!-- </div> --><div class="sub_visual_wrap ei05">
+	<h2>커뮤니티</h2>
+</div>
+<div class="">
+	<div id="nav_header_fix">
+		<nav>
+			<ul>
+				
+				<li class="first">
+					<div class="nav_title"><a href="">커뮤니티</a></div>
+				</li>
+				
+				<li class="second">
+					<div class="nav_title">
+						<a href="">공지사항</a>
+						<span class=''></span>					</div>
+				</li>
+				
+				<li class="third">
+					<div class="nav_title">
+						<a href="">학부 공지사항</a>
+						<span class=''></span>					</div>
+				</li>
+			</ul>
+		</nav>
+	</div>
+</div>
+
+<div class="contents">
+	<div class="center_wrap">
+		<div id="container" class="loaded">
+			<div class="side">
+	<div class="side_title">
+		<div class="inner_wrap">
+			<strong>커뮤니티</strong>
+		</div>
+	</div>
+	<nav class="side_menu">
+		<ul class="depth2_menu">
+			<li class="depth2_list actived" >
+				<a  class="depth2_anchor" target="_self">공지사항</a>
+				<ul class="depth3_menu">
+					<li class="depth3_list actived">
+						<a class="depth3_anchor" href="/community/s_notice.php" target="_self"  >학부 공지사항</a>
+					</li>
+					<li class="depth3_list ">
+						<a class="depth3_anchor" href="/community/g_notice.php" target="_self"  >대학원 공지사항</a>
+					</li>
+					<li class="depth3_list ">
+						<a class="depth3_anchor" href="/community/notice.php" target="_self"  >대학 공지사항</a>
+					</li>
+				</ul>
+			</li>
+			<li class="depth2_list ">
+				<a class="depth2_anchor" href="/community/employment.php" style="cursor:pointer" target="_self">취업정보</a>
+			</li>
+			<li class="depth2_list ">
+				<a class="depth2_anchor" href="/community/freeboard.php" style="cursor:pointer" target="_self">자유게시판</a>
+			</li>
+			<li class="depth2_list ">
+				<a class="depth2_anchor" href="/community/gallery.php" style="cursor:pointer" target="_self">포토갤러리</a>
+			</li>
+			<li class="depth2_list ">
+				<a class="depth2_anchor" href="/community/somoim.php" style="cursor:pointer" target="_self">학과소모임</a>
+			</li>
+		</ul>
+	</nav>
+</div><!-- //side -->
+
+<div class="right_wrap">
+	<h2 class="sub_title">학부 공지사항</h2>		
+		
+
+	
+
+		
+
+<!-- 컨텐츠 -->
+	<div class="">
+<link rel="stylesheet" type="text/css" href="/LIB/CSS/board.css">
+<div class="kw_notice clearfix">
+	<p class="notice_img"><img src="/img/mike.png" /></p>
+	<p class="notice_txt">건전한 게시판 운영을 위해 개인정보 유출, 명예훼손, 욕설 및 도배, 광고, 기타 법령에 위배되는 게시물은 정보통신망 이용촉진 및 정보보호 등에 관한 법률 ∙ 규정에 따라 삭제하거나 해당 게시물 작성자의 게시판 이용을 제한 ∙ 정지할 수 있으며, 정보공개 관련 법률 ∙ 규정에 따라 작성자 정보를 공개 할 수 있습니다 
+		<span class="notice_txt2">개인정보 유출(노출)을 미연에 방지하고자 보안에 취약한 엑셀파일은 업로드할 수 없습니다. </span>
+		<span>또한 주민등록번호가 포함된 첨부파일이나 게시물을 등록할 수 없습니다.</span>
+	</p>
+</div>
+<!-- default_con -->
+<div class="default_con">
+	<!-- list_sort_wrap -->
+	<form name='boardSearchFrm'>
+		<div class="list_sort_wrap">
+						<div class="gallery_select">
+				<select name="cate" id="cate" onchange="document.boardSearchFrm.submit();">
+					<option value="">::전체::</option>
+											<option value="대학"  >대학</option>
+											<option value="학부"  >학부</option>
+									</select>
+			</div>
+						<div class="list_search">
+				<p class="l_s_input">
+					<input type="text" name="searchKey" value="" placeholder="검색어를 입력하세요">
+				</p>
+				<p class="l_s_btn">
+					<img src="/Board/img/btn_search.gif" style='cursor:pointer' id="schBtn" alt="" width="">
+				</p>
+			</div>
+		</div>
+	</form>
+	<!-- //list_sort_wrap --> 
+
+	<!-- notice_list -->
+	<div class="notice_list">
+	<table class="board_table" >
+	<form name='List' method='post'>
+		<caption>
+			
+		</caption>
+		<colgroup>
+						<col width="48px">
+						<!-- <col width="70px"> -->
+						<col >
+			<col width="">
+			<col width="110px">
+			<col width="50px">
+		</colgroup>
+		<thead>
+		<tr>
+						<th scope="col" class="d_no">No.</th>
+						<!-- <th scope="col" class="d_sj">구분</th> -->
+						<th scope="col" class="d_sj">제목</th>
+			<th scope="col" class="d_ck">글쓴이</th>
+			<th scope="col" class="d_dt">등록일</th>
+			<th scope="col" class="d_ck">조회</th>
+		</tr>
+		</thead>
+		<tbody>
+
+		<tr class="notice_tr">
+			
+			<td class="d_no"><img src='/Board/img/icon_notice.gif'></td>
+						<!-- <td class="d_no"></td> -->
+						
+			
+			<td class="d_sj tl" >
+				<b class="subject_widthcol">
+														
+											<a href="/community/s_notice.php?BoardMode=view&UID=1413&CURRENT_PAGE=2">2027년도 (재)운해장학재단 장학생 추천 안내(~12/11까지)  </a>
+					
+								</b>
+			</td>
+			<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2026-12-04</span></td>
+			<td class="d_ck"><span>664</span></td>
+		</tr>
+		<tr class="notice_tr">
+			
+			<td class="d_no"><img src='/Board/img/icon_notice.gif'></td>
+						<!-- <td class="d_no"></td> -->
+						
+			
+			<td class="d_sj tl" >
+				<b class="subject_widthcol">
+														
+											<a href="/community/s_notice.php?BoardMode=view&UID=1409&CURRENT_PAGE=2">2027학년도 1학기 성적우수 및 프론티어장학금 신청 안내  </a>
+					
+								</b>
+			</td>
+			<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2026-11-24</span></td>
+			<td class="d_ck"><span>979</span></td>
+		</tr>
+		<tr class="notice_tr">
+			
+			<td class="d_no"><img src='/Board/img/icon_notice.gif'></td>
+						<!-- <td class="d_no">학부</td> -->
+						
+			
+			<td class="d_sj tl" >
+				<b class="subject_widthcol">
+														
+											<a href="/community/s_notice.php?BoardMode=view&UID=1408&CURRENT_PAGE=2"><font color='#0000FF'>[학부]</font>[한국장학재단] 2026년 국가우수장학금(이공계) 일시지원(한 학기 지원) 유형 선발 안내  </a>
+					
+								</b>
+			</td>
+			<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2026-11-16</span></td>
+			<td class="d_ck"><span>1658</span></td>
+		</tr>
+		<tr class="notice_tr">
+			
+			<td class="d_no"><img src='/Board/img/icon_notice.gif'></td>
+						<!-- <td class="d_no">학부</td> -->
+						
+			
+			<td class="d_sj tl" >
+				<b class="subject_widthcol">
+														
+											<a href="/community/s_notice.php?BoardMode=view&UID=1386&CURRENT_PAGE=2"><font color='#0000FF'>[학부]</font>2026-2학기 전자융합공학과 실험수업 실습비 지원 안내  </a>
+					
+								</b>
+			</td>
+			<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2026-09-01</span></td>
+			<td class="d_ck"><span>2843</span></td>
+		</tr>
+		<tr class="notice_tr">
+			
+			<td class="d_no"><img src='/Board/img/icon_notice.gif'></td>
+						<!-- <td class="d_no">학부</td> -->
+						
+			
+			<td class="d_sj tl" >
+				<b class="subject_widthcol">
+														
+											<a href="/community/s_notice.php?BoardMode=view&UID=1375&CURRENT_PAGE=2"><font color='#0000FF'>[학부]</font>★필독★ MSC 기초과학 분야 대체인정관련 안내사항  </a>
+					
+								</b>
+			</td>
+			<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2026-08-19</span></td>
+			<td class="d_ck"><span>1984</span></td>
+		</tr>
+		<tr class="notice_tr">
+			
+			<td class="d_no"><img src='/Board/img/icon_notice.gif'></td>
+						<!-- <td class="d_no">학부</td> -->
+						
+			
+			<td class="d_sj tl" >
+				<b class="subject_widthcol">
+														
+											<a href="/community/s_notice.php?BoardMode=view&UID=1078&CURRENT_PAGE=2"><font color='#0000FF'>[학부]</font>★필독★ 연구 활동 종사자 법정교육 실시 안내(매 학기 시행)  </a>
+					
+								</b>
+			</td>
+			<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2025-03-10</span></td>
+			<td class="d_ck"><span>5075</span></td>
+		</tr>
+		<tr class="notice_tr">
+			
+			<td class="d_no"><img src='/Board/img/icon_notice.gif'></td>
+						<!-- <td class="d_no">대학</td> -->
+						
+			
+			<td class="d_sj tl" >
+				<b class="subject_widthcol">
+														
+											<a href="/community/s_notice.php?BoardMode=view&UID=500&CURRENT_PAGE=2"><font color='#0000FF'>[대학]</font>★중요★ Dean's List 수여 기준(2022년 9월 개정)  </a>
+					
+								</b>
+			</td>
+			<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2022-09-21</span></td>
+			<td class="d_ck"><span>9054</span></td>
+		</tr>
+		<tr class="notice_tr">
+			
+			<td class="d_no"><img src='/Board/img/icon_notice.gif'></td>
+						<!-- <td class="d_no">학부</td> -->
+						
+			
+			<td class="d_sj tl" >
+				<b class="subject_widthcol">
+														
+											<a href="/community/s_notice.php?BoardMode=view&UID=617&CURRENT_PAGE=2"><font color='#0000FF'>[학부]</font>★중요★ 대체·유사교과목 이수(공필, 공선) 인정 심사 안내  </a>
+					
+								</b>
+			</td>
+			<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2022-01-25</span></td>
+			<td class="d_ck"><span>7409</span></td>
+		</tr>
+		<tr class="notice_tr">
+			
+			<td class="d_no"><img src='/Board/img/icon_notice.gif'></td>
+						<!-- <td class="d_no">학부</td> -->
+						
+			
+			<td class="d_sj tl" >
+				<b class="subject_widthcol">
+														
+											<a href="/community/s_notice.php?BoardMode=view&UID=570&CURRENT_PAGE=2"><font color='#0000FF'>[학부]</font>★필독★ 공학프로그램 졸업 관련 공지  </a>
+					
+								</b>
+			</td>
+			<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2021-02-18</span></td>
+			<td class="d_ck"><span>8182</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>412</span></td>
+						<!-- <td class="d_no">학부</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/community/s_notice.php?BoardMode=view&UID=1328&CURRENT_PAGE=2"><font color='#0000FF'>[학부]</font>[학부] 2026학년도 전입생(편입생)의 공학프로그램 대체과목인정심사 및 수용정책 안내  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2026-03-05</span></td>
+			<td class="d_ck"><span>707</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>411</span></td>
+						<!-- <td class="d_no">학부</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/community/s_notice.php?BoardMode=view&UID=1325&CURRENT_PAGE=2"><font color='#0000FF'>[학부]</font>★필독★ 2026학년도 1학기 실험지원비 공지  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2026-03-04</span></td>
+			<td class="d_ck"><span>2206</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>410</span></td>
+						<!-- <td class="d_no">학부</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/community/s_notice.php?BoardMode=view&UID=1315&CURRENT_PAGE=2"><font color='#0000FF'>[학부]</font>2026학년도 1학기 삼송장학회 신규 장학생 모집(~3/3)  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2026-02-25</span></td>
+			<td class="d_ck"><span>814</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>409</span></td>
+						<!-- <td class="d_no"></td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/community/s_notice.php?BoardMode=view&UID=1313&CURRENT_PAGE=2">[긴급] 기초회로실험 분반 02 시간변경 -> 화7,8,9,10  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2026-02-24</span></td>
+			<td class="d_ck"><span>785</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>408</span></td>
+						<!-- <td class="d_no">학부</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/community/s_notice.php?BoardMode=view&UID=1310&CURRENT_PAGE=2"><font color='#0000FF'>[학부]</font>2025학년도 전기 학위증 배부 안내드립니다. (2/24~)  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2026-02-23</span></td>
+			<td class="d_ck"><span>647</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>407</span></td>
+						<!-- <td class="d_no">학부</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/community/s_notice.php?BoardMode=view&UID=1309&CURRENT_PAGE=2"><font color='#0000FF'>[학부]</font>2026학년도 1학기 수강신청 제한인원 관련 안내  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2026-02-12</span></td>
+			<td class="d_ck"><span>959</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>406</span></td>
+						<!-- <td class="d_no">학부</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/community/s_notice.php?BoardMode=view&UID=1305&CURRENT_PAGE=2"><font color='#0000FF'>[학부]</font>2026학년도 1학기 학위과정(프로그램) 최종변경 시행 안내  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2026-02-09</span></td>
+			<td class="d_ck"><span>925</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>405</span></td>
+						<!-- <td class="d_no">학부</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/community/s_notice.php?BoardMode=view&UID=1304&CURRENT_PAGE=2"><font color='#0000FF'>[학부]</font>★필독★ 2026학년도 1학기 수강상담 시행 안내  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2026-02-09</span></td>
+			<td class="d_ck"><span>960</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>404</span></td>
+						<!-- <td class="d_no">학부</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/community/s_notice.php?BoardMode=view&UID=1302&CURRENT_PAGE=2"><font color='#0000FF'>[학부]</font>2026학년도 １학기 전자기학1 02반으로 수강신청하세요.  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2026-02-04</span></td>
+			<td class="d_ck"><span>1003</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>403</span></td>
+						<!-- <td class="d_no">학부</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/community/s_notice.php?BoardMode=view&UID=1301&CURRENT_PAGE=2"><font color='#0000FF'>[학부]</font>2026학년도 １학기 캡스톤설계1 강의 시간 변경  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2026-02-03</span></td>
+			<td class="d_ck"><span>949</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>402</span></td>
+						<!-- <td class="d_no"></td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/community/s_notice.php?BoardMode=view&UID=1299&CURRENT_PAGE=2">2026학년도 1학기 문주장학재단 신규장학생 선발(~2/4)  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2026-01-28</span></td>
+			<td class="d_ck"><span>797</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>401</span></td>
+						<!-- <td class="d_no">학부</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/community/s_notice.php?BoardMode=view&UID=1291&CURRENT_PAGE=2"><font color='#0000FF'>[학부]</font>2026년도 (재)해동과학문화재단 해동장학생 모집 요강(~12/24)  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2025-12-09</span></td>
+			<td class="d_ck"><span>1302</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>400</span></td>
+						<!-- <td class="d_no">학부</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/community/s_notice.php?BoardMode=view&UID=1290&CURRENT_PAGE=2"><font color='#0000FF'>[학부]</font>2026년도  (재)운해장학재단 장학생 추천 안내(~12/10까지)  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2025-11-28</span></td>
+			<td class="d_ck"><span>1098</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>399</span></td>
+						<!-- <td class="d_no">학부</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/community/s_notice.php?BoardMode=view&UID=1287&CURRENT_PAGE=2"><font color='#0000FF'>[학부]</font>2026학년도 1학기 성적우수 및 프론티어장학금 신청 안내(~12/12)  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2025-11-24</span></td>
+			<td class="d_ck"><span>1119</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>398</span></td>
+						<!-- <td class="d_no"></td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/community/s_notice.php?BoardMode=view&UID=1272&CURRENT_PAGE=2">[캡스톤설계2 수강자 대상] 2025-2학기 캡스톤설계2 에세이 평가 시행 안내  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2025-10-23</span></td>
+			<td class="d_ck"><span>1495</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>397</span></td>
+						<!-- <td class="d_no"></td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/community/s_notice.php?BoardMode=view&UID=1271&CURRENT_PAGE=2">2025-2학기 외국인 학생 졸업예정자 한국어능력평가시험(1차) 안내(~11/3)  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2025-10-22</span></td>
+			<td class="d_ck"><span>631</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>396</span></td>
+						<!-- <td class="d_no"></td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/community/s_notice.php?BoardMode=view&UID=1264&CURRENT_PAGE=2">한국공학한림원 제4회 원익 차세대 공학도상 시행 공고  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2025-10-01</span></td>
+			<td class="d_ck"><span>1358</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>395</span></td>
+						<!-- <td class="d_no">학부</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/community/s_notice.php?BoardMode=view&UID=1252&CURRENT_PAGE=2"><font color='#0000FF'>[학부]</font>★필독★ 2025학년도 2학기 실험지원비 공지  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2025-09-10</span></td>
+			<td class="d_ck"><span>2370</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>394</span></td>
+						<!-- <td class="d_no">학부</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/community/s_notice.php?BoardMode=view&UID=1246&CURRENT_PAGE=2"><font color='#0000FF'>[학부]</font>2025년도 광운 취업박람회(9/10~9/11)  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2025-09-04</span></td>
+			<td class="d_ck"><span>1424</span></td>
+		</tr>
+
+		<tr>
+						<td class="d_no"><span>393</span></td>
+						<!-- <td class="d_no">학부</td> -->
+			
+			
+			<td class="d_sj tl" >
+								
+
+
+
+
+				
+									
+											<a href="/community/s_notice.php?BoardMode=view&UID=1240&CURRENT_PAGE=2"><font color='#0000FF'>[학부]</font>만석 추가 수강신청 안내  </a>
+									
+			</td>
+
+						<td class="d_ck"><span>관리자</span></td>
+			<td class="d_dt"><span>2025-09-01</span></td>
+			<td class="d_ck"><span>975</span></td>
+		</tr>
+
+
+      </tbody>
+	</form>
+    </table>  
+
+	<form name='pwForm' method='post' onsubmit='return pwSubmit();'>
+	<input type='hidden' name='UID' >
+	<input type='hidden' name='BoardMode' value='pwcheck2'>
+	<div class="pw_pop" id="qna_pwd" style="display:none;">
+		<p class="poptitle">비밀번호 확인</p>
+		<p class="info">이 게시글의 비밀번호를 입력해주세요</p>
+		<p class="input_pw">
+			<input type="password" maxlength="20" name="passwd" id=""/>
+			<a style="cursor:pointer" onclick="pwSubmit()" title="확인" class="btn_com">확인</a>
+		</p>
+		<a style='cursor:pointer' class="btn_close" onclick="pwNone()"><img src="/Board/img/btn_close.png" alt=""></a>
+	</div>
+	</form>
+
+	<div class="btn_list b_r">
+
+	
+	    </div>
+
+    <div class="paging_wrap">
+		<div class='paginate'><a href='/community/s_notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=1' OnFocus='this.blur();' class='prevEnd'><img src='/img/page/prevEnd01.gif'></a><span><a href='/community/s_notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=1' OnFocus='this.blur();'>1</a><strong class='first'>2</strong><a href='/community/s_notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=3' OnFocus='this.blur();'>3</a><a href='/community/s_notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=4' OnFocus='this.blur();'>4</a><a href='/community/s_notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=5' OnFocus='this.blur();'>5</a><a href='/community/s_notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=6' OnFocus='this.blur();'>6</a><a href='/community/s_notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=7' OnFocus='this.blur();'>7</a><a href='/community/s_notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=8' OnFocus='this.blur();'>8</a><a href='/community/s_notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=9' OnFocus='this.blur();'>9</a><a href='/community/s_notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=10' OnFocus='this.blur();'>10</a></span><a href='/community/s_notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=12' OnFocus='this.blur();' class='next'><img src='/img/page/next01.gif'></a><a href='/community/s_notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=22' OnFocus='this.blur();'  class='nextEnd'><img src='/img/page/nextEnd01.gif'></a></div>		</div>
+
+
+
+<!-- div class="pageNumber">
+	<div class='paginate'><a href='/community/s_notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=1' OnFocus='this.blur();' class='prevEnd'></a><span><a href='/community/s_notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=1' OnFocus='this.blur();'>1</a><strong class='first'>2</strong><a href='/community/s_notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=3' OnFocus='this.blur();'>3</a><a href='/community/s_notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=4' OnFocus='this.blur();'>4</a><a href='/community/s_notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=5' OnFocus='this.blur();'>5</a><a href='/community/s_notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=6' OnFocus='this.blur();'>6</a><a href='/community/s_notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=7' OnFocus='this.blur();'>7</a><a href='/community/s_notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=8' OnFocus='this.blur();'>8</a><a href='/community/s_notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=9' OnFocus='this.blur();'>9</a><a href='/community/s_notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=10' OnFocus='this.blur();'>10</a></span><a href='/community/s_notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=12' OnFocus='this.blur();' class='next'></a><a href='/community/s_notice.php?BoardMode=list&BOARD_CODE=notice&searchKey=&CURRENT_PAGE=22' OnFocus='this.blur();'  class='nextEnd'></a></div>	 <div class="paging"> <a href="#" class="prevEnd"><img src="/img/board/prevEnd01.gif" alt="맨처음"></a> <span class="prev"><img src="/img/board/prev01.gif" alt="이전10개"></span> <strong class="border">1</strong><a>2</a> <span class="next"><img src="/img/board/next01.gif" alt="다음10개"></span> <a href="#" class="nextEnd"><img src="/img/board/nextEnd01.gif" alt="맨마지막"></a> </div>
+	</div> -->
+  </div>
+
+
+  <!-- //notice_list --> 
+</div>
+
+<iframe name='hidden_frame' width='500' height='500' style="display:none;"></iframe>
+
+<!-- <script language='JavaScript' src='/LIB/JS/AllSelect.js'></script> -->
+
+<script nonce=140bef94491494c65295c80b0029d4b0181b3073d13131f5513078ed434e138a >
+
+$(document).ready(function() {
+	$("#schBtn").click(function() {
+		document.boardSearchFrm.submit();
+	});
+	$("#cate").change(function() {
+		document.boardSearchFrm.submit();
+	});
+});
+
+function passForm(uid) {
+	$('#qna_pwd').show();
+	document.pwForm.UID.value = uid;
+
+}
+function pwSubmit() {
+	var f=document.pwForm;
+	if(f.passwd.value == "") {
+		alert("비밀번호를 입력하세요")
+	}
+	f.target = "BoardProcessFrame";
+	f.action = "/community/s_notice.php";
+	f.submit();
+}
+
+function pwNone() {
+	$('#qna_pwd').hide();
+}
+
+var frm = document.List;
+
+function AllSelect(){
+	frm.allbox.checked = true;
+	CA();
+}
+
+function SelectCancel(){
+	frm.allbox.checked = false;
+	CA();
+}
+
+function DeleteBoard(){
+	select_ok = false;
+	DeleteBoardList = '';
+
+	for( i = 1; i < frm.elements.length; i++ ){
+		if( frm.elements[i].checked == true ){
+			if(DeleteBoardList == '') {
+				DeleteBoardList = frm.elements[i].value;
+			} else {
+				DeleteBoardList = DeleteBoardList + ',' + frm.elements[i].value;
+			}
+			select_ok = true;
+		}
+	}
+
+	if( select_ok == true ){
+		window.open("/community/s_notice.php?BoardMode=delete_board&DeleteBoardList="+DeleteBoardList,"hidden_frame");
+		frm.allbox.checked = false;
+		CA();
+		frm.reset()
+	}else{
+		alert('삭제할 글을 선택하십시요.');
+	}
+}
+</script><iframe name='BoardProcessFrame' width='500' height='500' style='display:none'></iframe>	</div>
+<!-- //컨텐츠 -->
+			</div><!-- // right_wrap -->
+		</div><!-- // container -->
+	</div> <!-- // center_wrap -->
+</div><!-- // contents --><footer>
+	<section>
+		<div class="center_wrap">
+			<h1></h1>
+			<address>
+				<strong>
+					<a href="https://www.kw.ac.kr/ko/info/privacy.jsp" target="_blank">개인정보처리방침</a>
+				</strong>
+				<p>(01897) 서울시 노원구 광운로 20 광운대학교 비마관 317호 전자융합공학과 <span class="footer_line">|</span> 대표전화 02-940-5110 <span class="footer_line">|</span> <a href="https://www.instagram.com/kw_e_c_e" target="_blank">https://www.instagram.com/kw_e_c_e</a></p>
+				<span>COPYRIGHT&copy;KWANGWOON UNIVERSITY. ALL RIGHTS RESERVED</span>
+			</address>
+		<div>
+	</section>
+	</footer>
+</body>
+
+<script nonce=140bef94491494c65295c80b0029d4b0181b3073d13131f5513078ed434e138a >
+function pcmobile(t) {
+	var url = "/include/pcmobile.php";
+	var param = "t="+t;
+	$.ajax({
+		type:"POST",
+		url:url,
+		data:param,
+		success:function(args){
+			window.location.href="/";
+		}
+	});
+}
+</script>
+
+</html>
+	

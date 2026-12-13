@@ -1,0 +1,120 @@
+package board
+
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class BoardConfigTest {
+    private val config = BoardConfig.load(File("config/boards.json").readText())
+
+    @Test
+    fun `config의 boards_json은 전체 공지와 게시판 27곳을 담는다`() {
+        assertEquals(28, config.boards.size)
+        assertEquals(1, config.boards.count { it.kind == BoardKind.MAIN })
+        assertEquals(setOf("aicon", "ei", "chss"), config.boards.filter { it.kind == BoardKind.COLLEGE }.map { it.boardId }.toSet())
+        assertEquals(listOf("ce", "cs", "ic", "cni"), config.board("aicon").excludeIdsFrom)
+        assertEquals("ei", config.board("ee").college)
+        assertEquals("aicon", config.board("cni").college)
+        assertEquals("x-windows-949", config.board("english").charset)
+    }
+
+    @Test
+    fun `전체 공지 카테고리 11개를 토픽과 연결한다`() {
+        val kw = config.board("kw")
+        assertEquals(11, kw.categories.size)
+        assertEquals("notice-kw-academic", kw.categoryByName("학사")?.topic)
+        assertEquals(4, kw.categoryByName("등록/장학")?.srCategoryId)
+        assertNull(kw.categoryByName("신설"))
+    }
+
+    @Test
+    fun `fixture에 나온 전체 공지 카테고리는 모두 매핑에 있다`() {
+        val kw = config.board("kw")
+        val parser = NoticeParsers.create(kw)
+        listOf("kw/page1.html", "kw/page2.html").flatMap { parser.parse(Fixtures.read(it)) }.forEach {
+            assertTrue(kw.categoryByName(it.category!!) != null, "매핑에 없는 카테고리: ${it.category}")
+        }
+    }
+
+    @Test
+    fun `설정의 주소, site_type, 문자셋으로 모든 게시판 fixture를 읽는다`() {
+        config.boards.forEach { board ->
+            val path = when (board.type) {
+                BoardType.WIX_RSS -> "${board.boardId}/blog-feed.xml"
+                BoardType.WIX_SITEMAP -> "${board.boardId}/notices-sitemap.xml"
+                else -> "${board.boardId}/page1.html"
+            }
+            val notices = NoticeParsers.create(board).parse(Fixtures.read(path, board.charset))
+            assertTrue(notices.isNotEmpty(), board.boardId)
+            notices.forEach {
+                assertEquals(board.boardId, it.boardId)
+                assertTrue(it.url.startsWith("https://"), it.url)
+                assertTrue('�' !in it.title, "${board.boardId}: ${it.title}")
+            }
+        }
+    }
+
+    @Test
+    fun `boardId가 겹치면 거부한다`() {
+        val error = assertFailsWith<IllegalArgumentException> {
+            BoardConfig.load(json(department("ce"), department("ce")))
+        }
+        assertTrue("boardId 중복: ce" in error.message!!, error.message)
+    }
+
+    @Test
+    fun `토픽은 notice-boardId 형식이어야 한다`() {
+        val error = assertFailsWith<IllegalArgumentException> {
+            BoardConfig.load(json(department("ce", topic = "ce-notice")))
+        }
+        assertTrue("ce: 토픽은 notice-ce" in error.message!!, error.message)
+    }
+
+    @Test
+    fun `전체 공지 카테고리 토픽은 notice-kw-key 형식이어야 한다`() {
+        val main = """
+            {"boardId": "kw", "name": "전체 공지", "kind": "main", "type": "kw-main", "url": "https://www.kw.ac.kr/ko/life/notice.jsp",
+             "categories": [{"name": "학사", "srCategoryId": 1, "key": "academic", "topic": "notice-academic"}]}
+        """
+        val error = assertFailsWith<IllegalArgumentException> { BoardConfig.load(json(main)) }
+        assertTrue("kw: 학사 카테고리 토픽은 notice-kw-academic" in error.message!!, error.message)
+    }
+
+    @Test
+    fun `college는 있는 단과대 게시판을 가리켜야 한다`() {
+        val error = assertFailsWith<IllegalArgumentException> {
+            BoardConfig.load(json(department("ce", college = "aicon"), department("cs", college = "ce")))
+        }
+        assertTrue("ce: college aicon이 없습니다" in error.message!!, error.message)
+        assertTrue("cs: college ce는 단과대 게시판이 아닙니다" in error.message!!, error.message)
+    }
+
+    @Test
+    fun `excludeIdsFrom은 같은 CMS의 학과 게시판을 가리켜야 한다`() {
+        val college = """
+            {"boardId": "aicon", "name": "인공지능융합대학", "kind": "college", "type": "type-b",
+             "url": "https://aicon.kw.ac.kr/administration/notice.php", "topic": "notice-aicon", "siteType": "",
+             "excludeIdsFrom": ["ce", "law", "nope"]}
+        """
+        val law = """
+            {"boardId": "law", "name": "법학부", "kind": "department", "type": "type-a",
+             "url": "https://law.kw.ac.kr/bulletin/notice.php", "topic": "notice-law"}
+        """
+        val error = assertFailsWith<IllegalArgumentException> {
+            BoardConfig.load(json(college, department("ce"), law))
+        }
+        assertTrue("aicon: excludeIdsFrom nope이 없습니다" in error.message!!, error.message)
+        assertTrue("aicon: excludeIdsFrom law는 같은 유형(type-b)의 학과 게시판이 아닙니다" in error.message!!, error.message)
+    }
+
+    private fun department(boardId: String, topic: String = "notice-$boardId", college: String? = null) = """
+        {"boardId": "$boardId", "name": "$boardId", "kind": "department", "type": "type-b",
+         "url": "https://$boardId.kw.ac.kr/department_office/lecture.php", "topic": "$topic", "siteType": "1"
+         ${college?.let { """, "college": "$it"""" } ?: ""}}
+    """
+
+    private fun json(vararg boards: String) = """{"boards": [${boards.joinToString(",")}]}"""
+}
