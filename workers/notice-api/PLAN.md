@@ -32,27 +32,41 @@
 
 ```
 src/main/kotlin/
-├─ Main.kt              설정 읽기 → 주기 루프 → 상태 기록(healthcheck용)
+├─ Main.kt              설정 읽기 → 부품 연결 → 주기 루프(시작 지터, 예외가 나도 계속)
 ├─ board/
-│  ├─ Board.kt          boardId, name, kind, type, url, topic, siteType, charset, college, excludeIdsFrom, categories
+│  ├─ Board.kt          boardId, name, kind, type, url, listUrl, topic, siteType, charset, college, excludeIdsFrom, categories
 │  ├─ BoardConfig.kt    boards.json 읽기와 검증
 │  ├─ Notice.kt         boardId, id(String), title, url, postedAt, isPinned, category
 │  ├─ NoticeParser.kt   interface: parse(html): List<Notice>
 │  ├─ NoticeParsers.kt  유형에 맞는 파서 선택
 │  ├─ PageUrls.kt       유형별 페이지 주소, 최대 페이지 수
 │  └─ parser/           유형별 구현 (KwMain, TypeA, TypeB, WixRss, WixSitemap, ChemCms)
-├─ fetch/Fetcher.kt     Ktor Client(Java 엔진), UA, 타임아웃, 재시도, 지연·지터, backoff
-├─ detect/NewNoticeDetector.kt  본 ID 집합, 작성일 가드, aicon 겹침 제외
-├─ state/StateStore.kt  interface → FileStateStore / InMemoryStateStore(테스트)
+├─ config/AppConfig.kt  환경변수, boards.json 읽기
+├─ fetch/
+│  ├─ Fetcher.kt        Ktor Client(Java 엔진), UA, 타임아웃, 재시도, 게시판 charset으로 디코딩
+│  ├─ Pacing.kt         요청 사이 지연, 실행 시작 지터, 게시판별 backoff
+│  └─ Sleeper.kt        테스트에서 기다리지 않도록 주입
+├─ detect/
+│  ├─ SeenIds.kt        본 ID 집합(마지막으로 본 시각, 최대 500개)
+│  ├─ NewNoticeDetector.kt  기준선, 작성일 가드, 제외 ID
+│  ├─ PageWalker.kt     페이지 넘김
+│  └─ Overlap.kt        aicon 겹침 제외 ID
+├─ run/
+│  ├─ PageSource.kt     게시판 조회·파싱(사이트맵 목차, 상세 제목 포함), 요청마다 지연
+│  └─ NoticeRunner.kt   실행 1회: 조회 → 판정 → 대기열 → 발송 → 하루 요약 → 실행 시각 기록
+├─ state/
+│  ├─ State.kt          게시판별 본 ID·연속 실패·backoff, 발송 대기열, 하루 통계
+│  └─ StateStore.kt     interface → FileStateStore / InMemoryStateStore(테스트)
 ├─ push/
 │  ├─ PushSender.kt     interface → FcmPushSender / DryRunPushSender / FakePushSender(테스트)
-│  ├─ MessageBuilder.kt 제목 정리, 묶음 알림, payload
+│  ├─ MessageBuilder.kt 묶음 알림, payload
+│  ├─ TitleCleaner.kt   제목 정리
 │  └─ QuietHours.kt     KST 00~08시 보류
-├─ alert/Alerter.kt     interface → DiscordAlerter (경고, 하루 요약)
+├─ alert/Alerter.kt     interface → DiscordAlerter / LogAlerter (경고, 하루 요약)
 └─ time/
    ├─ Clock.kt          테스트에서 시각을 바꿀 수 있게 주입
    └─ NoticeDates.kt    게시판별 날짜 형식 → KST 날짜
-config/boards.json      게시판 설정 (이미지에 포함, 볼륨으로 덮어쓰기 가능)
+config/boards.json      게시판 설정 (classpath 리소스로 이미지에 포함, BOARDS_FILE로 덮어쓰기 가능)
 ```
 
 ## 스택
@@ -80,16 +94,19 @@ Spring Boot는 쓰지 않습니다. API와 DB가 없고 주기 실행 하나뿐�
 | `GOOGLE_APPLICATION_CREDENTIALS` | FCM 서비스 계정 키 파일 경로 | 없음 (`DRY_RUN=false`일 때 필수) |
 | `DISCORD_WEBHOOK_URL` | 경고·요약 webhook | 없음 (없으면 로그만) |
 | `STATE_DIR` | 상태 파일, 마지막 실행 시각 파일 위치 | `/data` |
-| `POLL_INTERVAL` | 조회 간격 | `15m` |
+| `POLL_INTERVAL` | 조회 간격(Kotlin `Duration` 형식, 예: `15m`, `1h`). 학교 서버 보호를 위해 5분 미만은 거부합니다 | `15m` |
 | `BOARDS_FILE` | 게시판 설정 파일 | 이미지 안의 `config/boards.json` |
+| `QUIET_HOURS` | `true`이면 KST 00~08시에 찾은 글을 08시 이후에 보냅니다 | `true` |
+
+`DRY_RUN`, `QUIET_HOURS`는 `true`·`false`가 아니면 시작하지 않습니다. 오타로 발송이 켜지거나 꺼지지 않게 합니다.
 
 ## 동작 규칙
 
 ### 조회
 - 기본 간격은 15분입니다. 게시판을 하나씩 차례로 조회하고, 같은 호스트에는 요청을 동시에 보내지 않습니다.
 - 조회 순서는 전체 공지 → 학과 → 단과대입니다. aicon은 항상 학과 게시판 다음에 조회됩니다.
-- 게시판 사이에 1~3초 지연과 무작위 지터를 둡니다. 한 실행의 시작 시각에도 지터를 둡니다.
-- 요청 타임아웃은 20초, 재시도는 2회입니다. 같은 게시판이 연속으로 실패하면 그 게시판만 조회 간격을 늘립니다(최대 2시간).
+- 요청마다(게시판 사이, 페이지 사이, 사이트맵·상세 요청 포함) 1~3초 무작위 지연을 둡니다. 한 실행의 시작 시각에도 0~60초 지터를 둡니다.
+- 요청 타임아웃은 20초, 재시도는 2회입니다(5xx와 네트워크 오류만, 4xx는 재시도하지 않음). 같은 게시판이 연속으로 실패하면 그 게시판만 조회 간격을 15분, 30분, 1시간, 2시간으로 늘립니다(최대 2시간). 성공하면 되돌립니다.
 - 15분 간격이면 하루 약 2,900건을 요청합니다.
 - User-Agent는 `KLASPlusNoticeBot/1.0 (+https://github.com/IceCream0910/kw-klas-plus)`입니다. `www.kw.ac.kr`은 `curl`, `python-requests` 기본 UA를 HTTP 400으로 거부합니다.
 - 페이지는 **이미 본 일반 글이 나올 때까지, 최대 3페이지**까지 조회합니다. 고정 공지는 이 판단에서 뺍니다. A 유형은 고정 공지가 모든 페이지에 반복되기 때문입니다(전자공학과 2페이지에도 같은 고정 공지 22건). 고정 공지가 많아 1페이지에 일반 글이 적은 게시판(예: 컴퓨터정보공학부는 10건 중 9건이 고정)과, 짧은 시간에 글이 많이 올라온 경우를 함께 처리합니다.
@@ -127,10 +144,10 @@ Spring Boot는 쓰지 않습니다. API와 DB가 없고 주기 실행 하나뿐�
 - 같은 토픽에 새 글이 여러 개면 알림 하나로 묶습니다. 학과는 게시판 단위(예: "컴퓨터정보공학부 새 공지 3건"), 전체 공지는 카테고리 단위(예: "학사 새 공지 2건")입니다.
 - **야간 보류**: KST 00~08시에 찾은 새 글은 상태에 보류해 두었다가 08시 이후 첫 실행에서 토픽별로 묶어 보냅니다. 마감 알림의 야간 발송 제한(kw-klas-plus ADR-011)과 같은 시간대입니다.
 - 메시지 보관 기간(TTL)은 1일로 둡니다. 오래된 공지 알림은 의미가 없습니다.
-- 상태는 **토픽 묶음 하나를 보낼 때마다**, 그 묶음에 든 글만 본 것으로 기록합니다. 한 토픽이 실패해도 다른 토픽의 결과는 유지됩니다. 중복 발송은 허용하고 누락은 허용하지 않습니다.
+- 새 글은 찾은 즉시 본 ID 집합에 넣고 **발송 대기열**(상태 파일의 `outbox`)에 넣은 뒤 상태를 저장합니다. 발송은 대기열을 토픽별로 묶어 보내고, **토픽 묶음 하나를 보낼 때마다** 그 묶음만 대기열에서 빼고 저장합니다. 한 토픽이 실패해도 다른 토픽의 결과는 유지됩니다. 보내기 전에 글이 목록에서 밀려나도(야간 보류, 일시적 오류) 대기열에 남아 있어 누락되지 않습니다. 저장 직후 멈추면 다음 실행에서 다시 보낼 수 있습니다. 중복 발송은 허용하고 누락은 허용하지 않습니다.
 - FCM 오류는 두 가지로 나눕니다.
-  - 일시적 오류(`UNAVAILABLE`, `INTERNAL`, `QUOTA_EXCEEDED`/HTTP 429): 상태를 바꾸지 않고 다음 실행에서 다시 보냅니다.
-  - 영구 오류(`INVALID_ARGUMENT` 등): Discord로 경고하고 본 것으로 기록합니다. 같은 글에 묶여 계속 실패하지 않게 합니다.
+  - 일시적 오류(`UNAVAILABLE`, `INTERNAL`, `QUOTA_EXCEEDED`, 코드가 없는 HTTP 429·5xx·네트워크 오류): 경고하고 대기열에 남겨 다음 실행에서 다시 보냅니다.
+  - 영구 오류(`INVALID_ARGUMENT` 등): Discord로 경고하고 대기열에서 뺍니다. 같은 글에 묶여 계속 실패하지 않게 합니다.
 - `DRY_RUN=true`이면 발송 대신 로그만 남기고, **상태는 실제로 보낸 것처럼 갱신합니다.** 그래야 같은 글을 매번 새 글로 보지 않고, `DRY_RUN=false`로 바꿀 때 쌓인 글이 한꺼번에 나가지 않습니다.
 
 ### 메시지 형식
@@ -138,7 +155,9 @@ Spring Boot는 쓰지 않습니다. API와 DB가 없고 주기 실행 하나뿐�
 - data payload: `{v, boardId, category, noticeId, title, url, external}`
   - `v`: 계약 버전(처음은 `1`). 앱과 서버가 함께 지키는 계약이므로 kw-klas-plus의 `docs/ARCHITECTURE.md`와 ADR에 적습니다.
   - `category`: 전체 공지에만 있습니다.
-  - `noticeId`, `url`: 1건이면 그 글의 ID와 상세 주소입니다. 여러 건을 묶으면 `noticeId`는 비우고 `url`은 게시판 목록 주소입니다.
+  - `category`: 카테고리 키(`academic` 등)입니다.
+  - `noticeId`, `url`: 1건이면 그 글의 ID와 상세 주소입니다. 여러 건을 묶으면 `noticeId`는 빈 문자열이고 `url`은 게시판 목록 주소입니다. 목록 주소는 전체 공지는 `notice.jsp?srCategoryId=<n>`, B 유형은 `site_type`을 붙인 주소, 건축학과는 `boards.json`의 `listUrl`(`/blank-1`), 미디어커뮤니케이션학부는 최신 글 주소의 상위 경로(`/notices-2026`, 해가 바뀌어도 따라감)입니다.
+  - `title`: 정리한 최신 글 제목입니다.
   - `external`: `*.kw.ac.kr`이 아닌 주소(`kwmedia.info`, `kwuarchitecture.com`)이면 `true`입니다. 앱은 이 주소를 외부 브라우저로 열고 브리지를 노출하지 않습니다. 앱이 도메인으로 다시 검사하는 것과 함께 씁니다.
 - Android: 알림 채널 ID `notice`.
 - iOS: `thread-id`를 토픽 이름으로 두어 게시판·카테고리별로 묶어 표시합니다.
@@ -147,14 +166,18 @@ Spring Boot는 쓰지 않습니다. API와 DB가 없고 주기 실행 하나뿐�
   - 여러 건: 제목 "컴퓨터정보공학부 새 공지 3건", 본문 "최신 글 제목 외 2건". 탭하면 게시판 목록을 엽니다.
   - 전체 공지는 게시판 이름 자리에 카테고리를 씁니다(예: "학사 새 공지").
 - 제목 정리: `★`, `★중요★`, 앞쪽 `[공지]`, aicon의 학과명 접두어, HTML 엔티티, 연속 공백을 정리합니다. 전체 공지는 제목 링크 안의 카테고리 `<strong>`과 `신규게시글`·`Attachment` `<span>`을 뺍니다. 카테고리·학과명은 알림 제목에 따로 넣습니다.
-- payload는 FCM 제한(4KB) 안에 들어가도록 제목 길이를 자릅니다.
+- payload는 FCM 제한(4KB) 안에 들어가도록 글 제목을 100자로 자릅니다(`…`).
+- iOS 메시지에는 TTL과 같은 `apns-expiration`을 넣습니다.
 
 ### 경고와 상태 확인 (Discord)
-- 응답이 400/403/5xx이거나 연속으로 실패할 때
-- 파싱 결과가 0건일 때
+- 응답이 400/403/5xx(4xx·5xx)이면 첫 실패에, 타임아웃·네트워크 오류는 3번 연속 실패했을 때 경고합니다. 한 번 연속 실패가 이어지는 동안에는 한 번만 경고하고, 성공하면 다시 경고할 수 있게 됩니다.
+- 파싱 결과가 0건일 때(첫 번째에 경고, 실패로 셈)
+- 상태 파일이 깨졌을 때(파일을 `state.json.corrupt-<시각>`으로 옮기고 모든 게시판의 기준선을 다시 잡음)
 - FCM 발송이 실패할 때
 - 전체 공지에서 매핑에 없는 카테고리가 나올 때
-- **하루 1회 요약**(오전 9시): 게시판별 성공/실패, 발송 수, 보류 수
+- **하루 1회 요약**(오전 9시 이후 첫 실행): 발송 수, 대기열에 남은 수, 정상 게시판 수, 실패가 있었던 게시판별 성공/실패. 보낸 뒤 통계를 비웁니다
+- Discord 메시지는 2000자로 자르고, 공지 제목의 `@everyone` 등이 멘션되지 않게 `allowed_mentions`를 비웁니다. 전송 실패 로그에는 webhook 주소를 남기지 않습니다.
+- 로그(stdout)에는 기준선, 새 글, 작성일 가드에 걸린 글(ID, 작성일, 제목, 주소)과 실행 요약을 남깁니다. M3 dry-run 점검에 씁니다.
 - 경고 내용에는 공지 제목과 URL만 넣고, 키나 토큰은 넣지 않습니다.
 - 실행이 끝까지 돌 때마다 그 시각을 파일에 남깁니다. 일부 게시판이 실패하거나 backoff 중이어도 실행이 끝나면 기록합니다. Docker healthcheck는 이 시각이 45분 넘게 지나면 unhealthy로 봅니다. 게시판별 실패는 경고와 하루 요약으로 따로 봅니다. 컨테이너나 루프가 멈춘 경우는 Dockge의 상태 표시와 하루 요약이 오지 않는 것으로 알 수 있습니다.
 
@@ -295,18 +318,19 @@ M0~M3은 Firebase 없이 진행할 수 있어서 메인테이너 답변을 기�
 
 ### M2. 판정, 상태, 발송
 각 항목은 Fake(`FakePushSender`, `InMemoryStateStore`, Fake HTTP, 주입한 `Clock`)로 테스트를 먼저 쓰고 실패를 확인한 뒤 구현합니다.
-- [ ] 새 글 판정 테스트 → 구현: 게시판별 기준선, 고정 공지 포함, 작성일 가드(3일), 0건이면 상태 유지
-- [ ] 본 ID 집합 테스트 → 구현: 최대 500개, ID별 마지막으로 본 시각, 오래된 것부터 삭제, 매번 보이는 고정 공지는 남음
-- [ ] 페이지 넘김 테스트 → 구현: 고정 공지를 뺀 이미 본 일반 글이 나오면 멈춤, 최대 3페이지, 기준선은 3페이지 모두
-- [ ] aicon 겹침 제외 테스트 → 구현: 같은 실행의 학과 글과 학과 본 ID 집합에 있는 `no` 제외, 학과 조회 실패 시 aicon 발송·상태 갱신 미룸
-- [ ] `MessageBuilder` 테스트 → 구현: 1건/여러 건 문구와 탭 주소, 카테고리 묶음, payload `v`·`external`, Android 채널, iOS `thread-id`, 4KB 제한
-- [ ] 야간 보류 테스트 → 구현: KST 00~08시 보류, 08시 이후 첫 실행에서 묶어 발송, 켜고 끌 수 있는 설정
-- [ ] 발송 결과 처리 테스트 → 구현: 토픽 묶음별 상태 기록, 토픽 일부 실패, 일시적/영구 오류, DRY_RUN 상태 갱신
-- [ ] 조회 예의 테스트 → 구현: 지연·지터, 타임아웃, 재시도, 게시판별 backoff
-- [ ] `FileStateStore` 테스트 → 구현: 원자적 쓰기(임시 파일 후 rename), 파일이 없거나 깨졌을 때 기준선으로 시작
-- [ ] 설정 테스트 → 구현: 환경변수 기본값, `config/boards.json`, `BOARDS_FILE`로 덮어쓰기
-- [ ] `DiscordAlerter` 테스트 → 구현: 경고 조건, 하루 요약, 비밀이 메시지에 들어가지 않음
-- [ ] `FcmPushSender`: Firebase Admin SDK를 감싸는 얇은 어댑터입니다. 메시지 내용은 `MessageBuilder` 테스트로 검증하고, 실제 발송은 M5에서 확인합니다
+- [x] 새 글 판정 테스트 → 구현: 게시판별 기준선, 고정 공지 포함, 작성일 가드(3일), 0건이면 상태 유지
+- [x] 본 ID 집합 테스트 → 구현: 최대 500개, ID별 마지막으로 본 시각, 오래된 것부터 삭제, 매번 보이는 고정 공지는 남음
+- [x] 페이지 넘김 테스트 → 구현: 고정 공지를 뺀 이미 본 일반 글이 나오면 멈춤, 최대 3페이지, 기준선은 3페이지 모두
+- [x] aicon 겹침 제외 테스트 → 구현: 같은 실행의 학과 글과 학과 본 ID 집합에 있는 `no` 제외, 학과 조회 실패 시 aicon 발송·상태 갱신 미룸
+- [x] `MessageBuilder` 테스트 → 구현: 1건/여러 건 문구와 탭 주소, 카테고리 묶음, payload `v`·`external`, Android 채널, iOS `thread-id`, 4KB 제한
+- [x] 야간 보류 테스트 → 구현: KST 00~08시 보류, 08시 이후 첫 실행에서 묶어 발송, 켜고 끌 수 있는 설정
+- [x] 발송 결과 처리 테스트 → 구현: 토픽 묶음별 상태 기록, 토픽 일부 실패, 일시적/영구 오류, DRY_RUN 상태 갱신
+- [x] 조회 예의 테스트 → 구현: 지연·지터, 타임아웃, 재시도, 게시판별 backoff
+- [x] `FileStateStore` 테스트 → 구현: 원자적 쓰기(임시 파일 후 rename), 파일이 없거나 깨졌을 때 기준선으로 시작
+- [x] 설정 테스트 → 구현: 환경변수 기본값, `config/boards.json`, `BOARDS_FILE`로 덮어쓰기
+- [x] `DiscordAlerter` 테스트 → 구현: 경고 조건, 하루 요약, 비밀이 메시지에 들어가지 않음
+- [x] `FcmPushSender`: Firebase Admin SDK를 감싸는 얇은 어댑터입니다. 메시지 내용은 `MessageBuilder` 테스트로 검증하고, 실제 발송은 M5에서 확인합니다. FCM 오류를 일시적·영구로 나누는 부분은 단위 테스트를 둡니다
+- [x] 실행 1회(`NoticeRunner`) 시나리오 테스트 → 구현: fixture를 돌려주는 Fake HTTP로 기준선부터 하루 요약까지 확인합니다. 게시판 목록을 비운 설정으로 로컬에서 실행해 상태 파일과 `last-run`이 남는 것도 확인했습니다
 
 ### M3. 서버에서 dry-run 운영
 - [ ] Dockerfile 또는 Jib, 서버 빌드 워크플로, compose, healthcheck, self-hosted runner

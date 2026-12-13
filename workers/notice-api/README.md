@@ -30,5 +30,6 @@
 | `STATE_DIR` | `/data` |
 | `POLL_INTERVAL` | `15m` |
 | `BOARDS_FILE` | 이미지 안의 `config/boards.json` |
+| `QUIET_HOURS` | `true` (KST 00~08시에 찾은 글은 08시 이후 발송) |
 
 FCM 서비스 계정 키, Discord webhook URL, 상태 파일은 커밋하지 않습니다.
