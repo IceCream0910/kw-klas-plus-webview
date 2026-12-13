@@ -267,8 +267,8 @@ M0~M3은 Firebase 없이 진행할 수 있어서 메인테이너 답변을 기�
 구현은 TDD로 합니다. 테스트를 먼저 쓰고 실패를 확인한 뒤, 통과할 만큼만 구현하고 정리합니다. 커밋도 이 단위로 나눕니다. 학교 사이트의 실제 응답, FCM 실제 발송, Docker·서버 배포는 단위 테스트 대신 M3 dry-run과 M5 실기기 확인으로 검증합니다.
 
 ### M0. 저장소 골격
-- [ ] Gradle Kotlin JVM 프로젝트, `.gitignore`, README
-- [ ] CI: 빌드와 테스트
+- [x] Gradle Kotlin JVM 프로젝트, `.gitignore`, README (Gradle 9.6.1 wrapper, 버전 카탈로그 `gradle/libs.versions.toml`)
+- [x] CI: 빌드와 테스트 (`.github/workflows/ci.yml`, PR과 main push에서 `./gradlew build`. GitHub에서 아직 실행하지 않음)
 
 ### M1. 파서
 각 항목은 fixture 테스트를 먼저 쓰고 실패를 확인한 뒤 구현합니다.

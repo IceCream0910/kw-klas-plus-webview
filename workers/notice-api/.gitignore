@@ -1,0 +1,16 @@
+.gradle/
+.kotlin/
+build/
+!src/**/build/
+.idea/
+*.iml
+.DS_Store
+local.properties
+
+# 비밀과 런타임 상태 (PLAN.md 「배포」)
+.env
+.env.*
+*service-account*.json
+*firebase-adminsdk*.json
+/data/
+state/*.json
