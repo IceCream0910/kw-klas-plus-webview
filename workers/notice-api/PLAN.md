@@ -8,7 +8,7 @@
 ## 목표와 범위
 
 - 사용자는 전체 공지, 학과 공지, 또는 둘 다를 골라 새 글 알림을 받습니다.
-- 지원 범위는 전체 공지와 공지 게시판이 있는 학과·단과대학 27곳입니다(아래 [게시판 목록](#게시판-목록)).
+- 지원 범위는 전체 공지와 공지 게시판이 있는 학과·단과대학 26곳입니다(아래 [게시판 목록](#게시판-목록)). 게시판이 있는 27곳 중 스포츠융합과학과는 서버에서 접근할 수 없어 뺐습니다.
 - 서버는 사용자 정보를 저장하지 않습니다. 구독 관리는 FCM 토픽에 맡깁니다.
 - 받는 요청이 없는 구조입니다. 공개 포트, API, DNS는 두지 않습니다.
 
@@ -16,6 +16,7 @@
 - 공지 본문 수집, 검색, 보관
 - 사용자별 설정 저장, 로그인
 - 게시판이 없는 학과(9곳)
+- 스포츠융합과학과(`sports`): 게시판 서버가 해외 IP의 연결을 막습니다(아래 [스포츠융합과학과](#스포츠융합과학과-제외)).
 
 ## 구조
 
@@ -119,7 +120,7 @@ Spring Boot는 쓰지 않습니다. API와 DB가 없고 주기 실행 하나뿐�
   | A | `CURRENT_PAGE=N` |
   | B | `page=N&site_type=n` |
   | aicon | `page=N&site_type=` |
-  | B' (`chemng`, `sports`) | `page=N` |
+  | B' (`chemng`) | `page=N` |
   | 화학과 | `page=N` |
   | 건축학과 RSS, 미디어커뮤니케이션학부 사이트맵 | 페이지 없음 |
 
@@ -209,7 +210,7 @@ Spring Boot는 쓰지 않습니다. API와 DB가 없고 주기 실행 하나뿐�
 | `chemng` | 화학공학과 | https://chemng.kw.ac.kr/community/notice.php | B' (인증서 체인 불완전, 로컬 JDK 21 `HttpClient`로는 열림) |
 | `kwuarch` | 건축학과 | https://www.kwuarchitecture.com/blog-feed.xml | Wix 블로그 RSS (`공지` 카테고리, 외부 도메인) |
 | `chem` | 화학과 | https://chem.kw.ac.kr/board/department | 자체 CMS (`viewMode=view&idx=`, 상세 경로 `/kor/board/department`, 마지막 글 2024-02) |
-| `sports` | 스포츠융합과학과 | https://sports.kw.ac.kr/community/notice.php | B' |
+| ~~`sports`~~ | 스포츠융합과학과 | https://sports.kw.ac.kr/community/notice.php | B' (제외: 해외 IP 차단, `boards.json`에 없음) |
 | `chss` | 인문사회과학대학 (단과대) | https://chss.kw.ac.kr/notice/news.php | A |
 | `korean` | 국어국문학과 | https://korean.kw.ac.kr/community/notice.php | A |
 | `english` | 영어산업학과 | https://english.kw.ac.kr/new/bulletin/notice.php | A (CP949) |
@@ -221,7 +222,16 @@ Spring Boot는 쓰지 않습니다. API와 DB가 없고 주기 실행 하나뿐�
 | `kwlife` | 참빛인재대학 | https://kwlife.kw.ac.kr/notice/notice.php | A |
 | `ingenium` | 인제니움대학 | https://ingenium.kw.ac.kr/inform/notice.php | A |
 
-조사일은 2026-12-13입니다. 학교 안내 페이지에는 `sports`, `kwpa`, `kwlife`가 `http://`로 링크되어 있지만 HTTPS로도 공지 페이지가 열립니다(200). 학과별 상세 내용(최근 글, 고정 공지 비율, 게시판이 없는 9곳)은 이슈 #133에 있습니다.
+조사일은 2026-12-13입니다. 표의 B' 형식 설명과 파서 테스트는 `sports` fixture를 계속 씁니다. 학교 안내 페이지에는 `sports`, `kwpa`, `kwlife`가 `http://`로 링크되어 있지만 HTTPS로도 공지 페이지가 열립니다(200). 학과별 상세 내용(최근 글, 고정 공지 비율, 게시판이 없는 9곳)은 이슈 #133에 있습니다.
+
+### 스포츠융합과학과 (제외)
+
+`sports.kw.ac.kr`(114.203.87.122, 이 게시판만 쓰는 KT 회선)은 해외에서 오는 연결을 받지 않습니다. 그래서 OCI 오사카 서버에서 조회할 수 없어 `boards.json`에서 뺐습니다(2026-12-13).
+
+- 서버: TCP 443·80 모두 응답 없이 타임아웃. TCP traceroute는 KT 망(58.120.224.214)까지 가고 그 뒤로 응답이 없습니다. 같은 서버에서 다른 학교 서버(61.111.6.200 등)는 정상입니다.
+- check-host.net 12개국 노드(일본, 홍콩, 싱가포르, 베트남, 인도네시아, 인도, 미국, 캐나다, 독일, 영국, 프랑스, 네덜란드): `sports`는 모두 타임아웃. 같은 노드에서 `korean.kw.ac.kr`은 네덜란드를 뺀 11곳이 연결됨.
+- 국내 가정망(로컬)에서는 0.07초에 200으로 열립니다.
+- 국내 클라우드 IP도 막는지는 확인하지 않았습니다. 다시 넣으려면 국내 IP에서 조회해야 하며(예: Azure Korea Central), 먼저 그 IP에서 연결되는지 시험합니다. 게시판 전체 글이 19건(2026-12-13)으로 활동이 적어 지금은 빼 둡니다.
 
 ### 미디어커뮤니케이션학부 (Wix)
 
@@ -294,8 +304,8 @@ Spring Boot는 쓰지 않습니다. API와 DB가 없고 주기 실행 하나뿐�
 - **인프라 레포**: 공개 포트와 DNS가 필요 없어서 `infra` README의 stack 목록에만 추가합니다.
 
 ### TLS
-- `chemng.kw.ac.kr`은 서버가 중간 인증서를 보내지 않습니다(`openssl` 검증 결과 20, 2026-12-13). 로컬 JDK 21 `HttpClient`로는 열렸습니다. 서버 컨테이너(Linux, Temurin 21)와 실제로 쓸 Ktor 엔진에서도 열리는지 M3에서 확인합니다.
-- 열리지 않으면 `-Dcom.sun.security.enableAIAcaIssuers=true` 또는 해당 중간 인증서를 truststore에 추가하는 방법 중 하나를 씁니다. 인증서 검증을 끄지는 않습니다.
+- `chemng.kw.ac.kr`은 서버가 중간 인증서를 보내지 않습니다(`openssl` 검증 결과 20, 2026-12-13). 로컬 JDK 21 `HttpClient`와 서버 컨테이너(Temurin 21 JRE, Ktor Java 엔진, 2026-12-13 첫 배포)에서 모두 열렸습니다.
+- 앞으로 열리지 않게 되면 `-Dcom.sun.security.enableAIAcaIssuers=true` 또는 해당 중간 인증서를 truststore에 추가하는 방법 중 하나를 씁니다. 인증서 검증을 끄지는 않습니다.
 
 ### 롤백
 - 발송 중단: `DRY_RUN=true`로 바꾸고 재시작하거나 stack을 멈춥니다.
@@ -344,8 +354,9 @@ M0~M3은 Firebase 없이 진행할 수 있어서 메인테이너 답변을 기�
 ### M3. 서버에서 dry-run 운영
 - [x] Dockerfile, 서버 빌드 워크플로(`deploy.yml`), compose, healthcheck, 배포 스크립트, 로거(`slf4j-simple`, warn 이상)
   - healthcheck 스크립트는 로컬에서 최근·45분 초과·파일 없음 세 경우를 확인했습니다. 이미지 빌드는 서버에서 처음 확인합니다
-- [ ] self-hosted runner 등록(`infra`의 `scripts/install-runner.sh lmmh202/kw-klas-plus-notice kw-klas-plus-notice`), `/opt/stacks/kw-klas-plus-notice` 준비, `secrets.env`, GitHub push와 첫 배포
-- [ ] 컨테이너에서 TLS 확인(`chemng` 포함)
+- [x] self-hosted runner 등록(`infra`의 `scripts/install-runner.sh lmmh202/kw-klas-plus-notice kw-klas-plus-notice`), `/opt/stacks/kw-klas-plus-notice` 준비(`github-runner` 소유, 750), `secrets.env`, GitHub push와 첫 배포
+  - 2026-12-13 첫 배포: 이미지 585MB, 메모리 약 108MB, 첫 실행(기준선) 약 4분 30초, 28곳 중 27곳 성공. 실패한 `sports`는 해외 IP 차단으로 확인해 뺐습니다.
+- [x] 컨테이너에서 TLS 확인(`chemng` 포함): 첫 실행에서 `chemng` 기준선 30건을 읽었습니다. 추가 설정 없이 열립니다
 - [ ] `DRY_RUN=true`로 2주 이상 운영합니다. 이 기간에 아래를 확인합니다.
   - 게시판별 오탐(옛 글을 새 글로 판정)과 누락, 작성일 가드에 걸린 글
   - 예약 게시처럼 늦게 보이는 글이 있는지

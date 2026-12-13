@@ -63,5 +63,7 @@ class InMemoryStateStore(var state: State? = null) : StateStore {
 }
 
 class FakeClock(var now: Instant) : Clock {
-    override fun now(): Instant = now
+    var tick: java.time.Duration = java.time.Duration.ZERO
+
+    override fun now(): Instant = now.also { now = now.plus(tick) }
 }

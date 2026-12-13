@@ -11,14 +11,19 @@ class BoardConfigTest {
     private val config = BoardConfig.load(File("config/boards.json").readText())
 
     @Test
-    fun `config의 boards_json은 전체 공지와 게시판 27곳을 담는다`() {
-        assertEquals(28, config.boards.size)
+    fun `config의 boards_json은 전체 공지와 게시판 26곳을 담는다`() {
+        assertEquals(27, config.boards.size)
         assertEquals(1, config.boards.count { it.kind == BoardKind.MAIN })
         assertEquals(setOf("aicon", "ei", "chss"), config.boards.filter { it.kind == BoardKind.COLLEGE }.map { it.boardId }.toSet())
         assertEquals(listOf("ce", "cs", "ic", "cni"), config.board("aicon").excludeIdsFrom)
         assertEquals("ei", config.board("ee").college)
         assertEquals("aicon", config.board("cni").college)
         assertEquals("x-windows-949", config.board("english").charset)
+    }
+
+    @Test
+    fun `해외 IP를 막는 스포츠융합과학과는 조회하지 않는다`() {
+        assertTrue(config.boards.none { it.boardId == "sports" })
     }
 
     @Test

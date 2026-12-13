@@ -88,7 +88,7 @@ class NoticeRunner(
                 "발송 ${state.stats.sent - sentBefore}건, 대기 ${state.outbox.size}건",
         )
         state = sendDailySummary(state, now)
-        store.recordRunCompleted(now)
+        store.recordRunCompleted(clock.now())
     }
 
     private suspend fun loadState(): State = when (val loaded = store.load()) {

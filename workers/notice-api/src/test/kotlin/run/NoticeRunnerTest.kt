@@ -342,7 +342,10 @@ class NoticeRunnerTest {
     @Test
     fun `일부 게시판이 실패해도 실행이 끝난 시각을 남긴다`() {
         http.routes[config.board("ce").pageUrl(1)] = FetchResult.Failure(500, "HTTP 500")
+        val start = clock.now
+        clock.tick = java.time.Duration.ofSeconds(30)
         run()
-        assertEquals(clock.now, store.lastRun)
+        assertTrue(store.lastRun!! > start, "${store.lastRun} > $start")
+        assertEquals(clock.now.minusSeconds(30), store.lastRun)
     }
 }
