@@ -1,0 +1,32 @@
+# minhyeong-cloud(OCI A1, arm64)의 Dockge stack /opt/stacks/kw-klas-plus-notice/compose.yaml로 복사됩니다(lmmh202/infra).
+# IMAGE_TAG, APP_UID, APP_GID는 deploy/deploy.sh가 .env에 씁니다. 이미지는 서버에서 빌드하고 레지스트리에 올리지 않습니다.
+# 받는 요청이 없으므로 포트와 proxy 네트워크는 두지 않습니다.
+#   cd /opt/stacks/kw-klas-plus-notice && docker compose up -d
+name: kw-klas-plus-notice
+
+services:
+  app:
+    image: kw-klas-plus-notice:${IMAGE_TAG:?}
+    container_name: kw-klas-plus-notice
+    restart: unless-stopped
+    # data/는 runner 사용자 소유라 같은 uid로 실행합니다.
+    user: "${APP_UID:?}:${APP_GID:?}"
+    environment:
+      DRY_RUN: "true"
+      TZ: Asia/Seoul
+      STATE_DIR: /data
+    # git 밖 비밀 파일. DISCORD_WEBHOOK_URL 등을 둡니다(권한 600). 없으면 경고는 로그에만 남습니다.
+    env_file:
+      - path: ./secrets.env
+        required: false
+    volumes:
+      - ./data:/data
+    healthcheck:
+      test: ["CMD", "/app/healthcheck.sh"]
+      interval: 1m
+      timeout: 5s
+      # 처음 실행은 기준선을 잡느라 게시판 28곳 × 최대 3페이지를 1~3초 간격으로 읽습니다.
+      start_period: 15m
+      retries: 3
+    mem_limit: 512m
+    cpus: 0.5

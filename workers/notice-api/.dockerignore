@@ -1,0 +1,11 @@
+.git
+.github
+.gradle
+.kotlin
+.idea
+build
+data
+deploy/*
+!deploy/healthcheck.sh
+src/test
+*.md

@@ -33,3 +33,12 @@
 | `QUIET_HOURS` | `true` (KST 00~08시에 찾은 글은 08시 이후 발송) |
 
 FCM 서비스 계정 키, Discord webhook URL, 상태 파일은 커밋하지 않습니다.
+
+## 배포
+
+main에 push한 뒤 CI가 성공하면 서버의 self-hosted runner가 이미지를 빌드하고 Dockge stack `/opt/stacks/kw-klas-plus-notice`를 갱신합니다(`.github/workflows/deploy.yml`, `deploy/`). 받는 요청이 없어서 포트와 DNS는 없습니다.
+
+- 비밀은 서버의 `/opt/stacks/kw-klas-plus-notice/secrets.env`(권한 600)에 둡니다. 예: `DISCORD_WEBHOOK_URL=...`
+- 상태는 같은 디렉터리의 `data/`에 있습니다(`state.json`, `last-run`).
+- 롤백: `deploy` 워크플로를 `tag` 입력으로 실행하거나 서버에서 `./deploy/deploy.sh <이전 태그>`를 실행합니다.
+- 로그: `docker logs -t kw-klas-plus-notice`

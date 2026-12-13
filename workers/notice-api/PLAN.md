@@ -276,12 +276,21 @@ Spring Boot는 쓰지 않습니다. API와 DB가 없고 주기 실행 하나뿐�
 ## 배포
 
 - **서버**: 작성자 cloud 서버의 Dockge stack `/opt/stacks/kw-klas-plus-notice`
-- **이미지**: 서버의 self-hosted runner가 **서버에서 직접 빌드**합니다(arm64). 레지스트리를 거치지 않으므로 private 저장소여도 GHCR 토큰이 필요 없습니다. 태그는 커밋 SHA로 붙이고, 이전 버전 이미지 몇 개를 남겨 롤백에 씁니다.
-- **compose**: `restart: unless-stopped`, `mem_limit: 512m`, JVM `-XX:MaxRAMPercentage=75`, `TZ=Asia/Seoul`, 상태 파일 볼륨, healthcheck(마지막 성공 시각)
-- **비밀**: `/opt/stacks/kw-klas-plus-notice/` 아래 git 밖의 파일
-  - FCM 서비스 계정 키 (권한은 *Firebase Cloud Messaging API Admin*만, 파일 권한 600)
-  - Discord webhook URL
-- **CI/CD**: GitHub Actions. 테스트는 GitHub 호스팅 runner, 이미지 빌드와 배포는 서버의 self-hosted runner(`kw-klas-plus-notice`)
+- **이미지**: 서버의 self-hosted runner가 **서버에서 직접 빌드**합니다(arm64, `Dockerfile`). 빌드 단계는 `eclipse-temurin:21-jdk-noble`에서 `installDist`, 실행 단계는 `eclipse-temurin:21-jre-noble`입니다. JRE 전체를 써서 CP949(`jdk.charsets`)가 들어 있습니다. 레지스트리를 거치지 않아 GHCR 토큰이 필요 없습니다. 태그는 커밋 SHA 앞 12자리이고, 사용 중인 것을 포함해 최근 4개를 남겨 롤백에 씁니다.
+- **compose**(`deploy/compose.yaml` → `/opt/stacks/kw-klas-plus-notice/compose.yaml`): `restart: unless-stopped`, `mem_limit: 512m`, `cpus: 0.5`, JVM `-XX:MaxRAMPercentage=75`(시작 스크립트 기본값), `TZ=Asia/Seoul`, `./data:/data` 상태 볼륨, 포트와 네트워크 없음.
+  - 컨테이너는 runner 사용자와 같은 uid로 실행해 `data/`에 씁니다. `deploy/deploy.sh`가 `IMAGE_TAG`, `APP_UID`, `APP_GID`를 `.env`에 씁니다.
+  - healthcheck는 `last-run`이 45분 넘게 지나면 unhealthy입니다. 처음 실행은 기준선을 잡느라 오래 걸리므로 `start_period`를 15분으로 둡니다.
+  - `DRY_RUN: "true"`를 compose의 `environment`에 직접 적습니다. `environment`가 `env_file`보다 우선하므로 비밀 파일로는 발송을 켤 수 없고, M5에서 compose를 바꾸는 커밋으로만 켭니다.
+- **비밀**: `/opt/stacks/kw-klas-plus-notice/secrets.env`(git 밖, 권한 600, compose `env_file`, 없어도 시작)
+  - `DISCORD_WEBHOOK_URL`
+  - M5부터 FCM 서비스 계정 키 파일과 `GOOGLE_APPLICATION_CREDENTIALS` (권한은 *Firebase Cloud Messaging API Admin*만, 파일 권한 600)
+- **CI/CD**: GitHub Actions. 테스트는 GitHub 호스팅 runner(`ci.yml`), 이미지 빌드와 배포는 서버의 self-hosted runner(`deploy.yml`, 라벨 `kw-klas-plus-notice`). 배포는 main push의 CI가 성공한 뒤, 또는 `workflow_dispatch`로 돕니다.
+- **공개 저장소와 self-hosted runner**: 저장소는 메인테이너 확인을 위해 public으로 공개합니다. runner는 docker 그룹이라 서버에서 root와 같은 권한이므로, 외부 코드가 runner에서 돌지 않게 합니다.
+  - `deploy.yml`만 runner를 쓰고, `workflow_run` 이벤트가 `push`이며 같은 저장소(`head_repository`)일 때만 돕니다. PR은 GitHub 호스팅 runner의 `ci.yml`만 돕니다.
+  - `pull_request`는 PR에 들어 있는 워크플로 파일을 실행하므로, fork PR이 runner 라벨을 쓰는 워크플로를 추가하면 runner에서 돌 수 있습니다. 그래서 fork PR 워크플로는 사람이 승인한 뒤에만 돌게 합니다.
+    - private인 동안: Settings → Actions → General의 *Run workflows from fork pull requests*를 끈 채로 둡니다(fork PR 워크플로가 돌지 않음).
+    - public으로 바꿀 때: 같은 화면의 *Approval for running fork pull request workflows from contributors*에서 *Require approval for all external contributors*를 고릅니다. 승인 전에 PR이 `.github/workflows/`를 바꿨는지 확인합니다.
+    - *Workflow permissions*는 읽기 전용, *Allow GitHub Actions to create and approve pull requests*는 끈 채로 둡니다.
 - **인프라 레포**: 공개 포트와 DNS가 필요 없어서 `infra` README의 stack 목록에만 추가합니다.
 
 ### TLS
@@ -290,7 +299,7 @@ Spring Boot는 쓰지 않습니다. API와 DB가 없고 주기 실행 하나뿐�
 
 ### 롤백
 - 발송 중단: `DRY_RUN=true`로 바꾸고 재시작하거나 stack을 멈춥니다.
-- 버전 롤백: `.env`의 이미지 태그를 서버에 남아 있는 이전 SHA로 바꿉니다.
+- 버전 롤백: `deploy` 워크플로를 `tag` 입력(서버에 남아 있는 이전 태그)으로 실행하거나, 서버에서 `./deploy/deploy.sh <이전 태그>`를 실행합니다. 이전 태그는 `.deployed-tag`와 `docker images kw-klas-plus-notice`로 확인합니다.
 
 ## 단계
 
@@ -333,7 +342,9 @@ M0~M3은 Firebase 없이 진행할 수 있어서 메인테이너 답변을 기�
 - [x] 실행 1회(`NoticeRunner`) 시나리오 테스트 → 구현: fixture를 돌려주는 Fake HTTP로 기준선부터 하루 요약까지 확인합니다. 게시판 목록을 비운 설정으로 로컬에서 실행해 상태 파일과 `last-run`이 남는 것도 확인했습니다
 
 ### M3. 서버에서 dry-run 운영
-- [ ] Dockerfile 또는 Jib, 서버 빌드 워크플로, compose, healthcheck, self-hosted runner
+- [x] Dockerfile, 서버 빌드 워크플로(`deploy.yml`), compose, healthcheck, 배포 스크립트, 로거(`slf4j-simple`, warn 이상)
+  - healthcheck 스크립트는 로컬에서 최근·45분 초과·파일 없음 세 경우를 확인했습니다. 이미지 빌드는 서버에서 처음 확인합니다
+- [ ] self-hosted runner 등록(`infra`의 `scripts/install-runner.sh lmmh202/kw-klas-plus-notice kw-klas-plus-notice`), `/opt/stacks/kw-klas-plus-notice` 준비, `secrets.env`, GitHub push와 첫 배포
 - [ ] 컨테이너에서 TLS 확인(`chemng` 포함)
 - [ ] `DRY_RUN=true`로 2주 이상 운영합니다. 이 기간에 아래를 확인합니다.
   - 게시판별 오탐(옛 글을 새 글로 판정)과 누락, 작성일 가드에 걸린 글

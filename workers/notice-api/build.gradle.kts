@@ -21,6 +21,7 @@ dependencies {
     implementation(libs.ktor.client.java)
     implementation(libs.jsoup)
     implementation(libs.firebase.admin)
+    runtimeOnly(libs.slf4j.simple)
 
     testImplementation(libs.kotlin.test)
     testImplementation(libs.ktor.client.mock)
@@ -28,6 +29,7 @@ dependencies {
 
 application {
     mainClass.set("MainKt")
+    applicationDefaultJvmArgs = listOf("-XX:MaxRAMPercentage=75")
 }
 
 tasks.test {
