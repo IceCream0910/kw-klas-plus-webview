@@ -35,6 +35,7 @@ data class Board(
     val kind: BoardKind,
     val type: BoardType,
     val url: String,
+    val listUrl: String? = null,
     val topic: String? = null,
     val siteType: String? = null,
     val charset: String = "UTF-8",

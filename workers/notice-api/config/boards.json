@@ -214,6 +214,7 @@
       "kind": "department",
       "type": "wix-rss",
       "url": "https://www.kwuarchitecture.com/blog-feed.xml",
+      "listUrl": "https://www.kwuarchitecture.com/blank-1",
       "topic": "notice-kwuarch"
     },
     {

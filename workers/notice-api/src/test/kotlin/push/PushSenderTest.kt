@@ -1,0 +1,46 @@
+package push
+
+import com.google.firebase.messaging.MessagingErrorCode
+import kotlinx.coroutines.runBlocking
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+class PushSenderTest {
+    private val message = PushMessage(
+        topic = "notice-ce",
+        title = "컴퓨터정보공학부 새 공지",
+        body = "장학생 추천 안내",
+        data = mapOf("url" to "https://ce.kw.ac.kr/1"),
+    )
+
+    @Test
+    fun `DRY_RUN은 보내지 않고 로그만 남기며 보낸 것으로 돌려준다`() = runBlocking {
+        val logs = mutableListOf<String>()
+        assertEquals(PushResult.Sent, DryRunPushSender { logs += it }.send(message))
+        val line = logs.single()
+        assertTrue(line.startsWith("[DRY_RUN] notice-ce") && "https://ce.kw.ac.kr/1" in line, line)
+    }
+
+    @Test
+    fun `FCM 오류 중 UNAVAILABLE, INTERNAL, QUOTA_EXCEEDED는 일시적 오류다`() {
+        listOf(MessagingErrorCode.UNAVAILABLE, MessagingErrorCode.INTERNAL, MessagingErrorCode.QUOTA_EXCEEDED).forEach {
+            assertIs<PushResult.Transient>(FcmErrors.classify(it, httpStatus = null))
+        }
+    }
+
+    @Test
+    fun `HTTP 429와 코드 없는 5xx는 일시적 오류다`() {
+        assertIs<PushResult.Transient>(FcmErrors.classify(null, httpStatus = 429))
+        assertIs<PushResult.Transient>(FcmErrors.classify(null, httpStatus = 503))
+        assertIs<PushResult.Transient>(FcmErrors.classify(null, httpStatus = null))
+    }
+
+    @Test
+    fun `그 밖의 오류는 영구 오류다`() {
+        assertIs<PushResult.Permanent>(FcmErrors.classify(MessagingErrorCode.INVALID_ARGUMENT, httpStatus = 400))
+        assertIs<PushResult.Permanent>(FcmErrors.classify(MessagingErrorCode.SENDER_ID_MISMATCH, httpStatus = 403))
+        assertIs<PushResult.Permanent>(FcmErrors.classify(null, httpStatus = 401))
+    }
+}
