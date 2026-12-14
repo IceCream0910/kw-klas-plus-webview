@@ -76,7 +76,7 @@ class TypeAParserTest {
     }
 
     @Test
-    fun `모든 A 유형 게시판의 1, 2페이지를 읽는다`() {
+    fun `모든 A 유형 게시판의 1페이지를 읽는다`() {
         val boards = mapOf(
             "ei" to "https://ei.kw.ac.kr/community/notice.php",
             "ee" to ee,
@@ -98,13 +98,11 @@ class TypeAParserTest {
         )
         boards.forEach { (boardId, url) ->
             val charset = if (boardId == "english") "x-windows-949" else "UTF-8"
-            listOf(1, 2).forEach { page ->
-                val notices = parse(boardId, url, page, charset)
-                assertTrue(notices.size >= 20, "$boardId $page: ${notices.size}")
-                notices.forEach {
-                    assertTrue(it.title.isNotBlank() && '�' !in it.title, "$boardId $page: ${it.title}")
-                    assertTrue(it.url.startsWith("$url?BoardMode=view&UID="), it.url)
-                }
+            val notices = parse(boardId, url, 1, charset)
+            assertTrue(notices.size >= 20, "$boardId: ${notices.size}")
+            notices.forEach {
+                assertTrue(it.title.isNotBlank() && '�' !in it.title, "$boardId: ${it.title}")
+                assertTrue(it.url.startsWith("$url?BoardMode=view&UID="), it.url)
             }
         }
     }

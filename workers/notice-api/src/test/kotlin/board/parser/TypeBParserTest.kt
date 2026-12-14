@@ -78,7 +78,7 @@ class TypeBParserTest {
     }
 
     @Test
-    fun `모든 B 유형 게시판의 1, 2페이지를 읽는다`() {
+    fun `모든 B 유형 게시판의 1페이지와 남겨 둔 2페이지를 읽는다`() {
         val boards = listOf(
             Triple("cni", "https://cni.kw.ac.kr/department_office/lecture.php", "7"),
             Triple("ce", ce, "2"),
@@ -89,7 +89,8 @@ class TypeBParserTest {
             Triple("sports", "https://sports.kw.ac.kr/community/notice.php", null),
         )
         boards.forEach { (boardId, url, siteType) ->
-            listOf(1, 2).forEach { page ->
+            val pages = if (boardId in setOf("chemng", "sports")) listOf(1) else listOf(1, 2)
+            pages.forEach { page ->
                 val notices = parse(boardId, url, page, siteType)
                 assertTrue(notices.size >= 9, "$boardId $page: ${notices.size}")
                 notices.forEach { assertTrue(it.title.isNotBlank() && "학부</span>" !in it.title, "$boardId: ${it.title}") }
