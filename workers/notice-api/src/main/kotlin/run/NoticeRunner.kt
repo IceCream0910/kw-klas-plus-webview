@@ -46,7 +46,7 @@ class NoticeRunner(
 
     suspend fun runOnce() {
         val now = clock.now()
-        var state = loadState()
+        var state = loadState().withoutRemovedBoards()
         val succeeded = mutableSetOf<String>()
         var freshCount = 0
 
@@ -89,6 +89,11 @@ class NoticeRunner(
         )
         state = sendDailySummary(state, now)
         store.recordRunCompleted(clock.now())
+    }
+
+    private fun State.withoutRemovedBoards(): State {
+        val ids = config.boards.map { it.boardId }.toSet()
+        return copy(boards = boards.filterKeys { it in ids }, stats = stats.copy(boards = stats.boards.filterKeys { it in ids }))
     }
 
     private suspend fun loadState(): State = when (val loaded = store.load()) {

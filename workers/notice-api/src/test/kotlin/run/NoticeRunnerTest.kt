@@ -16,6 +16,7 @@ import kotlinx.coroutines.runBlocking
 import push.PushResult
 import push.QuietHours
 import state.BoardState
+import state.BoardStats
 import state.State
 import time.KST
 import kotlin.test.Test
@@ -314,6 +315,25 @@ class NoticeRunnerTest {
         clock.now = kst(2026, 12, 13, 9, 20)
         run()
         assertEquals(1, alerter.summaries.size)
+    }
+
+    @Test
+    fun `설정에서 뺀 게시판은 상태와 하루 요약에서 지운다`() {
+        clock.now = kst(2026, 12, 13, 8, 50)
+        run()
+        val removed = BoardState(consecutiveFailures = 1, retryAfterEpochSeconds = 1)
+        store.state = store.state!!.let {
+            it.copy(
+                boards = it.boards + ("sports" to removed),
+                stats = it.stats.copy(boards = it.stats.boards + ("sports" to BoardStats(failures = 1))),
+            )
+        }
+
+        clock.now = kst(2026, 12, 13, 9, 5)
+        run()
+        val summary = alerter.summaries.single()
+        assertTrue("sports" !in summary.stats.boards, "${summary.stats.boards.keys}")
+        assertTrue("sports" !in store.state!!.boards, "${store.state!!.boards.keys}")
     }
 
     @Test
