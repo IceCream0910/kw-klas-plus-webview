@@ -27,6 +27,11 @@ class BoardConfigTest {
     }
 
     @Test
+    fun `앱이 처음 구독할 카테고리는 일반과 학사다`() {
+        assertEquals(listOf("general", "academic"), config.board("kw").categories.filter { it.defaultSubscribed }.map { it.key })
+    }
+
+    @Test
     fun `전체 공지 카테고리 11개를 토픽과 연결한다`() {
         val kw = config.board("kw")
         assertEquals(11, kw.categories.size)

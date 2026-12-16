@@ -8,9 +8,6 @@ import java.time.Instant
 import push.PushMessage
 import push.PushResult
 import push.PushSender
-import state.LoadedState
-import state.State
-import state.StateStore
 import time.Clock
 
 class FakeHttp(val routes: MutableMap<String, FetchResult> = mutableMapOf()) : HttpFetcher {
@@ -42,20 +39,8 @@ class FakeAlerter : Alerter {
     }
 }
 
-class InMemoryStateStore(var state: State? = null) : StateStore {
-    var corrupt = false
+class FakeRunRecorder : RunRecorder {
     var lastRun: Instant? = null
-    var saves = 0
-
-    override fun load(): LoadedState = when {
-        corrupt -> LoadedState.Corrupt("깨진 파일").also { corrupt = false }
-        else -> state?.let { LoadedState.Ok(it) } ?: LoadedState.Missing
-    }
-
-    override fun save(state: State) {
-        this.state = state
-        saves++
-    }
 
     override fun recordRunCompleted(at: Instant) {
         lastRun = at

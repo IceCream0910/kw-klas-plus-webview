@@ -13,8 +13,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import state.BoardStats
-import state.DailyStats
+import db.BoardStats
+import db.DailyStats
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -51,8 +51,7 @@ class DiscordAlerterTest {
     @Test
     fun `하루 요약에 게시판별 성공·실패, 발송 수, 보류 수를 담는다`() = runBlocking {
         val stats = DailyStats(
-            boards = mapOf("ce" to BoardStats(successes = 96), "chemng" to BoardStats(successes = 90, failures = 6)),
-            sent = 12,
+            boards = mapOf("ce" to BoardStats(successes = 96, sentNew = 12), "chemng" to BoardStats(successes = 90, failures = 6)),
         )
         alerter(ok).dailySummary(
             DailySummary(LocalDate.of(2026, 12, 13), stats, pending = 3, names = mapOf("ce" to "컴퓨터정보공학부", "chemng" to "화학공학과"), dryRun = true),

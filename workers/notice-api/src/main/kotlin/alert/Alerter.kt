@@ -12,7 +12,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
-import state.DailyStats
+import db.DailyStats
 
 data class DailySummary(
     val date: LocalDate,
@@ -25,7 +25,7 @@ data class DailySummary(
         val failed = stats.boards.filterValues { it.failures > 0 }
         val lines = buildList {
             add("📋 $date 공지 알림 요약" + if (dryRun) " (DRY_RUN)" else "")
-            add("발송 ${stats.sent}건, 보류 ${pending}건")
+            add("발송 ${stats.sentNew}건, 보류 ${pending}건")
             add("정상 ${stats.boards.size - failed.size}곳, 실패가 있었던 게시판 ${failed.size}곳")
             failed.forEach { (id, s) -> add("• ${names[id] ?: id}($id): 성공 ${s.successes} / 실패 ${s.failures}") }
         }

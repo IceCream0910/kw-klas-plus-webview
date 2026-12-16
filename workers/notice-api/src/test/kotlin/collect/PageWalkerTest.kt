@@ -1,29 +1,32 @@
-package detect
+package collect
 
 import board.BoardType
 import board.Notice
 import board.testBoard
-import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class PageWalkerTest {
-    private val now = Instant.parse("2026-12-13T03:00:00Z")
     private val board = testBoard("ee", BoardType.TYPE_A, "https://ee.kw.ac.kr/")
     private val walker = PageWalker()
 
     private fun n(id: String, pinned: Boolean = false) =
         Notice("ee", id, id, "https://ee.kw.ac.kr/$id", LocalDate.of(2026, 12, 13), pinned)
 
-    private fun seen(vararg ids: String) = SeenIds().touch(ids.toList(), now)
+    private fun seen(vararg ids: String) = ids.toSet()
 
-    private fun walk(pages: Map<Int, List<Notice>>, seen: SeenIds?, target: board.Board = board): Pair<List<String>, List<Int>> {
+    private fun walk(pages: Map<Int, List<Notice>>, seen: Set<String>?, target: board.Board = board): Pair<List<String>, List<Int>> {
         val requested = mutableListOf<Int>()
+        val lookups = mutableListOf<List<String>>()
         val notices = runBlocking {
-            walker.collect(target, seen) { page -> requested += page; pages[page].orEmpty() }
+            walker.collect(target, isBaseline = seen == null, known = { ids -> lookups += ids; ids.filter { it in seen.orEmpty() }.toSet() }) { page ->
+                requested += page
+                pages[page].orEmpty()
+            }
         }
+        if (seen == null) assertEquals(emptyList(), lookups)
         return notices.map { it.id } to requested
     }
 
@@ -57,7 +60,6 @@ class PageWalkerTest {
     @Test
     fun `기준선을 잡을 때는 3페이지를 모두 읽는다`() {
         assertEquals(listOf(1, 2, 3), walk(pages, seen = null).second)
-        assertEquals(listOf(1, 2, 3), walk(pages, seen = SeenIds()).second)
     }
 
     @Test

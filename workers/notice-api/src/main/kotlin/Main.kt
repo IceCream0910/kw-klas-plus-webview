@@ -1,18 +1,24 @@
 import alert.DiscordAlerter
 import alert.LogAlerter
+import api.ApiContext
+import api.noticeApi
 import config.AppConfig
+import db.Database
 import fetch.KtorFetcher
 import fetch.Pacer
 import fetch.createHttpClient
+import io.ktor.server.cio.CIO
+import io.ktor.server.engine.embeddedServer
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.toJavaDuration
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import push.DryRunPushSender
 import push.FcmPushSender
 import push.QuietHours
+import run.CollectRunner
 import run.HttpPageSource
-import run.NoticeRunner
-import state.FileStateStore
+import run.LastRunFile
 import time.Clock
 
 fun main() = runBlocking {
@@ -21,19 +27,32 @@ fun main() = runBlocking {
     println("시작: $config, 게시판 ${boards.boards.size}곳")
 
     val alerter = config.discordWebhookUrl?.let { DiscordAlerter(createHttpClient(), it) } ?: LogAlerter()
+    val db = try {
+        Database.open(config.stateDir.resolve("notice.db"))
+    } catch (e: Exception) {
+        alerter.warn("DB를 열지 못했습니다: ${e.javaClass.simpleName} ${e.message}")
+        throw e
+    }
+    val lastRun = LastRunFile(config.stateDir)
     val sender = if (config.dryRun) DryRunPushSender() else FcmPushSender.create(requireNotNull(config.credentialsPath))
     val pacer = Pacer()
-    val runner = NoticeRunner(
+    val runner = CollectRunner(
         config = boards,
         pages = HttpPageSource(KtorFetcher(createHttpClient()), pacer),
-        store = FileStateStore(config.stateDir),
+        db = db,
         sender = sender,
         alerter = alerter,
         clock = Clock.System,
         quietHours = QuietHours(enabled = config.quietHours),
         pollInterval = config.pollInterval,
+        retention = config.retention.toJavaDuration(),
         dryRun = config.dryRun,
+        recorder = lastRun,
     )
+
+    embeddedServer(CIO, port = config.apiPort) {
+        noticeApi(ApiContext(boards, db, Clock.System, lastRunAt = lastRun::read, corsOrigins = config.corsOrigins))
+    }.start(wait = false)
 
     while (true) {
         pacer.beforeRun()

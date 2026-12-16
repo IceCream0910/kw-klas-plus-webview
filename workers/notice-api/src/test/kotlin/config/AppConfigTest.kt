@@ -3,6 +3,7 @@ package config
 import java.nio.file.Path
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.writeText
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.test.Test
@@ -22,7 +23,10 @@ class AppConfigTest {
         assertEquals(Path.of("/data"), config.stateDir)
         assertEquals(15.minutes, config.pollInterval)
         assertNull(config.boardsFile)
-        assertTrue(config.quietHours)
+        assertFalse(config.quietHours)
+        assertEquals(365.days, config.retention)
+        assertEquals(8080, config.apiPort)
+        assertEquals(emptyList<String>(), config.corsOrigins)
     }
 
     @Test
@@ -35,7 +39,10 @@ class AppConfigTest {
                 "STATE_DIR" to "/tmp/state",
                 "POLL_INTERVAL" to "1h",
                 "BOARDS_FILE" to "/config/boards.json",
-                "QUIET_HOURS" to "false",
+                "QUIET_HOURS" to "true",
+                "RETENTION" to "180d",
+                "API_PORT" to "9000",
+                "CORS_ORIGINS" to "https://klasplus.example, http://localhost:3000",
             ),
         )
         assertFalse(config.dryRun)
@@ -43,7 +50,24 @@ class AppConfigTest {
         assertEquals(Path.of("/tmp/state"), config.stateDir)
         assertEquals(1.hours, config.pollInterval)
         assertEquals(Path.of("/config/boards.json"), config.boardsFile)
-        assertFalse(config.quietHours)
+        assertTrue(config.quietHours)
+        assertEquals(180.days, config.retention)
+        assertEquals(9000, config.apiPort)
+        assertEquals(listOf("https://klasplus.example", "http://localhost:3000"), config.corsOrigins)
+    }
+
+    @Test
+    fun `보관 기간, 포트, CORS origin 형식이 틀리면 거부한다`() {
+        listOf(
+            "RETENTION" to "1년",
+            "RETENTION" to "12h",
+            "API_PORT" to "http",
+            "API_PORT" to "70000",
+            "CORS_ORIGINS" to "klasplus.example",
+            "CORS_ORIGINS" to "https://klasplus.example/path",
+        ).forEach { (name, value) ->
+            assertFailsWith<IllegalArgumentException>("$name=$value") { AppConfig.fromEnv(mapOf(name to value)) }
+        }
     }
 
     @Test

@@ -3,21 +3,28 @@ package run
 import board.Board
 import board.BoardConfig
 import board.Fixtures
+import board.Notice
 import board.pageUrl
+import db.BoardState
+import db.BoardStateRepository
+import db.NoticeEvent
+import db.NoticeRepository
+import db.OutboxRepository
+import db.StatsRepository
+import db.tempDatabase
 import fetch.FetchResult
 import fetch.Pacer
 import fetch.Sleeper
 import java.io.File
+import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.runBlocking
 import push.PushResult
 import push.QuietHours
-import state.BoardState
-import state.BoardStats
-import state.State
 import time.KST
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,13 +32,18 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-class NoticeRunnerTest {
+class CollectRunnerTest {
     private val all = BoardConfig.load(File("config/boards.json").readText())
     private val config = BoardConfig(all.boards.filter { it.boardId in setOf("kw", "ce", "cs", "ic", "cni", "aicon", "kwmedia") })
     private val http = FakeHttp()
     private val sender = FakePushSender()
     private val alerter = FakeAlerter()
-    private val store = InMemoryStateStore()
+    private val db = tempDatabase()
+    private val notices = NoticeRepository()
+    private val boards = BoardStateRepository()
+    private val outbox = OutboxRepository()
+    private val stats = StatsRepository()
+    private val recorder = FakeRunRecorder()
     private val clock = FakeClock(kst(2026, 12, 13, 12, 0))
     private val logs = mutableListOf<String>()
 
@@ -54,20 +66,22 @@ class NoticeRunnerTest {
 
     private fun kst(y: Int, m: Int, d: Int, h: Int, min: Int): Instant = LocalDateTime.of(y, m, d, h, min).atZone(KST).toInstant()
 
-    private fun runner(quiet: Boolean = true) = NoticeRunner(
+    private fun runner(quiet: Boolean = false) = CollectRunner(
         config = config,
         pages = HttpPageSource(http, Pacer(Random(0), Sleeper {})),
-        store = store,
+        db = db,
         sender = sender,
         alerter = alerter,
         clock = clock,
         quietHours = QuietHours(enabled = quiet),
         pollInterval = 15.minutes,
+        retention = Duration.ofDays(365),
         dryRun = false,
+        recorder = recorder,
         log = { logs += it },
     )
 
-    private fun run(quiet: Boolean = true) = runBlocking { runner(quiet).runOnce() }
+    private fun run(quiet: Boolean = false) = runBlocking { runner(quiet).runOnce() }
 
     private fun baseline() {
         run()
@@ -77,25 +91,47 @@ class NoticeRunnerTest {
         http.requested.clear()
     }
 
-    private fun forget(boardId: String, vararg ids: String) {
-        val state = store.state!!
-        val board = state.boards.getValue(boardId)
-        val seen = board.seen.copy(lastSeenEpochSeconds = board.seen.lastSeenEpochSeconds - ids.toSet())
-        store.state = state.copy(boards = state.boards + (boardId to board.copy(seen = seen)))
+    private fun forget(boardId: String, vararg ids: String) = db.transaction { conn ->
+        conn.prepareStatement("DELETE FROM notices WHERE board_id = ? AND notice_id = ?").use { st ->
+            ids.forEach {
+                st.setString(1, boardId)
+                st.setString(2, it)
+                st.executeUpdate()
+            }
+        }
     }
 
-    private fun boardState(boardId: String): BoardState = store.state!!.boards.getValue(boardId)
+    private fun stored(boardId: String): Set<String> = db.read { notices.ids(it, setOf(boardId)) }
+
+    private fun storedNotice(boardId: String, id: String): Notice = db.read { notices.find(it, boardId, listOf(id)) }.getValue(id).notice
+
+    private fun boardState(boardId: String): BoardState = db.read { boards.get(it, boardId) }!!
+
+    private fun pending() = db.read { outbox.pending(it) }
+
+    private fun resetRetry() = db.transaction { conn -> boards.all(conn).values.forEach { boards.save(conn, it.copy(retryAfter = null)) } }
 
     @Test
     fun `처음 실행하면 기준선만 잡고 알림을 보내지 않는다`() {
         run()
         assertEquals(emptyList(), sender.sent)
-        assertEquals(config.boards.map { it.boardId }.toSet(), store.state!!.boards.keys)
-        assertTrue("53844" in boardState("kw").seen)
-        assertTrue(kwmediaFirst in boardState("kwmedia").seen)
-        assertEquals(emptyList(), store.state!!.outbox)
-        assertEquals(clock.now, store.lastRun)
+        assertEquals(config.boards.map { it.boardId }.toSet(), db.read { boards.all(it).keys })
+        assertTrue(config.boards.all { boardState(it.boardId).baselineAt == clock.now })
+        assertTrue("53844" in stored("kw"))
+        assertTrue(kwmediaFirst in stored("kwmedia"))
+        assertEquals(emptyList(), pending())
+        assertEquals(clock.now, recorder.lastRun)
         assertEquals(emptyList(), alerter.warnings)
+    }
+
+    @Test
+    fun `목록에서 읽은 필드를 함께 저장한다`() {
+        run()
+        val notice = storedNotice("kw", "52442")
+        assertEquals("학생상담센터", notice.author)
+        assertEquals(LocalDate.of(2026, 12, 7), notice.modifiedAt)
+        assertEquals(true, notice.hasAttachment)
+        assertEquals("학생", notice.category)
     }
 
     @Test
@@ -108,9 +144,9 @@ class NoticeRunnerTest {
         assertEquals("notice-kw-general", message.topic)
         assertEquals("일반 새 공지", message.title)
         assertEquals("2027학년도 1학기 '글로벌 사회봉사' 교과목 참여 학생 사전 모집", message.body)
-        assertTrue("53845" in boardState("kw").seen && "3596" in boardState("ce").seen)
-        assertEquals(emptyList(), store.state!!.outbox)
-        assertEquals(1, store.state!!.stats.sent)
+        assertTrue("53845" in stored("kw") && "3596" in stored("ce"))
+        assertEquals(emptyList(), pending())
+        assertEquals(1, db.read { stats.snapshot(it) }.sentNew)
     }
 
     @Test
@@ -134,14 +170,14 @@ class NoticeRunnerTest {
     }
 
     @Test
-    fun `aicon은 학과 게시판에 있는 글을 보내지 않는다`() {
+    fun `aicon은 학과 게시판에 있는 글을 보내지도 aicon 글로 저장하지도 않는다`() {
         baseline()
+        assertTrue("3596" in stored("ce") && "3596" !in stored("aicon"))
         clock.now = kst(2026, 12, 5, 12, 0)
         forget("ce", "3596")
-        forget("aicon", "3596")
         run()
         assertEquals(listOf("notice-ce"), sender.sent.map { it.topic })
-        assertTrue("3596" in boardState("aicon").seen)
+        assertTrue("3596" !in stored("aicon"))
     }
 
     @Test
@@ -167,17 +203,17 @@ class NoticeRunnerTest {
     }
 
     @Test
-    fun `야간에 찾은 글은 보류했다가 08시 이후 첫 실행에서 묶어 보낸다`() {
+    fun `야간 보류를 켜면 야간에 찾은 글은 08시 이후 첫 실행에서 보낸다`() {
         baseline()
         clock.now = kst(2026, 12, 13, 3, 0)
         forget("kw", "53845", "53839")
-        run()
+        run(quiet = true)
         assertEquals(emptyList(), sender.sent)
-        assertEquals(listOf("53845", "53839"), store.state!!.outbox.map { it.id }.sorted().reversed())
+        assertEquals(setOf("53845", "53839"), pending().map { it.noticeId }.toSet())
 
         clock.now = kst(2026, 12, 13, 8, 5)
-        run()
-        assertEquals(emptyList(), store.state!!.outbox)
+        run(quiet = true)
+        assertEquals(emptyList(), pending())
         assertEquals("일반 새 공지 2건", sender.sent.single().title)
     }
 
@@ -192,11 +228,11 @@ class NoticeRunnerTest {
     }
 
     @Test
-    fun `야간 보류를 끄면 바로 보낸다`() {
+    fun `야간 보류가 꺼져 있으면 야간에도 바로 보낸다`() {
         baseline()
         clock.now = kst(2026, 12, 13, 3, 0)
         forget("kw", "53845")
-        run(quiet = false)
+        run()
         assertEquals(1, sender.sent.size)
     }
 
@@ -208,13 +244,15 @@ class NoticeRunnerTest {
         sender.resultFor = { if (it.topic == "notice-aicon") PushResult.Transient("UNAVAILABLE") else PushResult.Sent }
         run()
         assertEquals(listOf("notice-kw-general"), sender.sent.map { it.topic })
-        assertEquals(listOf("3616"), store.state!!.outbox.map { it.id })
+        val left = pending().single()
+        assertEquals("3616", left.noticeId)
+        assertEquals(1, left.attempts)
         assertTrue(alerter.warnings.any { "UNAVAILABLE" in it })
 
         sender.resultFor = { PushResult.Sent }
         run()
         assertEquals(listOf("notice-kw-general", "notice-aicon"), sender.sent.map { it.topic })
-        assertEquals(emptyList(), store.state!!.outbox)
+        assertEquals(emptyList(), pending())
     }
 
     @Test
@@ -223,12 +261,12 @@ class NoticeRunnerTest {
         forget("aicon", "3616")
         sender.resultFor = { PushResult.Permanent("INVALID_ARGUMENT") }
         run()
-        assertEquals(emptyList(), store.state!!.outbox)
+        assertEquals(emptyList(), pending())
         assertTrue(alerter.warnings.any { "INVALID_ARGUMENT" in it && "notice-aicon" in it })
     }
 
     @Test
-    fun `매핑에 없는 카테고리는 보내지 않고 경고한다`() {
+    fun `매핑에 없는 카테고리는 보내지 않고 경고한 뒤 저장만 한다`() {
         baseline()
         val kw = config.board("kw")
         http.routes[kw.pageUrl(1)] = FetchResult.Success(
@@ -245,17 +283,18 @@ class NoticeRunnerTest {
         )
         run()
         assertEquals(emptyList(), sender.sent)
+        assertEquals(emptyList(), pending())
         assertTrue(alerter.warnings.any { "신설" in it && "새 카테고리 글" in it })
-        assertTrue("99999" in boardState("kw").seen)
+        assertTrue("99999" in stored("kw"))
     }
 
     @Test
-    fun `파싱 결과가 0건이면 상태를 바꾸지 않고 경고한다`() {
+    fun `파싱 결과가 0건이면 DB를 바꾸지 않고 경고한다`() {
         baseline()
-        val before = boardState("ce")
+        val before = stored("ce")
         http.routes[config.board("ce").pageUrl(1)] = FetchResult.Success("<html><body>점검 중</body></html>")
         run()
-        assertEquals(before.seen, boardState("ce").seen)
+        assertEquals(before, stored("ce"))
         assertEquals(1, boardState("ce").consecutiveFailures)
         assertTrue(alerter.warnings.any { "컴퓨터정보공학부" in it && "0건" in it })
     }
@@ -269,8 +308,8 @@ class NoticeRunnerTest {
         clock.now = clock.now.plusSeconds(15 * 60)
         run()
         assertEquals(2, boardState("ce").consecutiveFailures)
-        val retryAfter = assertNotNull(boardState("ce").retryAfterEpochSeconds)
-        assertTrue(retryAfter > clock.now.epochSecond + 15 * 60)
+        val retryAfter = assertNotNull(boardState("ce").retryAfter)
+        assertTrue(retryAfter.epochSecond > clock.now.epochSecond + 15 * 60)
 
         http.requested.clear()
         clock.now = clock.now.plusSeconds(15 * 60)
@@ -278,10 +317,11 @@ class NoticeRunnerTest {
         assertTrue(http.requested.none { it.startsWith(ce.url) })
 
         http.routes[ce.pageUrl(1)] = fixture(ce, "ce/page1.html")
-        clock.now = Instant.ofEpochSecond(retryAfter + 60)
+        clock.now = retryAfter.plusSeconds(60)
         run()
         assertEquals(0, boardState("ce").consecutiveFailures)
-        assertNull(boardState("ce").retryAfterEpochSeconds)
+        assertNull(boardState("ce").retryAfter)
+        assertEquals(clock.now, boardState("ce").lastSuccessAt)
     }
 
     @Test
@@ -290,7 +330,7 @@ class NoticeRunnerTest {
         http.routes[config.board("ce").pageUrl(1)] = FetchResult.Failure(403, "HTTP 403")
         http.routes[config.board("cs").pageUrl(1)] = FetchResult.Failure(null, "timeout")
         repeat(3) { i ->
-            store.state = store.state!!.copy(boards = store.state!!.boards.mapValues { it.value.copy(retryAfterEpochSeconds = null) })
+            resetRetry()
             run()
             val ce = alerter.warnings.count { "컴퓨터정보공학부" in it }
             val cs = alerter.warnings.count { "소프트웨어학부" in it }
@@ -310,7 +350,7 @@ class NoticeRunnerTest {
         val summary = alerter.summaries.single()
         assertEquals(2, summary.stats.boards.getValue("ce").successes)
         assertEquals("컴퓨터정보공학부", summary.names["ce"])
-        assertEquals(0, store.state!!.stats.boards.size)
+        assertEquals(emptyMap(), db.read { stats.snapshot(it) }.boards)
 
         clock.now = kst(2026, 12, 13, 9, 20)
         run()
@@ -318,26 +358,28 @@ class NoticeRunnerTest {
     }
 
     @Test
-    fun `설정에서 뺀 게시판은 상태와 하루 요약에서 지운다`() {
+    fun `설정에서 뺀 게시판은 수집 상태, 대기열, 하루 요약에서 지우고 공지는 남긴다`() {
         clock.now = kst(2026, 12, 13, 8, 50)
         run()
-        val removed = BoardState(consecutiveFailures = 1, retryAfterEpochSeconds = 1)
-        store.state = store.state!!.let {
-            it.copy(
-                boards = it.boards + ("sports" to removed),
-                stats = it.stats.copy(boards = it.stats.boards + ("sports" to BoardStats(failures = 1))),
-            )
+        val sports = Notice("sports", "68", "글", "https://sports.kw.ac.kr/68", LocalDate.of(2026, 12, 13), isPinned = false)
+        db.transaction { conn ->
+            boards.save(conn, BoardState("sports", consecutiveFailures = 1))
+            notices.upsert(conn, listOf(sports), clock.now)
+            outbox.add(conn, "sports", "68", NoticeEvent.NEW, clock.now)
+            stats.recordFailure(conn, "sports")
         }
 
         clock.now = kst(2026, 12, 13, 9, 5)
         run()
         val summary = alerter.summaries.single()
         assertTrue("sports" !in summary.stats.boards, "${summary.stats.boards.keys}")
-        assertTrue("sports" !in store.state!!.boards, "${store.state!!.boards.keys}")
+        assertNull(db.read { boards.get(it, "sports") })
+        assertTrue(pending().none { it.boardId == "sports" })
+        assertEquals(setOf("68"), stored("sports"))
     }
 
     @Test
-    fun `미디어커뮤니케이션학부 새 글은 상세 페이지 제목으로 보낸다`() {
+    fun `미디어커뮤니케이션학부 새 글은 상세 페이지 제목으로 보내고 그 제목을 계속 유지한다`() {
         clock.now = kst(2026, 12, 3, 12, 0)
         baseline()
         forget("kwmedia", kwmediaFirst)
@@ -347,25 +389,31 @@ class NoticeRunnerTest {
         assertEquals("[미디어] 2027학년도 1학기 프론티어장학금 신청 안내", message.body)
         assertEquals("true", message.data["external"])
         assertTrue(kwmediaFirst in http.requested)
+
+        run()
+        assertEquals("[미디어] 2027학년도 1학기 프론티어장학금 신청 안내", storedNotice("kwmedia", kwmediaFirst).title)
     }
 
     @Test
-    fun `상태 파일이 깨졌으면 경고하고 기준선부터 다시 잡는다`() {
-        baseline()
-        store.corrupt = true
+    fun `보관 기간이 지난 글을 하루 한 번 지운다`() {
+        val old = Notice("ce", "old", "옛 글", "https://ce.kw.ac.kr/old", LocalDate.of(2025, 1, 1), isPinned = false)
+        db.transaction { notices.upsert(it, listOf(old), clock.now.minus(Duration.ofDays(400))) }
         run()
-        assertEquals(emptyList(), sender.sent)
-        assertTrue(alerter.warnings.any { "상태 파일" in it })
-        assertTrue("53844" in boardState("kw").seen)
+        assertTrue("old" !in stored("ce"))
+
+        db.transaction { notices.upsert(it, listOf(old), clock.now.minus(Duration.ofDays(400))) }
+        clock.now = clock.now.plusSeconds(3600)
+        run()
+        assertTrue("old" in stored("ce"))
     }
 
     @Test
     fun `일부 게시판이 실패해도 실행이 끝난 시각을 남긴다`() {
         http.routes[config.board("ce").pageUrl(1)] = FetchResult.Failure(500, "HTTP 500")
         val start = clock.now
-        clock.tick = java.time.Duration.ofSeconds(30)
+        clock.tick = Duration.ofSeconds(30)
         run()
-        assertTrue(store.lastRun!! > start, "${store.lastRun} > $start")
-        assertEquals(clock.now.minusSeconds(30), store.lastRun)
+        assertTrue(recorder.lastRun!! > start, "${recorder.lastRun} > $start")
+        assertEquals(clock.now.minusSeconds(30), recorder.lastRun)
     }
 }

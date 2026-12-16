@@ -11,13 +11,15 @@
           "name": "일반",
           "srCategoryId": 0,
           "key": "general",
-          "topic": "notice-kw-general"
+          "topic": "notice-kw-general",
+          "defaultSubscribed": true
         },
         {
           "name": "학사",
           "srCategoryId": 1,
           "key": "academic",
-          "topic": "notice-kw-academic"
+          "topic": "notice-kw-academic",
+          "defaultSubscribed": true
         },
         {
           "name": "학생",

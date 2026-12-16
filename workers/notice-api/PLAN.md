@@ -55,21 +55,25 @@ src/main/kotlin/
 │  ├─ Overlap.kt        aicon 겹침 제외
 │  └─ Backfill.kt       목록 제공용 초기 적재
 ├─ db/
-│  ├─ Database.kt       연결, WAL, 마이그레이션(PRAGMA user_version)
-│  ├─ NoticeRepository.kt   공지 upsert·조회·검색·보관 정리
+│  ├─ Database.kt       연결, WAL, 마이그레이션(PRAGMA user_version), 쓰기 직렬화
+│  ├─ Migrations.kt     스키마 버전별 SQL(앞으로만)
+│  ├─ NoticeRepository.kt   공지 upsert·조회·커서·검색·보관 정리·게시판별 제공 필드
 │  ├─ BoardStateRepository.kt  수집 상태, backoff
-│  └─ OutboxRepository.kt   발송 대기열
+│  ├─ OutboxRepository.kt   발송 대기열
+│  └─ StatsRepository.kt    하루 통계, meta(마지막 요약·정리 날짜)
 ├─ api/
 │  ├─ Routes.kt         Ktor Server 라우트
 │  └─ Dto.kt            API 응답 모델(계약)
-├─ run/CollectRunner.kt 조회 → 판정 → 기록 → 발송 → 정리 → 하루 요약
+├─ run/
+│  ├─ CollectRunner.kt  조회 → 판정 → 기록 → 발송 → 정리 → 하루 요약
+│  └─ LastRunFile.kt    healthcheck·`/health`용 마지막 실행 시각
 ├─ push/                (기존) PushSender, MessageBuilder, TitleCleaner, QuietHours
 ├─ alert/Alerter.kt     (기존) Discord 경고, 하루 요약
 └─ time/                (기존) Clock, NoticeDates
 config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
 ```
 
-`state/`(JSON 상태 파일)와 `SeenIds`는 DB로 옮기며 없앱니다. 본 ID 집합의 역할은 `notices` 테이블이 맡습니다.
+`state/`(JSON 상태 파일)와 `SeenIds`는 DB로 옮기며 없앴습니다(M4). 본 ID 집합의 역할은 `notices` 테이블이 맡습니다.
 
 ## 스택
 
@@ -203,27 +207,30 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
 
 | 메서드·경로 | 내용 |
 |---|---|
-| `GET /v1/boards` | 게시판 목록: `boardId`, `name`, `kind`, `college`, `topic`, `updatedTopic`(지원할 때만), 전체 공지 `categories`(키, 이름, 기본 구독 여부), `fields`(제공 필드: `author`, `modifiedAt`, `hasAttachment`). 웹뷰 설정 화면과 공지 목록 필터가 씁니다 |
-| `GET /v1/notices?boards=kw,ce&category=academic&cursor=…&limit=20` | 공지 목록. 여러 게시판을 합쳐 최신 순(`coalesce(modifiedAt, postedAt)` 내림차순, 같으면 `postedAt`, `noticeId`)으로 돌려줍니다. 커서 기반 페이지네이션. `pinned=first`이면 고정 공지를 먼저 |
-| `GET /v1/notices/search?q=…&boards=…` | 제목·작성 부서 검색(`LIKE`). DB에 쌓인(보관 기간 안의) 글만 찾습니다 |
-| `GET /health` | 마지막 수집 완료 시각, DB 상태 |
+| `GET /v1/boards` | `{boards: [...]}`. 게시판마다 `boardId`, `name`, `kind`(`main`·`department`·`college`), `college`, `topic`, `external`, 전체 공지 `categories`(`key`, `name`, `topic`, `defaultSubscribed`), `fields`(`author`, `modifiedAt`, `hasAttachment`, `views`). 웹뷰 설정 화면과 공지 목록 필터가 씁니다. 수정 토픽 `updatedTopic`은 M5에서 더합니다 |
+| `GET /v1/notices?boards=kw,ce&category=academic&cursor=…&limit=20&pinned=first` | `{items: [...], nextCursor}`. 여러 게시판을 합쳐 최신 순(`coalesce(modifiedAt, postedAt)` 내림차순, 같으면 `postedAt`, `boardId`, `noticeId`)으로 돌려줍니다. `boards`를 빼면 설정의 모든 게시판, `category`는 전체 공지 카테고리 키, `limit`은 1~100(기본 20), `pinned=first`이면 고정 공지를 먼저. 마지막 페이지면 `nextCursor`가 `null` |
+| `GET /v1/notices/search?q=…&boards=…` | 목록과 같은 응답. 제목·작성 부서 검색(`LIKE`, 1~100자). DB에 쌓인(보관 기간 안의) 글만 찾습니다 |
+| `GET /health` | `{status, lastRunAt}`. DB를 읽을 수 있고 마지막 실행이 45분 안이면 200 `ok`, 아니면 503 `stale`·`db_error`. `Cache-Control: no-store` |
 
-- 공지 항목: `boardId`, `noticeId`, `title`, `url`, `category`, `author`, `postedAt`, `modifiedAt`, `hasAttachment`, `views`, `isPinned`, `external`. 게시판이 주지 않는 필드는 `null`입니다.
-- 지금 웹뷰 `kwNotice.js`가 돌려주는 필드(`number`, `category`, `title`, `link`, `hasAttachment`, `views`, `createdDate`, `modifiedDate`, `author`, 페이지별 `more`)를 모두 대체할 수 있게 합니다.
+- 공지 항목: `boardId`, `noticeId`, `title`, `url`, `category`(이름, 예: `학사`), `categoryKey`(예: `academic`), `author`, `postedAt`, `modifiedAt`, `hasAttachment`, `views`, `isPinned`, `external`. 게시판이 주지 않는 필드는 `null`로 항상 내보냅니다.
+- `fields`는 설정이 아니라 DB에 쌓인 글로 정합니다. 그 게시판 글 중 하나라도 값이 있으면 `true`입니다. 수집 전에는 모두 `false`입니다.
+- 설정에서 뺀 게시판의 글은 DB에 남아도 내보내지 않습니다. 모르는 게시판·카테고리, 잘못된 `limit`·`cursor`·`pinned`·`q`는 400 `{error}`입니다.
+- 웹뷰 `kwNotice.js` 필드와의 대응: `category` → `category`(대괄호 없음), `title` → `title`, `link` → `url`, `hasAttachment`·`views`·`author` → 같은 이름, `createdDate` → `postedAt`, `modifiedDate` → `modifiedAt`, 페이지별 `more` → `nextCursor`가 있는지. `number`(목록의 행 번호)는 대체하지 않고 글 ID `noticeId`를 씁니다.
 - 검색 API는 이 서버의 데이터로 검색하는 기능까지만 제공합니다. 웹뷰 통합 검색이 이 API를 쓸지, 지금처럼 학교 사이트 검색을 쓸지, 둘을 합칠지는 웹뷰 구현 단계에서 따로 정합니다(2026-12-16).
 - `LIKE` 검색어의 `%`, `_`는 이스케이프합니다. 검색어 최소 길이는 1자이고, 결과는 목록과 같은 순서·커서로 돌려줍니다 **(제안)**.
 - 응답에 `Cache-Control: public, max-age=60`을 둡니다. CORS는 `CORS_ORIGINS`에 둔 웹뷰 origin만 허용합니다.
 - 외부 공개 방식(리버스 프록시, 도메인, 요청 제한)은 메인테이너가 VPS에 배포하면서 정합니다.
 
 ### DB 스키마
-**(제안)** SQLite, WAL 모드, `PRAGMA user_version`으로 마이그레이션 버전을 관리합니다.
+SQLite, WAL 모드, `PRAGMA user_version`으로 마이그레이션 버전을 관리합니다. 코드보다 새 버전의 DB는 열지 않습니다. 정렬 키 `sort_date`는 `coalesce(modified_at, posted_at)` 생성 열입니다. 아래 열 구성은 **(제안)**입니다.
 
 | 테이블 | 주요 열 | 비고 |
 |---|---|---|
 | `boards` | `board_id` PK, `next_poll_at`, `consecutive_failures`, `retry_after`, `failure_alerted`, `baseline_at`, `backfill_cursor`, `last_success_at` | 기존 `BoardState`. 게시판 설정 자체는 `boards.json`에 두고 DB에는 수집 상태만 둡니다 |
 | `notices` | PK(`board_id`, `notice_id`), `title`, `url`, `category`, `author`, `posted_at`, `modified_at`, `has_attachment`, `views`, `is_pinned`, `first_seen_at`, `last_seen_at` | 인덱스: (`board_id`, 정렬 키), (`category`, 정렬 키). 검색은 `LIKE '%검색어%'`라 인덱스를 쓰지 못하지만, 보관 기간 안의 글 수(수천 건 규모)에서는 전체 스캔으로 충분합니다 |
 | `outbox` | `id` PK, `board_id`, `notice_id`, `event`, `created_at`, `attempts`, `last_error` | 유니크(`board_id`, `notice_id`, `event`)로 같은 이벤트를 합침 |
-| `daily_stats` | `date`, `board_id`, `successes`, `failures`, `sent_new`, `sent_updated` | 하루 요약 |
+| `daily_stats` | `board_id` PK, `successes`, `failures`, `sent_new`, `sent_updated` | 마지막 요약 뒤로 쌓고, 하루 요약을 보내면 비웁니다(기존 `State.stats`와 같은 방식) |
+| `meta` | `key` PK, `value` | `last_summary_date`, `last_purge_date` |
 
 `views`는 실행마다 바뀌므로 갱신만 하고 수정 판정에는 쓰지 않습니다. 지금 피드·검색 화면은 조회수를 쓰지 않지만, 디자인이 바뀔 수 있어 저장하고 API로 제공합니다(2026-12-15 결정).
 
@@ -233,14 +240,15 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
 | 게시판 | 작성일 | 수정일 | 작성 부서·작성자 | 첨부 표시 | 조회수 |
 |---|---|---|---|---|---|
 | 전체 공지 `kw` | 있음 | **있음**(날짜 단위) | 있음(예: `글로벌전략팀`) | 있음(`span.ico-file`) | 있음 |
-| A 유형(17곳) | 있음(`등록일`) | 없음 | 확인한 `ee`·`biz`·`kwpa`는 `글쓴이`, `law`는 `작성자`. 나머지는 구현 때 fixture로 확인 | 없음 | 있음 |
+| A 유형(17곳) | 있음(`등록일`) | 없음 | 17곳 모두 있음. `글쓴이`(`td.d_ck`, 등록일 앞) 또는 `작성자`(`td.d_na`, 등록일 뒤). 대부분 `관리자`이고 `english`·`law`는 `관리****`처럼 가려져 있음 | 없음 | 있음 |
 | B·B' 유형(`ce`, `cs`, `ic`, `cni`, `aicon`, `chemng`) | 있음 | 없음 | 없음(열: 번호·제목·작성일·조회수) | 없음 | 있음 |
+| 스포츠융합과학과 `sports`(B') | 있음 | 없음 | 없음 | 있음(`clip_icon.png`) | 있음 |
 | 화학과 `chem` | 있음 | 없음 | 있음(`작성자`) | 없음 | 있음 |
 | 미디어커뮤니케이션학부 `kwmedia` | 사이트맵 `lastmod`(수정일) | `lastmod` | 없음 | 없음 | 없음 |
 | 건축학과 `kwuarch` | RSS `pubDate` | 없음 | 없음 | 없음 | 없음 |
 
 - 이 결과에 따라 수정 감지는 전체 공지만 지원합니다(2026-12-16 결정). `kwmedia`는 `lastmod`가 수정일이지만 작성일이 따로 없어 새 글과 수정을 구분하기 어려우므로 수정 알림을 보내지 않습니다.
-- A·B 유형의 첨부 표시는 목록에 없습니다(fixture에서 첨부 아이콘을 찾지 못함). 해당 필드는 `null`입니다.
+- A·B 유형의 첨부 표시는 목록에 없습니다(fixture에서 첨부 아이콘을 찾지 못함). 해당 필드는 `null`입니다. `sports`만 제목 칸에 첨부 아이콘이 있어 `true`·`false`로 읽습니다(2026-12-16 M4 구현 때 확인).
 
 ### 경고와 상태 확인 (Discord)
 기존 규칙을 유지합니다.
@@ -351,7 +359,7 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
 
 매핑에 없는 카테고리가 나오면 그 글은 보내지 않고 Discord로 경고만 보냅니다. 화면의 카테고리 탭이 11개로 고정되어 있고 조사 시점에 매핑 밖의 카테고리가 없었으므로 별도 토픽은 두지 않습니다.
 
-앱은 처음에 일반·학사만 구독하고, 나머지 카테고리는 사용자가 설정에서 켤 수 있게 합니다. 기본 구독은 앱 설정이라 서버 동작에는 영향이 없습니다.
+앱은 처음에 일반·학사만 구독하고, 나머지 카테고리는 사용자가 설정에서 켤 수 있게 합니다. 기본 구독은 `boards.json`의 `defaultSubscribed`로 두고 `/v1/boards`로 앱·웹에 제공하며, 서버의 수집·발송에는 영향이 없습니다.
 
 ## 배포
 
@@ -445,14 +453,16 @@ M0~M3은 알림 전용 설계로 진행했고, 2026-12-15 범위 확장으로 M4
   - 실행 시간, 메모리, 네트워크 사용량, 학교 서버 오류 빈도
 
 ### M4. DB와 조회 API
-- [ ] `Notice`에 `author`, `modifiedAt`, `hasAttachment`, `views` 추가: 전체 공지와 A 유형·화학과 파서 fixture 테스트 → 구현(게시판이 주지 않는 필드는 `null`)
-- [ ] `Database`: 연결, WAL, `user_version` 마이그레이션 테스트 → 구현
-- [ ] `NoticeRepository`: upsert(처음 본 시각·마지막으로 본 시각), 게시판·카테고리별 목록, 커서 페이지네이션, `LIKE` 검색(`%`·`_` 이스케이프), 보관 정리(365일) 테스트 → 구현
-- [ ] `BoardStateRepository`, `OutboxRepository`: 기존 `State`의 수집 상태·backoff·대기열을 테이블로 옮김
-- [ ] `ChangeDetector`: DB 기반 새 글 판정, 기준선, 작성일 가드, aicon 겹침(기존 `NewNoticeDetector` 테스트를 DB 기반으로 옮김)
-- [ ] `CollectRunner`: 기존 `NoticeRunner` 시나리오 테스트를 DB 기반으로 옮김. 공지 저장과 대기열 기록을 한 트랜잭션으로
-- [ ] API: `/v1/boards`, `/v1/notices`, `/v1/notices/search`, `/health` 테스트 → 구현. 응답 모델을 웹뷰 `kwNotice.js` 필드와 대조. `CORS_ORIGINS`
-- [ ] `state/`, `SeenIds` 제거
+- [x] `Notice`에 `author`, `modifiedAt`, `hasAttachment`, `views` 추가: 전체 공지, A 유형, B·B' 유형(조회수, `sports` 첨부), 화학과 파서 fixture 테스트 → 구현(게시판이 주지 않는 필드는 `null`)
+- [x] `Database`: 연결, WAL, `user_version` 마이그레이션, 트랜잭션 롤백, 새 버전 DB 거부 테스트 → 구현(`org.xerial:sqlite-jdbc` 3.55.0.0)
+- [x] `NoticeRepository`: upsert(처음 본 시각·마지막으로 본 시각), 게시판·카테고리별 목록, 커서 페이지네이션, 고정 공지 먼저, `LIKE` 검색(`%`·`_` 이스케이프), 보관 정리 테스트 → 구현
+- [x] `BoardStateRepository`, `OutboxRepository`, `StatsRepository`: 기존 `State`의 수집 상태·backoff·대기열·하루 통계를 테이블로 옮김. 같은 이벤트는 대기열에서 합치고, 실패한 항목은 시도 횟수와 오류를 남김
+- [x] `ChangeDetector`: DB 기반 새 글 판정, 기준선(`boards.baseline_at`이 없을 때), 작성일 가드, aicon 겹침. 학과 글과 겹치는 aicon 글은 aicon 글로 저장하지 않고, 페이지 넘김에서는 아는 글로 봅니다
+- [x] `CollectRunner`: 기존 `NoticeRunner` 시나리오 테스트를 DB 기반으로 옮김. 공지 저장·대기열·수집 상태·통계를 게시판마다 한 트랜잭션으로. `kwmedia`는 새 글 때 읽은 상세 페이지 제목을 계속 유지. 보관 정리는 하루 한 번
+- [x] API: `/v1/boards`, `/v1/notices`, `/v1/notices/search`, `/health` 테스트 → 구현(Ktor Server 3.5.0, CIO 엔진). 응답 모델을 웹뷰 `kwNotice.js` 필드와 대조. `CORS_ORIGINS`, `Cache-Control`
+- [x] 설정: `RETENTION`, `API_PORT`, `CORS_ORIGINS` 추가, 코드에 남아 있던 `QUIET_HOURS` 기본값 `true`를 PLAN대로 `false`로 고침. `boards.json` 카테고리에 `defaultSubscribed`(일반·학사)
+- [x] `state/`, `SeenIds` 제거. last-run 기록은 `LastRunFile`로 분리
+- [x] 로컬 실행 확인: 빈 게시판 설정으로 `installDist` 실행 파일을 띄워 `notice.db`·`last-run` 생성, `/health` 200, `/v1/boards`, 잘못된 `limit`의 400을 확인. 조회 주기는 M5 전까지 기존 `POLL_INTERVAL`(전체 15분 일괄)을 씁니다
 
 ### M5. 수정 감지, 글마다 발송, 게시판별 주기, 페이지 넘김, backfill
 - [ ] 수정 판정 테스트 → 구현: 전체 공지만 수정 이벤트, 수정일 변경, 같은 날 여러 번 수정, 대기열에서 합치기, 기준선·backfill에서는 이벤트 없음. 학과·단과대와 `kwmedia`는 제목·`lastmod`가 바뀌어도 DB만 갱신

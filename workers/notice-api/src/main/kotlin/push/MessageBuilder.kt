@@ -4,8 +4,8 @@ import board.Board
 import board.BoardType
 import board.KwCategory
 import board.Notice
+import board.isExternalUrl
 import board.pageUrl
-import java.net.URI
 
 class MessageBuilder(private val maxTitleLength: Int = 100) {
     fun build(board: Board, category: KwCategory?, notices: List<Notice>): PushMessage {
@@ -23,7 +23,7 @@ class MessageBuilder(private val maxTitleLength: Int = 100) {
             put("noticeId", if (single) latest.id else "")
             put("title", latestTitle)
             put("url", url)
-            put("external", isExternal(url).toString())
+            put("external", isExternalUrl(url).toString())
         }
         return PushMessage(
             topic = topic,
@@ -38,14 +38,5 @@ class MessageBuilder(private val maxTitleLength: Int = 100) {
         board.listUrl != null -> board.listUrl
         board.type == BoardType.WIX_SITEMAP -> latest.url.substringBeforeLast('/')
         else -> board.pageUrl(1)
-    }
-
-    private fun isExternal(url: String): Boolean {
-        val host = runCatching { URI(url).host }.getOrNull()?.lowercase() ?: return true
-        return host != SCHOOL_DOMAIN && !host.endsWith(".$SCHOOL_DOMAIN")
-    }
-
-    private companion object {
-        const val SCHOOL_DOMAIN = "kw.ac.kr"
     }
 }

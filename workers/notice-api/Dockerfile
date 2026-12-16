@@ -15,5 +15,6 @@ COPY --from=build /src/build/install/kw-klas-plus-notice /app
 COPY deploy/healthcheck.sh /app/healthcheck.sh
 ENV TZ=Asia/Seoul \
     STATE_DIR=/data
+EXPOSE 8080
 USER 10001
 ENTRYPOINT ["/app/bin/kw-klas-plus-notice"]

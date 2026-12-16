@@ -26,6 +26,7 @@ data class KwCategory(
     val srCategoryId: Int,
     val key: String,
     val topic: String,
+    val defaultSubscribed: Boolean = false,
 )
 
 @Serializable
