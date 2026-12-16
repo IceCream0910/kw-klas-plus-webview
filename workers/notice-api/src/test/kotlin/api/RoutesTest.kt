@@ -68,7 +68,7 @@ class RoutesTest {
         val categories = kw.getValue("categories").jsonArray.map { it.jsonObject }
         assertEquals(11, categories.size)
         assertEquals(
-            listOf("general" to "true", "academic" to "true", "student" to "false"),
+            listOf("general" to "false", "academic" to "true", "student" to "false"),
             categories.take(3).map { it.str("key") to it.str("defaultSubscribed") },
         )
         assertEquals("notice-kw-academic", categories[1].str("topic"))
@@ -81,9 +81,19 @@ class RoutesTest {
         assertEquals("false", ce.str("external"))
         assertEquals(mapOf("author" to "false", "modifiedAt" to "false", "hasAttachment" to "false", "views" to "true"), ce.fields())
         assertEquals(JsonArray(emptyList()), ce.getValue("categories"))
+        assertEquals(listOf("컴퓨터정보공학부"), ce.strings("departments"))
+        assertEquals(listOf("경영학부", "국제통상학부"), boards.single { it.str("boardId") == "biz" }.strings("departments"))
+        assertEquals(emptyList<String>(), kw.strings("departments"))
+
+        val unboarded = response.json().jsonObject.getValue("departmentsWithoutBoard").jsonArray.map { it.jsonObject }
+        assertEquals(9, unboarded.size)
+        assertEquals("chss", unboarded.single { it.str("name") == "동북아문화산업학부" }.str("college"))
+        assertNull(unboarded.single { it.str("name") == "수학과" }.str("college"))
 
         assertEquals("true", boards.single { it.str("boardId") == "kwmedia" }.str("external"))
     }
+
+    private fun JsonObject.strings(key: String) = getValue(key).jsonArray.map { it.jsonPrimitive.content }
 
     private fun JsonObject.fields() = getValue("fields").jsonObject.mapValues { it.value.jsonPrimitive.content }
 

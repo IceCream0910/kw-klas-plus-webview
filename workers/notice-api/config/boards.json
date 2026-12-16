@@ -11,8 +11,7 @@
           "name": "일반",
           "srCategoryId": 0,
           "key": "general",
-          "topic": "notice-kw-general",
-          "defaultSubscribed": true
+          "topic": "notice-kw-general"
         },
         {
           "name": "학사",
@@ -302,7 +301,8 @@
       "kind": "department",
       "type": "type-a",
       "url": "https://biz.kw.ac.kr/community/notice.php",
-      "topic": "notice-biz"
+      "topic": "notice-biz",
+      "departments": ["경영학부", "국제통상학부"]
     },
     {
       "boardId": "kwlife",
@@ -310,7 +310,8 @@
       "kind": "department",
       "type": "type-a",
       "url": "https://kwlife.kw.ac.kr/notice/notice.php",
-      "topic": "notice-kwlife"
+      "topic": "notice-kwlife",
+      "departments": ["금융부동산법무학과", "게임콘텐츠학과", "스마트전기전자학과", "스포츠상담재활학과"]
     },
     {
       "boardId": "ingenium",
@@ -320,5 +321,16 @@
       "url": "https://ingenium.kw.ac.kr/inform/notice.php",
       "topic": "notice-ingenium"
     }
+  ],
+  "departmentsWithoutBoard": [
+    { "name": "환경공학과", "college": null },
+    { "name": "동북아문화산업학부", "college": "chss" },
+    { "name": "수학과", "college": null },
+    { "name": "전자바이오물리학과", "college": null },
+    { "name": "정보콘텐츠학과", "college": null },
+    { "name": "국제학부", "college": null },
+    { "name": "자산관리학과", "college": null },
+    { "name": "글로벌지속가능융합학과", "college": null },
+    { "name": "지능형로봇학과", "college": "aicon" }
   ]
 }

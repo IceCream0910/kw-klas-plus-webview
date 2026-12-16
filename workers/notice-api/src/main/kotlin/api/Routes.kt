@@ -67,7 +67,12 @@ fun Application.noticeApi(context: ApiContext) {
         if (context.docs) swaggerUI(path = "docs", swaggerFile = "openapi.yaml")
         get("/v1/boards") {
             val fields = withContext(Dispatchers.IO) { context.db.read { context.notices.providedFields(it) } }
-            call.respondCached(BoardsResponse(context.config.boards.map { it.toDto(fields[it.boardId] ?: ProvidedFields.NONE) }))
+            call.respondCached(
+                BoardsResponse(
+                    boards = context.config.boards.map { it.toDto(fields[it.boardId] ?: ProvidedFields.NONE) },
+                    departmentsWithoutBoard = context.config.departmentsWithoutBoard.map { DepartmentWithoutBoardDto(it.name, it.college) },
+                ),
+            )
         }
         get("/v1/notices") {
             call.respondNotices(context, boards) { params, query -> query.copy(categories = categoryNames(params, context.config)) }
@@ -152,6 +157,7 @@ private fun Board.toDto(fields: ProvidedFields) = BoardDto(
     topic = topic,
     external = isExternalUrl(url),
     categories = categories.map { CategoryDto(it.key, it.name, it.topic, MessageBuilder.updatedTopic(it.topic), it.defaultSubscribed) },
+    departments = departmentNames,
     fields = FieldsDto(fields.author, fields.modifiedAt, fields.hasAttachment, fields.views),
 )
 

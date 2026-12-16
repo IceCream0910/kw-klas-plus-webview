@@ -1,6 +1,8 @@
 package board
 
 import java.io.File
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlin.time.Duration.Companion.minutes
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,8 +35,64 @@ class BoardConfigTest {
     }
 
     @Test
-    fun `앱이 처음 구독할 카테고리는 일반과 학사다`() {
-        assertEquals(listOf("general", "academic"), config.board("kw").categories.filter { it.defaultSubscribed }.map { it.key })
+    fun `앱이 처음 구독할 카테고리는 학사다`() {
+        assertEquals(listOf("academic"), config.board("kw").categories.filter { it.defaultSubscribed }.map { it.key })
+    }
+
+    @Test
+    fun `학과 게시판은 그 게시판을 쓰는 학과 이름을 갖는다`() {
+        assertEquals(listOf("컴퓨터정보공학부"), config.board("ce").departmentNames)
+        assertEquals(listOf("경영학부", "국제통상학부"), config.board("biz").departmentNames)
+        assertEquals(listOf("금융부동산법무학과", "게임콘텐츠학과", "스마트전기전자학과", "스포츠상담재활학과"), config.board("kwlife").departmentNames)
+        assertEquals(emptyList<String>(), config.board("kw").departmentNames)
+        assertEquals(emptyList<String>(), config.board("aicon").departmentNames)
+    }
+
+    @Test
+    fun `게시판이 없는 학과는 대신 구독할 단과대 게시판을 갖는다`() {
+        val colleges = config.departmentsWithoutBoard.associate { it.name to it.college }
+        assertEquals(9, colleges.size)
+        assertEquals("chss", colleges["동북아문화산업학부"])
+        assertEquals("aicon", colleges["지능형로봇학과"])
+        assertNull(colleges["수학과"])
+    }
+
+    @Test
+    fun `KLAS 개설 학과 목록의 모든 학과를 게시판이나 게시판 없는 학과로 찾는다`() {
+        val known = config.boards.flatMap { it.departmentNames } + config.departmentsWithoutBoard.map { it.name }
+        val klas = Json.decodeFromString<List<KlasDepartment>>(File("src/test/resources/fixtures/klas/departments-2026-2.json").readText())
+        assertEquals(emptyList<String>(), klas.map { it.department }.filter { it !in known })
+    }
+
+    @Serializable
+    private data class KlasDepartment(val college: String, val department: String)
+
+    @Test
+    fun `학과 이름은 한 곳에만 둔다`() {
+        val error = assertFailsWith<IllegalArgumentException> {
+            BoardConfig.load(json(department("ce", departments = listOf("컴퓨터정보공학부")), department("cs", departments = listOf("컴퓨터정보공학부"))))
+        }
+        assertTrue("학과 중복: 컴퓨터정보공학부" in error.message!!, error.message)
+        val unboarded = assertFailsWith<IllegalArgumentException> {
+            BoardConfig.load(json(department("ce")) { """[{"name": "ce", "college": null}]""" })
+        }
+        assertTrue("학과 중복: ce" in unboarded.message!!, unboarded.message)
+    }
+
+    @Test
+    fun `학과 이름은 학과 게시판에만 두고 게시판 없는 학과는 있는 단과대를 가리켜야 한다`() {
+        val college = """
+            {"boardId": "aicon", "name": "인공지능융합대학", "kind": "college", "type": "type-b",
+             "url": "https://aicon.kw.ac.kr/administration/notice.php", "topic": "notice-aicon", "siteType": "",
+             "departments": ["인공지능융합대학"]}
+        """
+        val error = assertFailsWith<IllegalArgumentException> {
+            BoardConfig.load(json(college, department("ce")) { """[{"name": "수학과", "college": "ce"}, {"name": "환경공학과", "college": "nope"}, {"name": " ", "college": null}]""" })
+        }
+        assertTrue("aicon: 학과 이름은 학과 게시판에만 둡니다" in error.message!!, error.message)
+        assertTrue("수학과: college ce는 단과대 게시판이 아닙니다" in error.message!!, error.message)
+        assertTrue("환경공학과: college nope이 없습니다" in error.message!!, error.message)
+        assertTrue("학과 이름이 비어 있습니다" in error.message!!, error.message)
     }
 
     @Test
@@ -152,12 +210,20 @@ class BoardConfigTest {
         assertTrue("aicon: excludeIdsFrom ce와 조회 주기가 다릅니다" in error.message!!, error.message)
     }
 
-    private fun department(boardId: String, topic: String = "notice-$boardId", college: String? = null, interval: String? = null) = """
+    private fun department(
+        boardId: String,
+        topic: String = "notice-$boardId",
+        college: String? = null,
+        interval: String? = null,
+        departments: List<String>? = null,
+    ) = """
         {"boardId": "$boardId", "name": "$boardId", "kind": "department", "type": "type-b",
          "url": "https://$boardId.kw.ac.kr/department_office/lecture.php", "topic": "$topic", "siteType": "1"
          ${college?.let { """, "college": "$it"""" } ?: ""}
-         ${interval?.let { """, "pollInterval": "$it"""" } ?: ""}}
+         ${interval?.let { """, "pollInterval": "$it"""" } ?: ""}
+         ${departments?.let { list -> """, "departments": [${list.joinToString(",") { "\"$it\"" }}]""" } ?: ""}}
     """
 
-    private fun json(vararg boards: String) = """{"boards": [${boards.joinToString(",")}]}"""
+    private fun json(vararg boards: String, departmentsWithoutBoard: () -> String = { "[]" }) =
+        """{"boards": [${boards.joinToString(",")}], "departmentsWithoutBoard": ${departmentsWithoutBoard()}}"""
 }

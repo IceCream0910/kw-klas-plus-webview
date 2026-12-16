@@ -12,6 +12,7 @@
 - **수집**: 전체 공지와 학과·단과대학 게시판 27곳을 게시판별 주기로 조회해 공지 목록을 DB에 쌓습니다(아래 [게시판 목록](#게시판-목록)).
 - **알림**: 새 글은 FCM 토픽으로 보냅니다. 전체 공지의 수정된 글은 수정 알림 토픽으로 따로 보내서 사용자가 골라 구독합니다. 알림은 글 하나에 하나씩 보내고, 여러 알림을 묶어 보이는 것은 OS 알림 그룹에 맡깁니다(2026-12-16 결정).
 - **조회 API**: 피드 카드, KLAS+ 자체 공지 목록 페이지(학교·학과·단과대 통합), 게시판 목록, 검색에 쓸 읽기 전용 REST API를 제공합니다. 웹뷰 백엔드(`pages/api/crawler/kwNotice.js`)가 학교 사이트를 따로 크롤링하는 중복을 없앱니다.
+- **키워드 알림**: 제목에 사용자가 고른 키워드(예: `수강신청`)가 들어간 글만 받는 알림을 이번 범위에 넣습니다(2026-12-16 결정, [#133](https://github.com/IceCream0910/kw-klas-plus/issues/133) yjyoon-dev 님 제안). 방식은 아래 [키워드 알림](#키워드-알림)과 「정할 것」에서 정합니다.
 - 서버는 사용자 정보를 저장하지 않습니다. 구독 관리는 FCM 토픽에 맡깁니다. API에는 로그인이 없습니다.
 - 배포 환경(CI/CD, 리버스 프록시, 도메인, 컨테이너 네트워크)은 메인테이너가 VPS에 배포하면서 정합니다. 이 저장소는 특정 배포 환경에 묶이지 않게 `Dockerfile`과 환경변수·설정 명세까지만 제공합니다(2026-12-16 결정).
 
@@ -197,6 +198,17 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
 - 발송 대기열(`outbox` 테이블)은 알림 하나를 보낼 때마다 그 항목을 지우고 커밋합니다. 일시적 오류는 남겨 다음 실행에서 다시 보내고, 영구 오류는 경고하고 지웁니다(기존 규칙).
 - `DRY_RUN=true`이면 발송 대신 로그만 남기고 대기열은 보낸 것처럼 지웁니다.
 
+### 키워드 알림
+이번 범위에 넣되 방식은 정하지 않았습니다. 검사 대상은 제목뿐입니다(본문을 수집하지 않음). 지금의 토픽 구조와 payload `v1`은 어느 방식을 붙여도 그대로 둘 수 있게 유지합니다. 후보:
+
+| 방식 | 내용 | 한계 |
+|---|---|---|
+| 정해 둔 키워드 토픽 | 서버 설정의 키워드 목록과 제목을 맞춰 `notice-keyword-<key>`로도 보냄. 목록은 API로 제공 | 사용자가 키워드를 직접 넣을 수 없음 |
+| 서버가 키워드 문자열만 저장 | 앱이 정규화한 키워드의 해시로 토픽(`notice-keyword-<hash>`)을 구독하고, 키워드 문자열만 서버에 등록(기기 토큰·계정 없음). 서버는 등록된 키워드와 제목을 맞춰 그 토픽으로 보냄 | 쓰기 API와 남용 방지(길이·개수·요청 제한)가 필요함. 구독자 수를 알 수 없어 앱이 주기적으로 다시 등록하고 오래 등록되지 않은 키워드를 지워야 함. 등록 뒤의 글부터만 알림 |
+| 기기에서 거르기 | 게시판 토픽을 구독하고 앱이 제목을 보고 표시 여부를 정함 | Android는 data-only 메시지로 바꿔야 하고, 표시하지 않는 high priority 메시지가 많으면 FCM이 우선순위를 낮출 수 있음. iOS는 알림을 숨기려면 Apple 승인이 필요한 `com.apple.developer.usernotifications.filtering` 권한이 있어야 하고, silent push는 전달이 보장되지 않음 |
+
+- 게시판 토픽과 키워드 토픽을 함께 구독하면 같은 글이 두 번 옵니다. 글 단위 collapse key가 같아 표시는 하나로 합쳐지지만 소리·진동은 두 번 날 수 있습니다.
+
 ### 메시지 형식
 - notification과 data를 함께 보냅니다.
 - data payload **(제안)**: `{v, event, boardId, category, noticeId, title, url, external}`
@@ -218,7 +230,7 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
 
 | 메서드·경로 | 내용 |
 |---|---|
-| `GET /v1/boards` | `{boards: [...]}`. 게시판마다 `boardId`, `name`, `kind`(`main`·`department`·`college`), `college`, `topic`, `external`, 전체 공지 `categories`(`key`, `name`, `topic`, `updatedTopic`, `defaultSubscribed`), `fields`(`author`, `modifiedAt`, `hasAttachment`, `views`). 웹뷰 설정 화면과 공지 목록 필터가 씁니다 |
+| `GET /v1/boards` | `{boards: [...], departmentsWithoutBoard: [...]}`. 게시판마다 `boardId`, `name`, `kind`(`main`·`department`·`college`), `college`, `topic`, `external`, 전체 공지 `categories`(`key`, `name`, `topic`, `updatedTopic`, `defaultSubscribed`), 학과 게시판 `departments`(그 게시판을 쓰는 학과 이름), `fields`(`author`, `modifiedAt`, `hasAttachment`, `views`). `departmentsWithoutBoard`는 게시판 없는 학과의 `name`과 대신 구독할 단과대 `college`(없으면 `null`). 웹뷰 설정 화면, 공지 목록 필터, 학과 기본 구독이 씁니다 |
 | `GET /v1/notices?boards=kw,ce&category=academic&cursor=…&limit=20&pinned=first` | `{items: [...], nextCursor}`. 여러 게시판을 합쳐 최신 순(`coalesce(modifiedAt, postedAt)` 내림차순, 같으면 `postedAt`, `boardId`, `noticeId`)으로 돌려줍니다. `boards`를 빼면 설정의 모든 게시판, `category`는 전체 공지 카테고리 키, `limit`은 1~100(기본 20), `pinned=first`이면 고정 공지를 먼저. 마지막 페이지면 `nextCursor`가 `null` |
 | `GET /v1/notices/search?q=…&boards=…` | 목록과 같은 응답. 제목·작성 부서 검색(`LIKE`, 1~100자). DB에 쌓인(보관 기간 안의) 글만 찾습니다 |
 | `GET /health` | `{status, lastRunAt}`. DB를 읽을 수 있고 마지막 실행이 45분 안이면 200 `ok`, 아니면 503 `stale`·`db_error`. `Cache-Control: no-store` |
@@ -360,7 +372,7 @@ SQLite, WAL 모드, `PRAGMA user_version`으로 마이그레이션 버전을 관
 
 | 카테고리 | `srCategoryId` | 토픽 | 앱 기본 구독 |
 |---|---|---|---|
-| 일반 | 0 | `notice-kw-general` | 켜짐 |
+| 일반 | 0 | `notice-kw-general` | |
 | 학사 | 1 | `notice-kw-academic` | 켜짐 |
 | 학생 | 2 | `notice-kw-student` | |
 | 봉사 | 3 | `notice-kw-volunteer` | |
@@ -374,7 +386,17 @@ SQLite, WAL 모드, `PRAGMA user_version`으로 마이그레이션 버전을 관
 
 매핑에 없는 카테고리가 나오면 그 글은 보내지 않고 Discord로 경고만 보냅니다. 화면의 카테고리 탭이 11개로 고정되어 있고 조사 시점에 매핑 밖의 카테고리가 없었으므로 별도 토픽은 두지 않습니다.
 
-앱은 처음에 일반·학사만 구독하고, 나머지 카테고리는 사용자가 설정에서 켤 수 있게 합니다. 기본 구독은 `boards.json`의 `defaultSubscribed`로 두고 `/v1/boards`로 앱·웹에 제공하며, 서버의 수집·발송에는 영향이 없습니다.
+**기본 구독**(2026-12-16 결정): 앱은 처음에 전체 공지 학사와 사용자의 학과·단과대 게시판만 구독하고, 나머지는 사용자가 설정에서 켭니다. 전체 공지는 글이 많아 일반 카테고리까지 켜 두면 알림이 부담스러울 수 있어 일반을 기본에서 뺐습니다(이전에는 일반·학사).
+
+- 전체 공지 카테고리의 기본값은 `boards.json`의 `defaultSubscribed`로 두고 `/v1/boards`로 앱·웹에 제공합니다. 서버의 수집·발송에는 영향이 없습니다.
+- 학과·단과대 기본 구독(2026-12-17): 학과 이름 데이터는 서버가 두고, 사용자 학과와 맞추는 일은 웹이 합니다.
+  - 서버: `boards.json`의 학과 게시판 `departments`(없으면 게시판 `name`)와 `departmentsWithoutBoard`(게시판 없는 학과 9곳과 대신 구독할 단과대)를 `/v1/boards`로 제공합니다. 학과 이름 중복, 학과가 아닌 게시판의 `departments`, 없는 단과대 참조는 시작할 때 거부합니다. 게시판을 더하거나 학과가 바뀌면 이 파일만 고칩니다.
+  - 웹: KLAS 학적 정보의 `hakgwa`(예: `컴퓨터정보공학부 지능정보전공`)에서 첫 공백 앞까지를 학과 이름으로 보고 위 목록에서 찾습니다. 학과 게시판이 있으면 그 게시판과 소속 단과대 게시판을, 게시판 없는 학과는 적어 둔 단과대 게시판을 구독합니다. 찾지 못하거나 `gubun`이 `학부`가 아니면 학사만 구독하고 설정에서 직접 고르게 합니다.
+  - 학과 코드는 쓰지 않습니다. 학적의 `hakgwaCode`(예: `3I02`)는 전체 목록을 구할 곳이 없고, 강의 개설 학과 목록의 `classCode`(예: `I020`)는 다른 체계입니다.
+  - 학과 이름은 KLAS 강의 개설 학과 목록(2026년 2학기 `CmmnHakgwaList.do`의 `openMajorNameSub`, 36곳)으로 맞췄고 `src/test/resources/fixtures/klas/departments-2026-2.json`에 이름만 저장해 테스트합니다. 학적 이름과 같은지는 컴퓨터정보공학부 한 곳만 확인했습니다. 학과 개편 전 이름으로 학적이 남은 학생은 찾지 못할 수 있으며, 이때는 위의 학사만 구독하는 동작을 따릅니다.
+  - 대응: 36곳 중 22곳은 게시판 이름과 같고, `biz`(경영학부·국제통상학부)와 `kwlife`(참빛인재대학 4개 학과)는 `departments`로 잇습니다. 게시판 없는 9곳은 환경공학과, 동북아문화산업학부(→ `chss`), 수학과, 전자바이오물리학과, 정보콘텐츠학과, 국제학부, 자산관리학과, 글로벌지속가능융합학과, 지능형로봇학과(→ `aicon`)입니다.
+- 수정 알림(`-updated`) 토픽을 처음부터 구독할지는 정하지 않았습니다(「정할 것」).
+- 참고: KW 알리미(kw-service)는 전체 공지를 새 글·수정 토픽 두 개로만 나누고 첫 실행 때 모든 토픽을 구독했습니다. 학과 게시판 알림은 없었고 전체 공지, SW중심대학사업단, 기숙사만 다뤘습니다(2026-12-16, `kw-notice-android-v2`, `kw-notice-ios-v1`, `kw-notice-lambda` 코드로 확인).
 
 ## 배포
 
@@ -508,7 +530,9 @@ M0~M3은 알림 전용 설계로 진행했고, 2026-12-15 범위 확장으로 M4
 - [ ] 새 ADR: 공개 공지 서버 푸시(토픽, payload `v1`, 수정 알림, 글마다 발송). ADR-011("서버 푸시 미도입", 마감 할 일 알림)은 그대로 둡니다. `docs/ARCHITECTURE.md`에 API 응답 모델과 payload 계약
 - [ ] Firebase 프로젝트, Android/iOS 앱 등록, APNs 키(메인테이너)
 - [ ] 앱: 토픽 구독/해제 Bridge, 알림 탭으로 공지 열기(학교 공지는 기존 인앱 화면, `external`이면 Bridge 없는 별도 인앱 WebView), Android 채널 `notice`·`notice-updated`, iOS `thread-id`
-- [ ] 웹뷰: 설정 화면(게시판·카테고리·수정 알림 선택, `/v1/boards`), 피드 학교 공지 카드 데이터 소스를 `/v1/notices`로 교체, KLAS+ 자체 공지 목록 페이지
+- [ ] 기본 구독: 전체 공지 학사 + 사용자의 학과·단과대. 서버 쪽(일반 `defaultSubscribed` 끔, 학과 이름·게시판 없는 학과 제공)은 반영함(2026-12-17). 웹의 `hakgwa` 맞추기와 첫 구독이 남음
+- [ ] 키워드 알림: 방식 결정 후 서버(매칭·토픽, 필요하면 등록 API)와 앱·웹(키워드 설정 화면) 구현
+- [ ] 웹뷰: 설정 화면(게시판·카테고리·수정 알림·키워드 선택, `/v1/boards`), 피드 학교 공지 카드 데이터 소스를 `/v1/notices`로 교체, KLAS+ 자체 공지 목록 페이지
 - [ ] 웹뷰 통합 검색과 `/v1/notices/search` 연동 방식 결정(서버 API / 현행 학교 사이트 검색 / 결합)과 적용
 - [ ] 웹뷰 `pages/api/crawler/kwNotice.js`의 학교 사이트 크롤링 제거
 
@@ -525,3 +549,5 @@ M0~M3은 알림 전용 설계로 진행했고, 2026-12-15 범위 확장으로 M4
 | 웹뷰 저장소 이관 시점(어느 단계까지 마친 뒤)과 모노레포 안 폴더 위치 | 이관 방식(이력 보존, webview 하위 폴더)에 동의하는 답변을 #133에 남겼습니다(2026-12-16). 구현을 마치고 이관할 수 있는 시점에 알리고 정합니다 |
 | 웹뷰 통합 검색에서 서버 검색 API를 쓸지, 학교 사이트 검색을 유지할지, 둘을 합칠지 | 웹뷰 구현 단계(M8)에서 따로 논의합니다. 서버는 그 전에 검색 API만 제공합니다 |
 | API 문서를 OpenAPI 명세(`openapi.yaml`)와 Swagger UI(기본 꺼짐)로 둘지, 응답 모델의 기준 문서를 이 명세로 할지 | 명세와 대조 테스트는 (제안)으로 먼저 넣었습니다 |
+| 키워드 알림 방식(정해 둔 키워드 토픽 / 서버가 키워드 문자열만 저장 / 기기에서 거르기) | 이번 범위에 포함하기로 결정함(2026-12-16). 방식은 미정 |
+| 수정 알림 토픽을 처음부터 구독할지 | 미정. 참고로 KW 알리미는 첫 실행 시 구독함 |

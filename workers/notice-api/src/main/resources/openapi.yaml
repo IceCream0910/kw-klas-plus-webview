@@ -141,17 +141,22 @@ components:
     BoardsResponse:
       type: object
       additionalProperties: false
-      required: [boards]
+      required: [boards, departmentsWithoutBoard]
       properties:
         boards:
           type: array
           items:
             $ref: "#/components/schemas/Board"
+        departmentsWithoutBoard:
+          type: array
+          description: 학과 공지 게시판이 없는 학과. 앱·웹이 사용자의 학과로 기본 구독을 정할 때 씁니다.
+          items:
+            $ref: "#/components/schemas/DepartmentWithoutBoard"
 
     Board:
       type: object
       additionalProperties: false
-      required: [boardId, name, kind, college, topic, external, categories, fields]
+      required: [boardId, name, kind, college, topic, external, categories, departments, fields]
       properties:
         boardId:
           type: string
@@ -180,8 +185,27 @@ components:
           description: 전체 공지 카테고리. 다른 게시판은 빈 배열입니다.
           items:
             $ref: "#/components/schemas/Category"
+        departments:
+          type: array
+          description: 이 게시판을 학과 공지로 쓰는 학과 이름. 학과 게시판에만 있고 다른 게시판은 빈 배열입니다. 앱·웹은 KLAS 학적의 학과 이름(전공 앞부분)과 맞춰 기본 구독을 정합니다.
+          items:
+            type: string
+          examples: [[경영학부, 국제통상학부]]
         fields:
           $ref: "#/components/schemas/ProvidedFields"
+
+    DepartmentWithoutBoard:
+      type: object
+      additionalProperties: false
+      required: [name, college]
+      properties:
+        name:
+          type: string
+          examples: [지능형로봇학과]
+        college:
+          type: [string, "null"]
+          description: 대신 구독할 단과대 게시판 ID. 단과대 게시판도 없으면 `null`입니다.
+          examples: [aicon]
 
     Category:
       type: object

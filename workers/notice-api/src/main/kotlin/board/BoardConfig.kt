@@ -5,12 +5,13 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 @Serializable
-data class BoardConfig(val boards: List<Board>) {
+data class BoardConfig(val boards: List<Board>, val departmentsWithoutBoard: List<DepartmentWithoutBoard> = emptyList()) {
     fun board(boardId: String): Board = boards.single { it.boardId == boardId }
 
     fun validate(): List<String> = buildList {
         val byId = boards.groupBy { it.boardId }
         byId.filterValues { it.size > 1 }.keys.forEach { add("boardId 중복: $it") }
+        addAll(departmentErrors(byId))
         boards.forEach { board ->
             addAll(board.topicErrors())
             if (!Charset.isSupported(board.charset)) add("${board.boardId}: 지원하지 않는 charset ${board.charset}")
@@ -36,6 +37,23 @@ data class BoardConfig(val boards: List<Board>) {
                 }
             }
         }
+    }
+
+    private fun departmentErrors(byId: Map<String, List<Board>>): List<String> = buildList {
+        boards.filter { it.departments.isNotEmpty() && it.kind != BoardKind.DEPARTMENT }
+            .forEach { add("${it.boardId}: 학과 이름은 학과 게시판에만 둡니다") }
+        departmentsWithoutBoard.forEach { department ->
+            department.college?.let { id ->
+                val college = byId[id]?.first()
+                when {
+                    college == null -> add("${department.name}: college ${id}이 없습니다")
+                    college.kind != BoardKind.COLLEGE -> add("${department.name}: college ${id}는 단과대 게시판이 아닙니다")
+                }
+            }
+        }
+        val names = boards.flatMap { it.departmentNames } + departmentsWithoutBoard.map { it.name }
+        if (names.any { it.isBlank() }) add("학과 이름이 비어 있습니다")
+        names.groupBy { it }.filterValues { it.size > 1 }.keys.forEach { add("학과 중복: $it") }
     }
 
     private fun Board.topicErrors(): List<String> = buildList {

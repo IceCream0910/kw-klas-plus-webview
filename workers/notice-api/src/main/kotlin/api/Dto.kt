@@ -3,7 +3,7 @@ package api
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class BoardsResponse(val boards: List<BoardDto>)
+data class BoardsResponse(val boards: List<BoardDto>, val departmentsWithoutBoard: List<DepartmentWithoutBoardDto>)
 
 @Serializable
 data class BoardDto(
@@ -14,8 +14,12 @@ data class BoardDto(
     val topic: String?,
     val external: Boolean,
     val categories: List<CategoryDto>,
+    val departments: List<String>,
     val fields: FieldsDto,
 )
+
+@Serializable
+data class DepartmentWithoutBoardDto(val name: String, val college: String?)
 
 @Serializable
 data class CategoryDto(val key: String, val name: String, val topic: String, val updatedTopic: String, val defaultSubscribed: Boolean)

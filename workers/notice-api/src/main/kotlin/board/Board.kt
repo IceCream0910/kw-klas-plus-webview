@@ -31,6 +31,10 @@ data class KwCategory(
     val defaultSubscribed: Boolean = false,
 )
 
+// 학과 게시판이 없는 학과. college는 대신 구독할 단과대 게시판이고 없으면 null.
+@Serializable
+data class DepartmentWithoutBoard(val name: String, val college: String? = null)
+
 @Serializable
 data class Board(
     val boardId: String,
@@ -46,7 +50,11 @@ data class Board(
     val excludeIdsFrom: List<String> = emptyList(),
     val categories: List<KwCategory> = emptyList(),
     @SerialName("pollInterval") val pollIntervalText: String? = null,
+    val departments: List<String> = emptyList(),
 ) {
+    val departmentNames: List<String>
+        get() = departments.ifEmpty { if (kind == BoardKind.DEPARTMENT) listOf(name) else emptyList() }
+
     fun categoryByName(name: String): KwCategory? = categories.firstOrNull { it.name == name }
 
     val pollInterval: Duration
