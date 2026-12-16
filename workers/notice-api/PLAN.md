@@ -5,17 +5,18 @@
 - 기능 제안 이슈: [IceCream0910/kw-klas-plus#133](https://github.com/IceCream0910/kw-klas-plus/issues/133)
 - 앱: [IceCream0910/kw-klas-plus](https://github.com/IceCream0910/kw-klas-plus), 웹: [IceCream0910/kw-klas-plus-webview](https://github.com/IceCream0910/kw-klas-plus-webview)
 
-이 문서에서 **(제안)**으로 표시한 것은 아직 메인테이너와 합의하지 않은 설계입니다. 표시가 없는 결정은 #133의 메인테이너 답변([2026-12-14](https://github.com/IceCream0910/kw-klas-plus/issues/133#issuecomment-7692665154), [2026-12-15](https://github.com/IceCream0910/kw-klas-plus/issues/133#issuecomment-7722870047))을 따릅니다. 남은 결정은 [정할 것](#정할-것)에 있습니다.
+이 문서에서 **(제안)**으로 표시한 것은 아직 메인테이너와 합의하지 않은 설계입니다. 표시가 없는 결정은 #133의 메인테이너 답변([2026-12-14](https://github.com/IceCream0910/kw-klas-plus/issues/133#issuecomment-7692665154), [2026-12-15](https://github.com/IceCream0910/kw-klas-plus/issues/133#issuecomment-7722870047), [2026-12-16](https://github.com/IceCream0910/kw-klas-plus/issues/133#issuecomment-7758074813))을 따릅니다. 남은 결정은 [정할 것](#정할-것)에 있습니다.
 
 ## 목표와 범위
 
 - **수집**: 전체 공지와 학과·단과대학 게시판 27곳을 게시판별 주기로 조회해 공지 목록을 DB에 쌓습니다(아래 [게시판 목록](#게시판-목록)).
-- **알림**: 새 글은 FCM 토픽으로 보냅니다. 수정된 글은 수정 알림 토픽으로 따로 보내서 사용자가 골라 구독합니다.
+- **알림**: 새 글은 FCM 토픽으로 보냅니다. 전체 공지의 수정된 글은 수정 알림 토픽으로 따로 보내서 사용자가 골라 구독합니다. 알림은 글 하나에 하나씩 보내고, 여러 알림을 묶어 보이는 것은 OS 알림 그룹에 맡깁니다(2026-12-16 결정).
 - **조회 API**: 피드 카드, KLAS+ 자체 공지 목록 페이지(학교·학과·단과대 통합), 게시판 목록, 검색에 쓸 읽기 전용 REST API를 제공합니다. 웹뷰 백엔드(`pages/api/crawler/kwNotice.js`)가 학교 사이트를 따로 크롤링하는 중복을 없앱니다.
 - 서버는 사용자 정보를 저장하지 않습니다. 구독 관리는 FCM 토픽에 맡깁니다. API에는 로그인이 없습니다.
+- 배포 환경(CI/CD, 리버스 프록시, 도메인, 컨테이너 네트워크)은 메인테이너가 VPS에 배포하면서 정합니다. 이 저장소는 특정 배포 환경에 묶이지 않게 `Dockerfile`과 환경변수·설정 명세까지만 제공합니다(2026-12-16 결정).
 
 범위에 넣지 않는 것:
-- 공지 본문과 첨부파일 수집. 목록 페이지에 있는 정보만 저장합니다(본문 검색은 [정할 것](#정할-것)).
+- 공지 본문과 첨부파일 수집. 목록 페이지에 있는 정보만 저장하므로 검색도 제목·작성 부서만 합니다.
 - 사용자별 설정 저장, 로그인
 - 게시판이 없는 학과(9곳)
 
@@ -32,7 +33,7 @@
           ├ 없던 글 → 새 글 이벤트 (작성일 가드)
           └ 수정일이 바뀐 글 → 수정 이벤트
                └ 한 트랜잭션으로 notices·outbox에 기록
-                    └ outbox 발송 ── 토픽 notice-<boardId>[-updated] / notice-kw-<category>[-updated]
+                    └ outbox 발송(글마다 1건) ── 토픽 notice-<boardId> / notice-kw-<category>[-updated]
                                        ├ FCM ── Android
                                        └ APNs ── iOS
   API 서버(Ktor Server) ── GET /v1/boards, /v1/notices, /v1/notices/search (읽기 전용)
@@ -50,7 +51,7 @@ src/main/kotlin/
 ├─ collect/             (detect/를 바꿈)
 │  ├─ Schedule.kt       게시판별 다음 조회 시각, aicon 묶음
 │  ├─ PageWalker.kt     페이지 넘김(수정일 순 게시판 처리)
-│  ├─ ChangeDetector.kt DB의 공지와 비교해 새 글·수정 이벤트 판정, 작성일 가드
+│  ├─ ChangeDetector.kt DB의 공지와 비교해 새 글·수정 이벤트 판정(수정은 전체 공지만), 작성일 가드
 │  ├─ Overlap.kt        aicon 겹침 제외
 │  └─ Backfill.kt       목록 제공용 초기 적재
 ├─ db/
@@ -79,7 +80,7 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
 | API 서버 | Ktor Server 3.5.0, Netty 또는 CIO 엔진, ContentNegotiation(kotlinx.serialization) | 메인테이너 제안. 클라이언트와 같은 Ktor 버전 |
 | DB | SQLite, `org.xerial:sqlite-jdbc` **(제안)** | 파일 하나, 별도 DB 서버 없음. 테스트는 임시 파일 DB로 실제 SQL을 실행 |
 | DB 접근 | JDBC와 작은 Repository 계층 **(제안)** | 테이블이 3~4개라 ORM(Exposed 등) 없이 SQL을 직접 씁니다. 커지면 다시 검토 |
-| 검색 | SQLite FTS5 **(제안)** | 제목·작성 부서 검색. 한국어는 trigram 토크나이저 |
+| 검색 | SQL `LIKE` | 제목·작성 부서 검색. 예상 데이터 규모에서는 FTS5·trigram 토크나이저가 과하고, trigram은 세 글자 미만 검색어를 따로 처리해야 합니다. 성능 문제가 생기면 다시 검토합니다(2026-12-16 결정) |
 | HTML 파싱 | Jsoup | 기존과 같음 |
 | 직렬화 | kotlinx.serialization | `boards.json`, API 응답 |
 | 푸시 | Firebase Admin SDK (Java) | 기존과 같음 |
@@ -99,14 +100,17 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
 | `BOARDS_FILE` | 게시판 설정 파일 | 이미지 안의 `config/boards.json` |
 | `QUIET_HOURS` | `true`이면 KST 00~08시에 찾은 글을 08시 이후에 보냅니다 | `false` (2026-12-15 결정) |
 | `API_PORT` | API 서버 포트 **(제안)** | `8080` |
-| `RETENTION` | 공지 보관 기간 **(제안, 값은 정할 것)** | `365d` |
+| `CORS_ORIGINS` | API를 부를 수 있는 웹뷰 origin 목록(쉼표 구분) **(제안)** | 없음 (없으면 CORS 헤더를 두지 않음) |
+| `RETENTION` | 공지 보관 기간 | `365d` (2026-12-16 결정) |
+
+이 표가 배포에 넘기는 환경변수 명세입니다. 배포하는 쪽은 `Dockerfile`로 이미지를 만들고, 이 환경변수와 `/data` 볼륨, `API_PORT`만 맞추면 됩니다.
 
 `POLL_INTERVAL`(전체 15분)은 게시판별 주기(`boards.json`의 `pollInterval`)로 바꿉니다. 학교 서버 보호를 위해 5분 미만은 거부하는 규칙은 그대로 둡니다. `DRY_RUN`, `QUIET_HOURS`는 `true`·`false`가 아니면 시작하지 않습니다.
 
 ## 동작 규칙
 
 ### 조회
-- **게시판별 주기**: 게시판마다 다음 조회 시각을 DB에 두고, 수집 루프는 1분마다 깨어나 시각이 된 게시판만 차례로 조회합니다. **(제안)** 값:
+- **게시판별 주기**: 게시판마다 다음 조회 시각을 DB에 두고, 수집 루프는 1분마다 깨어나 시각이 된 게시판만 차례로 조회합니다. 값(2026-12-16 결정):
 
   | 대상 | 주기 | 하루 실행 수 |
   |---|---|---|
@@ -114,11 +118,11 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
   | 학과·단과대 26곳 | 60분 | 24 |
   | 미디어커뮤니케이션학부 `kwmedia`(사이트맵) | 60분 | 24 |
 
-  15분 일괄 조회(하루 약 2,900건)에서 하루 약 1,100~1,300건으로 줄어듭니다(`kw` 실행마다 2~3페이지, 학과 실행마다 대개 1페이지, `kwmedia` 실행마다 사이트맵 2건으로 어림). 학과·단과대는 학교 전체 공지보다 게시 주기가 훨씬 느리다는 메인테이너 의견에 따른 값이며, 정확한 값은 [정할 것](#정할-것)입니다.
+  15분 일괄 조회(하루 약 2,900건)에서 하루 약 1,100~1,300건으로 줄어듭니다(`kw` 실행마다 2~3페이지, 학과 실행마다 대개 1페이지, `kwmedia` 실행마다 사이트맵 2건으로 어림). 학과·단과대는 학교 전체 공지보다 게시 주기가 훨씬 느리다는 메인테이너 의견에 따른 값입니다. 운영하면서 공지 등록 빈도와 요청량을 보고 메인테이너가 조정합니다.
 - **aicon 묶음**: aicon과 학과 게시판 4곳(`ce`, `cs`, `ic`, `cni`)은 같은 주기로 묶어 한 번에 조회하고, aicon은 항상 그 4곳 다음에 조회합니다. 학과 게시판이 먼저 글을 기록해야 aicon에서 그 글을 거를 수 있습니다.
 - 같은 호스트에 동시 요청을 보내지 않습니다. 요청마다 1~3초 무작위 지연, 시각이 된 게시판 묶음의 시작에 0~60초 지터를 둡니다.
 - 요청 타임아웃 20초, 재시도 2회(5xx와 네트워크 오류만). 연속 실패한 게시판은 그 게시판의 주기를 기준으로 2배씩 늘립니다(최대 2시간, 60분 주기 게시판은 최대 4시간 **(제안)**). 성공하면 되돌립니다.
-- User-Agent: `KLASPlusNoticeBot/1.0 (+https://github.com/IceCream0910/kw-klas-plus)`. KLAS+ 명칭이나 저장소 URL로 외부 시스템에 접근할 때는 메인테이너와 미리 협의하기로 했으므로(2026-12-14), 운영 재개 전에 확인합니다([정할 것](#정할-것)).
+- User-Agent: `KLASPlusNoticeBot/1.0`. URL을 함께 적는 것이 관례지만 우선 이름과 버전만 씁니다(2026-12-16 결정).
 - 주소는 HTTPS와 포트 없는 주소를 씁니다.
 
 ### 페이지 넘김
@@ -142,18 +146,18 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
 ### 초기 적재 (backfill)
 알림용 증분 수집은 최근 몇 페이지만 보므로, 목록 API에 충분한 글을 채우려면 처음에 더 깊게 읽어야 합니다(메인테이너 지적: 카테고리별로 충분한 글 확보).
 
-- **(제안)** 게시판을 처음 수집할 때(기준선) 증분 수집과 별도로 backfill을 한 번 돌립니다.
-  - 전체 공지: 카테고리별 목록(`srCategoryId=0~10`)을 각각 최대 N페이지 읽습니다. "전체" 목록만 깊게 읽으면 글이 적은 카테고리(병무, 국제교류)가 충분히 채워지지 않습니다.
-  - 학과·단과대: 최대 N페이지 읽습니다.
-  - N은 [정할 것](#정할-것)입니다(예: 전체 공지 카테고리별 5페이지 = 55회, 학과 5페이지 × 26곳 = 130회).
+- 게시판을 처음 수집할 때(기준선) 증분 수집과 별도로 backfill을 한 번 돌립니다. 깊이는 2026-12-16에 정했고, 운영하며 조정합니다.
+  - 전체 공지: 카테고리별 목록(`srCategoryId=0~10`)을 각각 최대 5페이지 읽습니다(55회). "전체" 목록만 깊게 읽으면 글이 적은 카테고리(병무, 국제교류)가 충분히 채워지지 않습니다.
+  - 학과·단과대: 최대 5페이지 읽습니다(약 130회). 페이지가 없는 건축학과 RSS와 미디어커뮤니케이션학부 사이트맵은 한 번 읽은 것이 전부입니다.
 - backfill은 알림을 만들지 않고, 요청 사이 지연과 지터를 그대로 지킵니다. 여러 실행에 나눠 돌려(예: 실행마다 게시판 몇 곳) 학교 서버에 몰리지 않게 합니다.
 - backfill 진행 상황은 게시판별로 DB에 기록해 중간에 멈춰도 이어서 합니다.
 
 ### 판정 (새 글·수정)
 - **새 글**: DB에 없는(`board_id`, `notice_id`) 글입니다. ID는 문자열입니다(미디어커뮤니케이션학부는 상세 주소, 건축학과 RSS는 guid).
-- **수정**: DB에 있는 글의 **수정일이 바뀐** 경우입니다. 목록에 수정일이 있는 게시판만 지원합니다(아래 [게시판별 제공 필드](#게시판별-제공-필드)).
+- **수정**: 전체 공지 `kw`에서 DB에 있는 글의 **수정일이 바뀐** 경우만 수정 이벤트를 만듭니다. 목록에 수정일이 있는 게시판이 전체 공지뿐이기 때문입니다(아래 [게시판별 제공 필드](#게시판별-제공-필드), 2026-12-16 결정).
   - 전체 공지는 수정일이 날짜 단위(`YYYY-MM-DD`)라 같은 날 여러 번 고쳐도 수정 이벤트는 그날 한 번입니다.
-  - 제목만 바뀐 경우(수정일이 없는 게시판 포함)를 수정으로 볼지는 [정할 것](#정할-것)입니다. 본문만 바뀐 경우는 목록으로 알 수 없어 감지하지 않습니다.
+  - 학과·단과대 게시판에서 제목 등이 바뀌면 DB만 갱신하고 이벤트는 만들지 않습니다. `kwmedia`의 `lastmod`가 바뀐 경우도 같습니다.
+  - 전체 공지에서 수정일은 그대로이고 제목만 바뀐 경우도 DB만 갱신합니다. 본문만 바뀐 경우는 목록으로 알 수 없어 감지하지 않습니다.
   - 같은 글의 수정 이벤트가 아직 발송 대기열에 있으면 새로 넣지 않고 합칩니다.
 - **작성일 가드**: 새 글이어도 작성일이 3일 넘게 지났으면 보내지 않고 저장만 합니다. 보관 기간이 지나 DB에서 지워진 옛 글이 수정으로 다시 올라오는 경우를 막습니다. 수정 이벤트에는 작성일 가드를 쓰지 않습니다(옛 글의 수정이 바로 알리려는 대상).
 - **기준선과 backfill**은 이벤트를 만들지 않습니다.
@@ -164,17 +168,18 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
 - 공지 하나를 저장할 때 `notices` 갱신과 `outbox` 기록은 한 트랜잭션입니다. 중복 발송은 허용하고 누락은 허용하지 않는 원칙을 지킵니다.
 
 ### 보관 정책
-- **(제안)** 목록에서 마지막으로 본 시각(`last_seen_at`)과 작성일이 모두 보관 기간(`RETENTION`)보다 오래된 글을 하루 한 번 지웁니다. 계속 목록에 보이는 오래된 고정 공지는 지워지지 않습니다.
+- 보관 기간은 365일입니다(2026-12-16 결정). **(제안)** 목록에서 마지막으로 본 시각(`last_seen_at`)과 작성일이 모두 보관 기간(`RETENTION`)보다 오래된 글을 하루 한 번 지웁니다. 계속 목록에 보이는 오래된 고정 공지는 지워지지 않습니다.
 - 지운 글이 다시 목록에 나오면 새 글로 저장하되, 작성일 가드로 알림은 보내지 않습니다.
 
 ### 발송
 - 새 글 토픽: 학과·단과대 `notice-<boardId>`, 전체 공지 `notice-kw-<category>`(기존과 같음).
-- 수정 토픽 **(제안)**: 새 글 토픽 뒤에 `-updated`를 붙입니다(`notice-kw-academic-updated`). 수정 감지를 지원하는 게시판에만 있습니다. 사용자는 새 글과 수정 알림을 따로 구독합니다.
+- 수정 토픽 **(제안)**: 전체 공지 카테고리 토픽 뒤에 `-updated`를 붙입니다(`notice-kw-academic-updated`). 수정 감지는 전체 공지만 하므로 학과·단과대에는 수정 토픽이 없습니다. 사용자는 새 글과 수정 알림을 따로 구독합니다.
 - 단과대 토픽에는 단과대 자체 글만 보냅니다. 학과와 단과대를 함께 구독해도 같은 글이 두 번 가지 않습니다.
-- 같은 토픽의 이벤트 여러 건은 알림 하나로 묶습니다.
-- 야간 보류는 기본으로 끕니다(`QUIET_HOURS=false`). 켜면 기존 규칙(KST 00~08시 보류, 08시 이후 첫 실행에서 발송)대로 동작합니다.
+- **글마다 발송**(2026-12-16 결정): 이벤트 하나를 알림 하나로 보냅니다. "OOO 외 N건"처럼 묶으면 나머지 제목을 보려고 앱에 들어가야 해서, 앱에 들어가지 않고도 새 공지를 확인한다는 취지가 흐려지기 때문입니다. 여러 알림을 묶어 보이는 것은 OS 알림 그룹(iOS `thread-id`, Android 채널과 OS 자동 묶음)에 맡깁니다.
+- **(제안)** 같은 글의 알림이 중복 발송되어도 겹쳐 쌓이지 않게 Android `tag`, iOS `apns-collapse-id`를 글 단위 키(`boardId`와 `noticeId`로 만든 64바이트 이하 해시)와 이벤트로 둡니다.
+- 야간 보류는 기본으로 끕니다(`QUIET_HOURS=false`). 켜면 KST 00~08시에 찾은 글을 보류했다가 08시 이후 첫 실행에서 글마다 보냅니다.
 - TTL 1일, iOS `apns-expiration` 동일.
-- 발송 대기열(`outbox` 테이블)은 토픽 묶음 하나를 보낼 때마다 그 묶음만 지우고 커밋합니다. 일시적 오류는 남겨 다음 실행에서 다시 보내고, 영구 오류는 경고하고 지웁니다(기존 규칙).
+- 발송 대기열(`outbox` 테이블)은 알림 하나를 보낼 때마다 그 항목을 지우고 커밋합니다. 일시적 오류는 남겨 다음 실행에서 다시 보내고, 영구 오류는 경고하고 지웁니다(기존 규칙).
 - `DRY_RUN=true`이면 발송 대신 로그만 남기고 대기열은 보낸 것처럼 지웁니다.
 
 ### 메시지 형식
@@ -183,16 +188,14 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
   - `v`: 계약 버전 `1`. 아직 앱에 반영 전이므로 `event`를 더해도 `1`로 시작합니다.
   - `event`: `new` 또는 `updated`.
   - `category`: 전체 공지의 카테고리 키(`academic` 등). 학과·단과대는 빈 문자열.
-  - `noticeId`, `url`: 1건이면 그 글, 여러 건이면 `noticeId`는 빈 문자열이고 `url`은 게시판 목록 주소입니다. 목록 주소를 KLAS+ 자체 공지 목록 페이지로 바꿀지는 [정할 것](#정할-것)입니다.
-  - `title`: 정리한 최신 글 제목.
+  - `noticeId`, `url`: 그 글의 ID와 상세 주소. 글마다 보내므로 항상 값이 있습니다.
+  - `title`: 정리한 글 제목.
   - `external`: `*.kw.ac.kr`이 아닌 주소(`kwmedia.info`, `kwuarchitecture.com`)이면 `true`. 앱은 이 주소를 **Bridge를 연결하지 않은 별도 인앱 WebView**로 엽니다(2026-12-15 결정). 앱이 도메인으로 다시 검사하는 것과 함께 씁니다.
 - Android 알림 채널: 새 글 `notice`, 수정 `notice-updated` **(제안)**. 사용자가 OS 설정에서 수정 알림만 끌 수 있습니다.
 - iOS `thread-id`: 토픽 이름.
 - 알림 문구:
-  - 새 글 1건: 제목 "컴퓨터정보공학부 새 공지", 본문은 글 제목.
-  - 새 글 여러 건: "컴퓨터정보공학부 새 공지 3건", 본문 "최신 글 제목 외 2건".
-  - 수정 1건: 제목 "학사 공지 수정", 본문은 글 제목. 여러 건: "학사 공지 수정 2건".
-  - 전체 공지는 게시판 이름 자리에 카테고리를 씁니다.
+  - 새 글: 제목 "컴퓨터정보공학부 새 공지", 본문은 글 제목. 전체 공지는 게시판 이름 자리에 카테고리를 씁니다("학사 새 공지").
+  - 수정: 제목 "학사 공지 수정", 본문은 글 제목.
 - 제목 정리와 100자 자르기는 기존 규칙과 같습니다.
 
 ### 조회 API
@@ -202,13 +205,15 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
 |---|---|
 | `GET /v1/boards` | 게시판 목록: `boardId`, `name`, `kind`, `college`, `topic`, `updatedTopic`(지원할 때만), 전체 공지 `categories`(키, 이름, 기본 구독 여부), `fields`(제공 필드: `author`, `modifiedAt`, `hasAttachment`). 웹뷰 설정 화면과 공지 목록 필터가 씁니다 |
 | `GET /v1/notices?boards=kw,ce&category=academic&cursor=…&limit=20` | 공지 목록. 여러 게시판을 합쳐 최신 순(`coalesce(modifiedAt, postedAt)` 내림차순, 같으면 `postedAt`, `noticeId`)으로 돌려줍니다. 커서 기반 페이지네이션. `pinned=first`이면 고정 공지를 먼저 |
-| `GET /v1/notices/search?q=…&boards=…` | 제목·작성 부서 검색(FTS5). 보관 기간 안의 글만 찾습니다 |
+| `GET /v1/notices/search?q=…&boards=…` | 제목·작성 부서 검색(`LIKE`). DB에 쌓인(보관 기간 안의) 글만 찾습니다 |
 | `GET /health` | 마지막 수집 완료 시각, DB 상태 |
 
 - 공지 항목: `boardId`, `noticeId`, `title`, `url`, `category`, `author`, `postedAt`, `modifiedAt`, `hasAttachment`, `views`, `isPinned`, `external`. 게시판이 주지 않는 필드는 `null`입니다.
 - 지금 웹뷰 `kwNotice.js`가 돌려주는 필드(`number`, `category`, `title`, `link`, `hasAttachment`, `views`, `createdDate`, `modifiedDate`, `author`, 페이지별 `more`)를 모두 대체할 수 있게 합니다.
-- 응답에 `Cache-Control: public, max-age=60`을 둡니다. CORS는 웹뷰 도메인만 허용합니다.
-- 외부 공개 방식(VPS의 리버스 프록시, 도메인, 요청 제한)은 메인테이너 VPS 구성에 맞춥니다([정할 것](#정할-것)).
+- 검색 API는 이 서버의 데이터로 검색하는 기능까지만 제공합니다. 웹뷰 통합 검색이 이 API를 쓸지, 지금처럼 학교 사이트 검색을 쓸지, 둘을 합칠지는 웹뷰 구현 단계에서 따로 정합니다(2026-12-16).
+- `LIKE` 검색어의 `%`, `_`는 이스케이프합니다. 검색어 최소 길이는 1자이고, 결과는 목록과 같은 순서·커서로 돌려줍니다 **(제안)**.
+- 응답에 `Cache-Control: public, max-age=60`을 둡니다. CORS는 `CORS_ORIGINS`에 둔 웹뷰 origin만 허용합니다.
+- 외부 공개 방식(리버스 프록시, 도메인, 요청 제한)은 메인테이너가 VPS에 배포하면서 정합니다.
 
 ### DB 스키마
 **(제안)** SQLite, WAL 모드, `PRAGMA user_version`으로 마이그레이션 버전을 관리합니다.
@@ -216,7 +221,7 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
 | 테이블 | 주요 열 | 비고 |
 |---|---|---|
 | `boards` | `board_id` PK, `next_poll_at`, `consecutive_failures`, `retry_after`, `failure_alerted`, `baseline_at`, `backfill_cursor`, `last_success_at` | 기존 `BoardState`. 게시판 설정 자체는 `boards.json`에 두고 DB에는 수집 상태만 둡니다 |
-| `notices` | PK(`board_id`, `notice_id`), `title`, `url`, `category`, `author`, `posted_at`, `modified_at`, `has_attachment`, `views`, `is_pinned`, `first_seen_at`, `last_seen_at` | 인덱스: (`board_id`, 정렬 키), (`category`, 정렬 키). FTS5 가상 테이블 `notices_fts(title, author)` |
+| `notices` | PK(`board_id`, `notice_id`), `title`, `url`, `category`, `author`, `posted_at`, `modified_at`, `has_attachment`, `views`, `is_pinned`, `first_seen_at`, `last_seen_at` | 인덱스: (`board_id`, 정렬 키), (`category`, 정렬 키). 검색은 `LIKE '%검색어%'`라 인덱스를 쓰지 못하지만, 보관 기간 안의 글 수(수천 건 규모)에서는 전체 스캔으로 충분합니다 |
 | `outbox` | `id` PK, `board_id`, `notice_id`, `event`, `created_at`, `attempts`, `last_error` | 유니크(`board_id`, `notice_id`, `event`)로 같은 이벤트를 합침 |
 | `daily_stats` | `date`, `board_id`, `successes`, `failures`, `sent_new`, `sent_updated` | 하루 요약 |
 
@@ -234,7 +239,7 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
 | 미디어커뮤니케이션학부 `kwmedia` | 사이트맵 `lastmod`(수정일) | `lastmod` | 없음 | 없음 | 없음 |
 | 건축학과 `kwuarch` | RSS `pubDate` | 없음 | 없음 | 없음 | 없음 |
 
-- 수정 감지는 전체 공지만 확실히 지원합니다. `kwmedia`는 `lastmod`가 수정일이지만 작성일이 따로 없어 새 글과 수정을 구분하기 어렵습니다.
+- 이 결과에 따라 수정 감지는 전체 공지만 지원합니다(2026-12-16 결정). `kwmedia`는 `lastmod`가 수정일이지만 작성일이 따로 없어 새 글과 수정을 구분하기 어려우므로 수정 알림을 보내지 않습니다.
 - A·B 유형의 첨부 표시는 목록에 없습니다(fixture에서 첨부 아이콘을 찾지 못함). 해당 필드는 `null`입니다.
 
 ### 경고와 상태 확인 (Discord)
@@ -242,6 +247,7 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
 - HTTP 4xx·5xx는 첫 실패에, 타임아웃·네트워크 오류는 3번 연속일 때 경고. 연속 실패 동안 한 번만.
 - 파싱 결과 0건, DB 열기·마이그레이션 실패, FCM 발송 실패, 매핑에 없는 카테고리.
 - 하루 1회 요약(오전 9시 이후 첫 실행): 새 글·수정 발송 수, 대기열, 게시판별 실패, backfill 진행 상황.
+- Discord webhook이 없으면 로그만 남깁니다. 운영 VPS의 모니터링 구성에 따라 메인테이너가 webhook을 쓸지 정합니다.
 - Discord 메시지 2000자 제한, `allowed_mentions` 비움, webhook 주소는 로그에 남기지 않음.
 - 수집 묶음이 끝날 때마다 시각을 `last-run` 파일과 `/health`에 남깁니다. healthcheck는 이 시각이 45분 넘게 지나면 unhealthy입니다(가장 짧은 주기 10분 기준).
 
@@ -350,14 +356,23 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
 ## 배포
 
 ### 국내 VPS (운영 대상, 2026-12-15 결정)
-메인테이너가 운영하는 국내 리전 VPS(KLAS+ 사용 데이터 수집·모니터링 서버)에 배포합니다. 구성은 VPS에 맞춰 정하며, 아래는 **(제안)**입니다.
+메인테이너가 운영하는 국내 리전 VPS(KLAS+ 사용 데이터 수집·모니터링 서버)에 메인테이너가 배포합니다. CI/CD, 리버스 프록시, 도메인, 컨테이너 네트워크는 메인테이너가 기존 인프라에 맞춰 정합니다(2026-12-16 결정).
 
-- 이미지는 지금 `Dockerfile`을 그대로 씁니다. VPS 아키텍처(amd64/arm64)에 맞춰 빌드합니다.
-- compose: `restart: unless-stopped`, 메모리·CPU 제한, `TZ=Asia/Seoul`, `./data:/data`(SQLite DB와 `last-run`), API 포트는 VPS의 리버스 프록시 네트워크에만 엽니다.
-- 비밀(`DISCORD_WEBHOOK_URL`, FCM 서비스 계정 키)은 VPS의 git 밖 파일로 둡니다. FCM 키는 *Firebase Cloud Messaging API Admin* 권한만 가진 서비스 계정으로 메인테이너가 발급합니다.
-- DB 백업: `data/notice.db`를 하루 한 번 SQLite `.backup`으로 복사합니다. 공지 데이터는 학교 사이트에서 다시 모을 수 있으므로 백업이 없어도 복구는 가능합니다(기준선부터 다시).
-- CI/CD 방식(self-hosted runner, 레지스트리 경유 등), 저장소를 메인테이너 계정으로 옮길지는 [정할 것](#정할-것)입니다.
+이 저장소가 제공하는 것:
+- `Dockerfile`: 특정 배포 환경에 묶이지 않는 이미지. amd64/arm64 어느 쪽에서도 빌드됩니다.
+- 환경변수·설정 명세: [설정](#설정)의 표, `config/boards.json`, 데이터 볼륨 `/data`(SQLite DB와 `last-run`), API 포트, healthcheck 명령(`last-run`이 45분 넘게 지나면 unhealthy).
+- 실행에 참고할 사항: `TZ=Asia/Seoul`, 메모리 512MB면 충분(OCI 운영 기준 약 108MB, DB·API 추가 후 M7에서 다시 잼), FCM 키는 *Firebase Cloud Messaging API Admin* 권한만 가진 서비스 계정으로 메인테이너가 발급, 비밀은 git 밖에 둠.
+- DB 백업은 필수가 아닙니다. 공지 데이터는 학교 사이트에서 다시 모을 수 있습니다(기준선부터 다시). 백업한다면 SQLite `.backup`으로 복사합니다.
 - 첫 배포는 새 DB로 시작합니다. OCI 서버의 `state.json`은 옮기지 않습니다.
+
+OCI 전용인 `deploy.yml`, `deploy/`(compose, 배포 스크립트)는 웹뷰 저장소로 이관하기 전에 정리합니다. healthcheck 스크립트처럼 환경과 무관한 것은 남깁니다.
+
+### 저장소 이관 (2026-12-16 결정)
+공지 서버는 웹뷰 공지 목록·설정 UI·API 계약과 함께 바뀌므로, 별도 저장소가 아니라 kw-service 그룹의 `kw-klas-plus-webview` 저장소 안에서 관리합니다(AI 에이전트 서버 `workers/agent-api`와 같은 모노레포 방식).
+- 개발은 지금 저장소(`lmmh202/kw-klas-plus-notice`)에서 하고, 구현이 어느 정도 끝나면 커밋과 기여 이력을 보존해 웹뷰 저장소의 하위 폴더로 옮깁니다(예: `git filter-repo --to-subdirectory-filter`로 경로를 바꾼 뒤 병합).
+- 이관 전에 OCI self-hosted runner를 해제하고 OCI 전용 배포 파일을 정리합니다.
+- 이관 뒤에는 CI(`ci.yml`)를 하위 폴더 경로 기준으로 바꾸고(`paths` 필터, `working-directory`), `AGENTS.md`·`PLAN.md`도 그 폴더로 옮깁니다.
+- 이관 시점과 폴더 위치는 [정할 것](#정할-것)입니다.
 
 ### OCI dry-run (1차 운영 기록, 2026-12-13~14)
 작성자 OCI 서버(오사카, arm64)의 Dockge stack `/opt/stacks/kw-klas-plus-notice`에서 `DRY_RUN=true`로 운영했고, 2026-12-14 보류 결정으로 컨테이너를 멈추고 `deploy` 워크플로를 껐습니다(`gh workflow disable deploy.yml`).
@@ -366,10 +381,10 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
 - compose: `restart: unless-stopped`, `mem_limit: 512m`, `cpus: 0.5`, `DRY_RUN: "true"`를 `environment`에 고정, `./data:/data`, 포트 없음. healthcheck는 `last-run`이 45분 넘게 지나면 unhealthy.
 - 결과: 이미지 585MB, 메모리 약 108MB, 기준선 실행 약 4분 30초, 27곳 모두 조회 성공(`sports` 제외 후). `chemng` TLS 정상.
 - 저장소는 public이며 fork PR 워크플로는 *Require approval for all external contributors*로 승인 후에만 돕니다. runner를 쓰는 `deploy.yml`은 같은 저장소의 main push 뒤에만 돕니다. 외부 PR을 승인하기 전에 `.github/workflows/` 변경 여부를 확인합니다.
-- 서버 정리(runner 해제, stack·DB 삭제)는 국내 VPS 배포가 정해진 뒤 합니다.
+- 서버 정리(runner 해제, stack·DB 삭제)는 웹뷰 저장소로 이관하기 전에 합니다(M6).
 
 ### TLS
-- `chemng.kw.ac.kr`은 서버가 중간 인증서를 보내지 않습니다(`openssl` 검증 결과 20, 2026-12-13). 로컬 JDK 21 `HttpClient`와 OCI 컨테이너(Temurin 21 JRE, Ktor Java 엔진)에서 모두 열렸습니다. 국내 VPS에서도 첫 배포 때 확인합니다.
+- `chemng.kw.ac.kr`은 서버가 중간 인증서를 보내지 않습니다(`openssl` 검증 결과 20, 2026-12-13). 로컬 JDK 21 `HttpClient`와 OCI 컨테이너(Temurin 21 JRE, Ktor Java 엔진)에서 모두 열렸습니다. 국내 VPS에서도 첫 배포 때 확인합니다(M7).
 - 열리지 않으면 `-Dcom.sun.security.enableAIAcaIssuers=true` 또는 해당 중간 인증서를 truststore에 추가하는 방법 중 하나를 씁니다. 인증서 검증을 끄지는 않습니다.
 
 ### 롤백
@@ -378,7 +393,7 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
 
 ## 단계
 
-M0~M3은 알림 전용 설계로 진행했고, 2026-12-15 범위 확장으로 M4부터 다시 짰습니다.
+M0~M3은 알림 전용 설계로 진행했고, 2026-12-15 범위 확장으로 M4부터 다시 짰습니다. 2026-12-16 결정(글마다 발송, `LIKE` 검색, 웹뷰 저장소 이관, 배포는 메인테이너)으로 M5~M9를 고쳤습니다.
 
 구현은 TDD로 합니다. 테스트를 먼저 쓰고 실패를 확인한 뒤, 통과할 만큼만 구현하고 정리합니다. 커밋도 이 단위로 나눕니다. DB 테스트는 임시 파일 SQLite로 실제 SQL을 실행하고, API 테스트는 Ktor `testApplication`으로 합니다. 학교 사이트와 FCM은 테스트에서 호출하지 않습니다.
 
@@ -407,14 +422,14 @@ M0~M3은 알림 전용 설계로 진행했고, 2026-12-15 범위 확장으로 M4
 - [x] 본 ID 집합 테스트 → 구현: 최대 500개, ID별 마지막으로 본 시각, 오래된 것부터 삭제, 매번 보이는 고정 공지는 남음
 - [x] 페이지 넘김 테스트 → 구현: 고정 공지를 뺀 이미 본 일반 글이 나오면 멈춤, 최대 3페이지, 기준선은 3페이지 모두
 - [x] aicon 겹침 제외 테스트 → 구현: 같은 실행의 학과 글과 학과 본 ID 집합에 있는 `no` 제외, 학과 조회 실패 시 aicon 발송·상태 갱신 미룸
-- [x] `MessageBuilder` 테스트 → 구현: 1건/여러 건 문구와 탭 주소, 카테고리 묶음, payload `v`·`external`, Android 채널, iOS `thread-id`, 4KB 제한
+- [x] `MessageBuilder` 테스트 → 구현: 1건/여러 건 문구와 탭 주소, 카테고리 묶음(묶음 발송은 M5에서 글마다 발송으로 바꿈), payload `v`·`external`, Android 채널, iOS `thread-id`, 4KB 제한
 - [x] 야간 보류 테스트 → 구현: KST 00~08시 보류, 08시 이후 첫 실행에서 묶어 발송, 켜고 끌 수 있는 설정
 - [x] 발송 결과 처리 테스트 → 구현: 토픽 묶음별 상태 기록, 토픽 일부 실패, 일시적/영구 오류, DRY_RUN 상태 갱신
 - [x] 조회 예의 테스트 → 구현: 지연·지터, 타임아웃, 재시도, 게시판별 backoff
 - [x] `FileStateStore` 테스트 → 구현: 원자적 쓰기(임시 파일 후 rename), 파일이 없거나 깨졌을 때 기준선으로 시작
 - [x] 설정 테스트 → 구현: 환경변수 기본값, `config/boards.json`, `BOARDS_FILE`로 덮어쓰기
 - [x] `DiscordAlerter` 테스트 → 구현: 경고 조건, 하루 요약, 비밀이 메시지에 들어가지 않음
-- [x] `FcmPushSender`: Firebase Admin SDK를 감싸는 얇은 어댑터입니다. 메시지 내용은 `MessageBuilder` 테스트로 검증하고, 실제 발송은 M5에서 확인합니다. FCM 오류를 일시적·영구로 나누는 부분은 단위 테스트를 둡니다
+- [x] `FcmPushSender`: Firebase Admin SDK를 감싸는 얇은 어댑터입니다. 메시지 내용은 `MessageBuilder` 테스트로 검증하고, 실제 발송은 M9에서 확인합니다. FCM 오류를 일시적·영구로 나누는 부분은 단위 테스트를 둡니다
 - [x] 실행 1회(`NoticeRunner`) 시나리오 테스트 → 구현: fixture를 돌려주는 Fake HTTP로 기준선부터 하루 요약까지 확인합니다. 게시판 목록을 비운 설정으로 로컬에서 실행해 상태 파일과 `last-run`이 남는 것도 확인했습니다
 
 ### M3. 서버에서 dry-run 운영
@@ -423,7 +438,7 @@ M0~M3은 알림 전용 설계로 진행했고, 2026-12-15 범위 확장으로 M4
 - [x] self-hosted runner 등록(`infra`의 `scripts/install-runner.sh lmmh202/kw-klas-plus-notice kw-klas-plus-notice`), `/opt/stacks/kw-klas-plus-notice` 준비(`github-runner` 소유, 750), `secrets.env`, GitHub push와 첫 배포
   - 2026-12-13 첫 배포: 이미지 585MB, 메모리 약 108MB, 첫 실행(기준선) 약 4분 30초, 28곳 중 27곳 성공. 실패한 `sports`는 해외 IP 차단으로 확인해 뺐습니다.
 - [x] 컨테이너에서 TLS 확인(`chemng` 포함): 첫 실행에서 `chemng` 기준선 30건을 읽었습니다. 추가 설정 없이 열립니다
-- [x] ~~`DRY_RUN=true`로 2주 이상 운영합니다.~~ 2026-12-14 보류 결정으로 하루 만에 멈췄습니다(아래 항목은 M6 국내 VPS dry-run에서 확인). 이 기간에 아래를 확인합니다.
+- [x] ~~`DRY_RUN=true`로 2주 이상 운영합니다.~~ 2026-12-14 보류 결정으로 하루 만에 멈췄습니다(아래 항목은 M7 국내 VPS dry-run에서 확인). 이 기간에 아래를 확인합니다.
   - 게시판별 오탐(옛 글을 새 글로 판정)과 누락, 작성일 가드에 걸린 글
   - 예약 게시처럼 늦게 보이는 글이 있는지
   - 미디어커뮤니케이션학부 사이트맵이 목록 페이지보다 늦게 갱신되는지
@@ -432,48 +447,50 @@ M0~M3은 알림 전용 설계로 진행했고, 2026-12-15 범위 확장으로 M4
 ### M4. DB와 조회 API
 - [ ] `Notice`에 `author`, `modifiedAt`, `hasAttachment`, `views` 추가: 전체 공지와 A 유형·화학과 파서 fixture 테스트 → 구현(게시판이 주지 않는 필드는 `null`)
 - [ ] `Database`: 연결, WAL, `user_version` 마이그레이션 테스트 → 구현
-- [ ] `NoticeRepository`: upsert(처음 본 시각·마지막으로 본 시각), 게시판·카테고리별 목록, 커서 페이지네이션, FTS5 검색, 보관 정리 테스트 → 구현
+- [ ] `NoticeRepository`: upsert(처음 본 시각·마지막으로 본 시각), 게시판·카테고리별 목록, 커서 페이지네이션, `LIKE` 검색(`%`·`_` 이스케이프), 보관 정리(365일) 테스트 → 구현
 - [ ] `BoardStateRepository`, `OutboxRepository`: 기존 `State`의 수집 상태·backoff·대기열을 테이블로 옮김
 - [ ] `ChangeDetector`: DB 기반 새 글 판정, 기준선, 작성일 가드, aicon 겹침(기존 `NewNoticeDetector` 테스트를 DB 기반으로 옮김)
 - [ ] `CollectRunner`: 기존 `NoticeRunner` 시나리오 테스트를 DB 기반으로 옮김. 공지 저장과 대기열 기록을 한 트랜잭션으로
-- [ ] API: `/v1/boards`, `/v1/notices`, `/v1/notices/search`, `/health` 테스트 → 구현. 응답 모델을 웹뷰 `kwNotice.js` 필드와 대조
+- [ ] API: `/v1/boards`, `/v1/notices`, `/v1/notices/search`, `/health` 테스트 → 구현. 응답 모델을 웹뷰 `kwNotice.js` 필드와 대조. `CORS_ORIGINS`
 - [ ] `state/`, `SeenIds` 제거
 
-### M5. 수정 감지, 게시판별 주기, 페이지 넘김, backfill
-- [ ] 수정 판정 테스트 → 구현: 수정일 변경, 같은 날 여러 번 수정, 대기열에서 합치기, 기준선·backfill에서는 이벤트 없음
-- [ ] 수정 토픽·payload `event`·알림 문구·Android 채널 `notice-updated` 테스트 → 구현
-- [ ] `Schedule`: 게시판별 다음 조회 시각, aicon 묶음, 주기 기준 backoff 테스트 → 구현
+### M5. 수정 감지, 글마다 발송, 게시판별 주기, 페이지 넘김, backfill
+- [ ] 수정 판정 테스트 → 구현: 전체 공지만 수정 이벤트, 수정일 변경, 같은 날 여러 번 수정, 대기열에서 합치기, 기준선·backfill에서는 이벤트 없음. 학과·단과대와 `kwmedia`는 제목·`lastmod`가 바뀌어도 DB만 갱신
+- [ ] 글마다 발송 테스트 → 구현: 이벤트 하나에 알림 하나, 묶음 문구·목록 탭 주소 제거, payload `noticeId`·`url` 항상 채움, 대기열 항목 단위 커밋, 야간 보류 뒤에도 글마다 발송
+- [ ] 수정 토픽(전체 공지 카테고리만)·payload `event`·알림 문구·Android 채널 `notice-updated` 테스트 → 구현
+- [ ] `Schedule`: 게시판별 다음 조회 시각(전체 공지 10분, 나머지 60분), aicon 묶음, 주기 기준 backoff 테스트 → 구현
 - [ ] `PageWalker`: 수정일 순 게시판의 멈춤 기준(아는 글이면서 수정일이 같은 일반 글), 최대 5페이지 테스트 → 구현. 수정된 옛 글 10건 아래로 밀린 새 글을 찾는 시나리오 포함
-- [ ] `Backfill`: 전체 공지 카테고리별·학과 N페이지, 이벤트 없음, 진행 상황 저장과 이어하기, 실행마다 나눠 돌리기 테스트 → 구현
+- [ ] `Backfill`: 전체 공지 카테고리별 5페이지·학과 5페이지, 이벤트 없음, 진행 상황 저장과 이어하기, 실행마다 나눠 돌리기 테스트 → 구현
 - [ ] 하루 요약에 수정 발송 수와 backfill 진행 상황 추가
 
-### M6. 국내 VPS 배포와 dry-run
-- [ ] VPS 배포 구성(compose, 비밀, 리버스 프록시, CI/CD)을 메인테이너와 정해 적용
+### M6. 배포 명세 정리와 웹뷰 저장소 이관
+- [ ] `Dockerfile`이 환경에 묶이지 않는지 확인하고, 환경변수·볼륨·포트·healthcheck 명세를 README에 정리
 - [ ] 첫 배포 전 `sports`를 `boards.json`에 다시 넣기(설정 테스트 먼저 갱신)
-- [ ] 첫 배포: 새 DB, `chemng` TLS, `sports` 연결 확인(연결되지 않으면 다시 뺌)
-- [ ] `DRY_RUN=true`로 2주 이상 운영: 오탐·누락, 수정 감지, backfill 결과, API 응답 속도, 메모리·DB 크기, 학교 서버 오류 빈도
+- [ ] OCI 정리: self-hosted runner 해제, stack·DB 삭제, `deploy.yml`과 `deploy/`의 OCI 전용 파일 제거
+- [ ] 커밋 이력을 보존해 `kw-klas-plus-webview`의 하위 폴더로 이관(시점과 위치는 메인테이너와 정함), CI 경로 조정
 
-### M7. 앱·웹 연동 (kw-klas-plus, kw-klas-plus-webview)
-- [ ] 새 ADR: 공개 공지 서버 푸시(토픽, payload `v1`, 수정 알림). ADR-011("서버 푸시 미도입", 마감 할 일 알림)은 그대로 둡니다. `docs/ARCHITECTURE.md`에 API 응답 모델과 payload 계약
+### M7. 국내 VPS 배포와 dry-run (메인테이너 배포)
+- [ ] 메인테이너가 기존 인프라에 맞춰 배포(CI/CD, 리버스 프록시, 도메인, 컨테이너 네트워크, 비밀)
+- [ ] 첫 배포: 새 DB, `chemng` TLS, `sports` 연결 확인(연결되지 않으면 다시 뺌)
+- [ ] `DRY_RUN=true`로 2주 이상 운영: 오탐·누락, 수정 감지, backfill 결과, API 응답 속도, 메모리·DB 크기, 학교 서버 오류 빈도. 조회 주기·보관 기간·backfill 깊이는 이 결과로 조정
+
+### M8. 앱·웹 연동 (kw-klas-plus, kw-klas-plus-webview)
+- [ ] 새 ADR: 공개 공지 서버 푸시(토픽, payload `v1`, 수정 알림, 글마다 발송). ADR-011("서버 푸시 미도입", 마감 할 일 알림)은 그대로 둡니다. `docs/ARCHITECTURE.md`에 API 응답 모델과 payload 계약
 - [ ] Firebase 프로젝트, Android/iOS 앱 등록, APNs 키(메인테이너)
 - [ ] 앱: 토픽 구독/해제 Bridge, 알림 탭으로 공지 열기(학교 공지는 기존 인앱 화면, `external`이면 Bridge 없는 별도 인앱 WebView), Android 채널 `notice`·`notice-updated`, iOS `thread-id`
-- [ ] 웹뷰: 설정 화면(게시판·카테고리·수정 알림 선택, `/v1/boards`), 피드 학교 공지 카드 데이터 소스를 `/v1/notices`로 교체, KLAS+ 자체 공지 목록 페이지, 검색 연결
+- [ ] 웹뷰: 설정 화면(게시판·카테고리·수정 알림 선택, `/v1/boards`), 피드 학교 공지 카드 데이터 소스를 `/v1/notices`로 교체, KLAS+ 자체 공지 목록 페이지
+- [ ] 웹뷰 통합 검색과 `/v1/notices/search` 연동 방식 결정(서버 API / 현행 학교 사이트 검색 / 결합)과 적용
 - [ ] 웹뷰 `pages/api/crawler/kwNotice.js`의 학교 사이트 크롤링 제거
 
-### M8. 발송 시작
+### M9. 발송 시작
 - [ ] `DRY_RUN=false`로 전환
-- [ ] Android, iOS 실기기에서 수신, 묶음 표시, 탭 동작(학교 도메인, 외부 도메인), 수정 알림 확인
+- [ ] Android, iOS 실기기에서 수신, OS 알림 묶음 표시, 탭 동작(학교 도메인, 외부 도메인), 수정 알림 확인
 
 ## 정할 것
 
+2026-12-16 답변으로 User-Agent, 수정 감지 범위, 조회 주기, 보관 기간, backfill 깊이, 검색 방식, 묶음 알림(글마다 발송으로 바꿔 탭 주소 문제가 없어짐), 배포 환경, 저장소 위치가 정해졌습니다.
+
 | 항목 | 상태 |
 |---|---|
-| User-Agent에 KLAS+ 명칭(`KLASPlusNoticeBot`)과 kw-klas-plus 저장소 URL을 그대로 쓸지 | 메인테이너 확인 필요. 수집 재개 전에 정합니다 |
-| 수정 감지 범위: 전체 공지만(수정일 있음) / 제목 변경까지 수정으로 볼지 / `kwmedia` 포함 여부 | 목록에 수정일이 있는 곳은 전체 공지뿐입니다. 메인테이너와 정합니다 |
-| 게시판별 조회 주기(제안: 전체 공지 10분, 학과·단과대 60분) | 메인테이너와 정합니다 |
-| 공지 보관 기간(제안: 365일) | 메인테이너와 정합니다 |
-| backfill 깊이(제안: 전체 공지 카테고리별 5페이지, 학과 5페이지) | 피드·목록 페이지에 필요한 양에 맞춰 정합니다 |
-| 검색 범위: 보관 기간 안의 제목·작성 부서만 / 지금처럼 학교 사이트 검색으로 전체 기간을 찾을지 | 지금 웹뷰는 학교 사이트 검색(`searchKey` 1~4)을 그대로 씁니다. DB 검색으로 바꾸면 보관 기간 밖의 글은 찾지 못합니다 |
-| 여러 건 묶음 알림의 탭 주소: 학교 게시판 목록 / KLAS+ 자체 공지 목록 페이지 | 자체 목록 페이지가 생기면 그쪽이 자연스럽습니다 |
-| API 공개 방식: 도메인, 리버스 프록시, CORS 허용 도메인, 요청 제한 | 메인테이너 VPS 구성에 맞춥니다 |
-| VPS 배포 방식(CI/CD, 이미지 빌드 위치, 비밀 전달)과 저장소를 메인테이너 계정으로 옮길지 | 메인테이너와 정합니다. 옮기기 전에 OCI self-hosted runner를 뗍니다 |
+| 웹뷰 저장소 이관 시점(어느 단계까지 마친 뒤)과 모노레포 안 폴더 위치 | 이관 방식(이력 보존, webview 하위 폴더)에 동의하는 답변을 #133에 남기고 메인테이너와 정합니다 |
+| 웹뷰 통합 검색에서 서버 검색 API를 쓸지, 학교 사이트 검색을 유지할지, 둘을 합칠지 | 웹뷰 구현 단계(M8)에서 따로 논의합니다. 서버는 그 전에 검색 API만 제공합니다 |

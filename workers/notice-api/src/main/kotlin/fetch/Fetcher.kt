@@ -13,7 +13,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-const val USER_AGENT = "KLASPlusNoticeBot/1.0 (+https://github.com/IceCream0910/kw-klas-plus)"
+const val USER_AGENT = "KLASPlusNoticeBot/1.0"
 
 sealed interface FetchResult {
     data class Success(val body: String) : FetchResult

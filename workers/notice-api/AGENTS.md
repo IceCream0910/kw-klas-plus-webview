@@ -10,7 +10,7 @@
 
 ## 학교 서버
 
-- 요청에는 항상 `KLASPlusNoticeBot/1.0 (+https://github.com/IceCream0910/kw-klas-plus)` User-Agent를 씁니다. 브라우저 UA로 위장하지 않습니다.
+- 요청에는 항상 `KLASPlusNoticeBot/1.0` User-Agent를 씁니다. 브라우저 UA로 위장하지 않습니다.
 - 게시판은 하나씩 차례로 조회하고, 같은 호스트에 동시 요청을 보내지 않습니다. 지연·재시도·backoff 규칙을 지킵니다.
 - 개발 중 학교 사이트를 반복 호출하지 않습니다. 파서 개발과 테스트는 저장한 HTML fixture로 합니다.
 - 인증서 검증을 끄지 않습니다.

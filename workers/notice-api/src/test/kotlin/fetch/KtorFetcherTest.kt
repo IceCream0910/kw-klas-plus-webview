@@ -29,7 +29,7 @@ class KtorFetcherTest {
             respond("<p>영어산업학과</p>".toByteArray(charset("x-windows-949")), HttpStatusCode.OK)
         }
         val result = fetcher(engine).get("https://english.kw.ac.kr/", "x-windows-949")
-        assertEquals("KLASPlusNoticeBot/1.0 (+https://github.com/IceCream0910/kw-klas-plus)", userAgent)
+        assertEquals("KLASPlusNoticeBot/1.0", userAgent)
         assertEquals(FetchResult.Success("<p>영어산업학과</p>"), result)
     }
 
