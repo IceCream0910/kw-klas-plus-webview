@@ -8,21 +8,22 @@ import board.BoardKind
 import board.BoardType
 import board.KwCategory
 import board.Notice
+import board.detectsUpdates
+import collect.Backfill
 import collect.ChangeDetector
 import collect.Overlap
 import collect.PageWalker
+import collect.Schedule
 import db.BoardState
 import db.BoardStateRepository
 import db.Database
-import db.NoticeEvent
+import board.NoticeEvent
 import db.NoticeRepository
-import db.OutboxEntry
 import db.OutboxRepository
 import db.StatsRepository
 import fetch.Backoff
 import java.time.Duration as JavaDuration
 import java.time.Instant
-import kotlin.time.Duration
 import kotlin.time.toJavaDuration
 import push.MessageBuilder
 import push.PushResult
@@ -39,10 +40,11 @@ class CollectRunner(
     private val alerter: Alerter,
     private val clock: Clock,
     private val quietHours: QuietHours,
-    private val pollInterval: Duration,
     private val retention: JavaDuration,
     private val dryRun: Boolean,
     private val recorder: RunRecorder,
+    private val beforeBoards: suspend () -> Unit = {},
+    private val backfillPagesPerRun: Int = BACKFILL_PAGES_PER_RUN,
     private val detector: ChangeDetector = ChangeDetector(),
     private val walker: PageWalker = PageWalker(),
     private val builder: MessageBuilder = MessageBuilder(),
@@ -52,23 +54,29 @@ class CollectRunner(
     private val stats: StatsRepository = StatsRepository(),
     private val log: (String) -> Unit = ::println,
 ) {
-    private val boardOrder = listOf(BoardKind.MAIN, BoardKind.DEPARTMENT, BoardKind.COLLEGE)
     private val boardIds = config.boards.map { it.boardId }.toSet()
 
     suspend fun runOnce() {
         val now = clock.now()
         removeUnconfiguredBoards()
+        val states = db.read { boards.all(it) }
+        val due = Schedule.due(config.boards, states, now)
+        if (due.isEmpty() && backfillTargets(states).isEmpty()) {
+            recorder.recordRunCompleted(clock.now())
+            return
+        }
+        beforeBoards()
         val succeeded = mutableSetOf<String>()
         var freshCount = 0
+        var updatedCount = 0
 
-        for (board in config.boards.sortedBy { boardOrder.indexOf(it.kind) }) {
+        for (board in due) {
             val previous = db.read { boards.get(it, board.boardId) } ?: BoardState(board.boardId)
-            if (previous.retryAfter?.let { now < it } == true) continue
             val excludeIds = Overlap.excludeIds(board, succeeded) { ids -> db.read { notices.ids(it, ids) } } ?: continue
             val isBaseline = previous.baselineAt == null
 
             val fetched = try {
-                walker.collect(board, isBaseline, known = { ids -> knownIds(board, ids) + ids.filter { it in excludeIds } }) { page ->
+                walker.collect(board, isBaseline, excludeIds, stored = { ids -> storedNotices(board, ids) }) { page ->
                     pages.fetchPage(board, page)
                 }
             } catch (e: FetchException) {
@@ -76,7 +84,7 @@ class CollectRunner(
                 continue
             }
             val known = db.read { notices.find(it, board.boardId, fetched.map { n -> n.id }) }.mapValues { it.value.notice }
-            val changes = detector.detect(fetched, known, isBaseline, now, excludeIds)
+            val changes = detector.detect(fetched, known, isBaseline, now, excludeIds, detectUpdates = board.detectsUpdates)
             if (changes == null) {
                 recordFailure(board, previous, now, status = null, reason = "파싱 결과 0건", notable = true)
                 continue
@@ -87,17 +95,21 @@ class CollectRunner(
             val fresh = changes.fresh.mapNotNull { sendable(board, it) }
             fresh.forEach { log("${board.boardId}: 새 글 ${it.id} ${it.postedAt} ${it.title} ${it.url}") }
             freshCount += fresh.size
+            val updated = changes.updated.filter { board.type != BoardType.KW_MAIN || board.categoryByName(it.category.orEmpty()) != null }
+            updated.forEach { log("${board.boardId}: 수정 ${it.id} ${it.modifiedAt} ${it.title} ${it.url}") }
+            updatedCount += updated.size
 
             val titled = fresh.associateBy { it.id }
             val toStore = changes.toStore.map { notice -> titled[notice.id] ?: keepFetchedTitle(board, notice, known[notice.id]) }
             db.transaction { conn ->
                 notices.upsert(conn, toStore, now)
                 fresh.forEach { outbox.add(conn, board.boardId, it.id, NoticeEvent.NEW, now) }
+                updated.forEach { outbox.add(conn, board.boardId, it.id, NoticeEvent.UPDATED, now) }
                 boards.save(
                     conn,
                     previous.copy(
                         consecutiveFailures = 0,
-                        retryAfter = null,
+                        nextPollAt = now + board.pollInterval.toJavaDuration(),
                         failureAlerted = false,
                         baselineAt = previous.baselineAt ?: now,
                         lastSuccessAt = now,
@@ -108,9 +120,10 @@ class CollectRunner(
             succeeded += board.boardId
         }
 
+        backfill(now)
         val sent = if (quietHours.isQuiet(now)) 0 else sendOutbox()
         log(
-            "실행 완료: 조회 성공 ${succeeded.size}/${config.boards.size}곳, 새 글 ${freshCount}건, " +
+            "실행 완료: 조회 성공 ${succeeded.size}/${due.size}곳, 새 글 ${freshCount}건, 수정 ${updatedCount}건, " +
                 "발송 ${sent}건, 대기 ${db.read { outbox.count(it) }}건",
         )
         purgeOnceADay(now)
@@ -118,7 +131,48 @@ class CollectRunner(
         recorder.recordRunCompleted(clock.now())
     }
 
-    private fun knownIds(board: Board, ids: List<String>): Set<String> = db.read { notices.find(it, board.boardId, ids) }.keys
+    // aicon은 학과 게시판 backfill이 끝난 뒤에 해야 학과 글을 aicon 글로 저장하지 않는다.
+    private fun backfillTargets(states: Map<String, BoardState>): List<Board> {
+        if (backfillPagesPerRun <= 0) return emptyList()
+        fun done(boardId: String) = states[boardId]?.backfillCursor == Backfill.DONE
+        return Schedule.ordered(config.boards).filter { board ->
+            val state = states[board.boardId]
+            state != null && state.baselineAt != null && state.consecutiveFailures == 0 && !done(board.boardId) &&
+                board.excludeIdsFrom.all(::done)
+        }
+    }
+
+    private suspend fun backfill(now: Instant) {
+        var budget = backfillPagesPerRun
+        while (budget > 0) {
+            val board = backfillTargets(db.read { boards.all(it) }).firstOrNull() ?: return
+            var state = db.read { boards.get(it, board.boardId) }!!
+            val step = Backfill.next(board, state.backfillCursor)
+            if (step == null) {
+                db.transaction { boards.save(it, state.copy(backfillCursor = Backfill.DONE)) }
+                continue
+            }
+            budget--
+            val listed = try {
+                pages.fetchPage(board, step.page, step.category)
+            } catch (e: FetchException) {
+                recordFailure(board, state, now, e.status, "backfill ${step.key}: ${e.message ?: "조회 실패"}")
+                continue
+            }
+            val excludeIds = if (board.excludeIdsFrom.isEmpty()) emptySet() else db.read { notices.ids(it, board.excludeIdsFrom.toSet()) }
+            val known = db.read { notices.find(it, board.boardId, listed.map { n -> n.id }) }.keys
+            val toStore = detector.backfillable(listed, known, now, excludeIds)
+            state = state.copy(backfillCursor = Backfill.after(board, step, empty = listed.isEmpty()))
+            db.transaction { conn ->
+                notices.upsert(conn, toStore, now)
+                boards.save(conn, state)
+            }
+            log("${board.boardId}: backfill ${step.key} ${listed.size}건 중 ${toStore.size}건 저장" + if (state.backfillCursor == Backfill.DONE) ", 완료" else "")
+        }
+    }
+
+    private fun storedNotices(board: Board, ids: List<String>): Map<String, Notice> =
+        db.read { notices.find(it, board.boardId, ids) }.mapValues { it.value.notice }
 
     // 미디어커뮤니케이션학부는 목록(사이트맵)에 제목이 없어 새 글일 때 상세 페이지에서 읽은 제목을 계속 쓴다.
     private fun keepFetchedTitle(board: Board, notice: Notice, stored: Notice?): Notice =
@@ -150,12 +204,11 @@ class CollectRunner(
         val failures = previous.consecutiveFailures + 1
         val alert = !previous.failureAlerted && (notable || failures >= ALERT_AFTER_FAILURES)
         if (alert) alerter.warn("${board.name}(${board.boardId}) 조회 실패 ${failures}회 연속: $reason")
-        // 다음 실행 시각이 지터로 조금 앞당겨져도 건너뛰지 않도록 간격의 절반을 뺀다.
-        val retryAfter = now + (Backoff.delayAfter(failures, pollInterval) - pollInterval / 2).toJavaDuration()
+        val nextPollAt = now + Backoff.delayAfter(failures, board.pollInterval).toJavaDuration()
         db.transaction { conn ->
             boards.save(
                 conn,
-                previous.copy(consecutiveFailures = failures, retryAfter = retryAfter, failureAlerted = previous.failureAlerted || alert),
+                previous.copy(consecutiveFailures = failures, nextPollAt = nextPollAt, failureAlerted = previous.failureAlerted || alert),
             )
             stats.recordFailure(conn, board.boardId)
         }
@@ -163,31 +216,34 @@ class CollectRunner(
 
     private suspend fun sendOutbox(): Int {
         var sent = 0
-        val bundles = db.read { outbox.pending(it) }.groupBy { it.boardId to it.notice?.category.takeIf { _ -> isMain(it.boardId) } }
-        for ((key, entries) in bundles) {
-            val board = config.boards.firstOrNull { it.boardId == key.first }
-            val category: KwCategory? = key.second?.let { board?.categoryByName(it) }
-            val sendable = entries.filter { it.notice != null }
-            if (board == null || sendable.isEmpty() || (board.kind == BoardKind.MAIN && category == null)) {
-                db.transaction { outbox.remove(it, entries.map { e -> e.id }) }
+        val failedTopics = mutableSetOf<String>()
+        for (entry in db.read { outbox.pending(it) }) {
+            val board = config.boards.firstOrNull { it.boardId == entry.boardId }
+            val notice = entry.notice
+            val category: KwCategory? = notice?.category?.let { board?.categoryByName(it) }
+            if (board == null || notice == null || (board.kind == BoardKind.MAIN && category == null)) {
+                db.transaction { outbox.remove(it, listOf(entry.id)) }
                 continue
             }
-            val message = builder.build(board, category, sendable.map { it.notice!! })
+            val message = builder.build(board, category, notice, entry.event)
+            if (message.topic in failedTopics) continue
             when (val result = sender.send(message)) {
                 PushResult.Sent -> {
                     db.transaction { conn ->
-                        outbox.remove(conn, entries.map { it.id })
-                        stats.recordSent(conn, board.boardId, NoticeEvent.NEW, sendable.size)
+                        outbox.remove(conn, listOf(entry.id))
+                        stats.recordSent(conn, board.boardId, entry.event, 1)
                     }
-                    sent += sendable.size
+                    sent++
                 }
                 is PushResult.Permanent -> {
-                    alerter.warn("${message.topic} 발송 실패(다시 보내지 않음): ${result.reason} ${sendable.joinToString { it.notice!!.url }}")
-                    db.transaction { outbox.remove(it, entries.map { e -> e.id }) }
+                    alerter.warn("${message.topic} 발송 실패(다시 보내지 않음): ${result.reason} ${notice.title} ${notice.url}")
+                    db.transaction { outbox.remove(it, listOf(entry.id)) }
                 }
                 is PushResult.Transient -> {
+                    // 같은 토픽은 이번 실행에서 더 보내지 않고 다음 실행에서 함께 다시 보낸다.
+                    failedTopics += message.topic
                     alerter.warn("${message.topic} 발송 실패(다음 실행에서 다시 보냄): ${result.reason}")
-                    db.transaction { outbox.recordFailure(it, entries.map(OutboxEntry::id), result.reason) }
+                    db.transaction { outbox.recordFailure(it, listOf(entry.id), result.reason) }
                 }
             }
         }
@@ -208,18 +264,20 @@ class CollectRunner(
         val local = now.atZone(KST)
         val today = local.toLocalDate().toString()
         if (local.hour < SUMMARY_HOUR || db.read { stats.meta(it, LAST_SUMMARY_DATE) } == today) return
-        val (snapshot, pending) = db.read { stats.snapshot(it) to outbox.count(it) }
-        alerter.dailySummary(DailySummary(local.toLocalDate(), snapshot, pending, config.boards.associate { it.boardId to it.name }, dryRun))
+        val (snapshot, pending, states) = db.read { Triple(stats.snapshot(it), outbox.count(it), boards.all(it)) }
+        val backfillRemaining = config.boards.map { it.boardId }.filter { states[it]?.backfillCursor != Backfill.DONE }
+        alerter.dailySummary(
+            DailySummary(local.toLocalDate(), snapshot, pending, config.boards.associate { it.boardId to it.name }, dryRun, backfillRemaining),
+        )
         db.transaction { conn ->
             stats.clear(conn)
             stats.setMeta(conn, LAST_SUMMARY_DATE, today)
         }
     }
 
-    private fun isMain(boardId: String) = config.boards.any { it.boardId == boardId && it.kind == BoardKind.MAIN }
-
     private companion object {
         const val ALERT_AFTER_FAILURES = 3
+        const val BACKFILL_PAGES_PER_RUN = 5
         const val SUMMARY_HOUR = 9
         const val LAST_SUMMARY_DATE = "last_summary_date"
         const val LAST_PURGE_DATE = "last_purge_date"

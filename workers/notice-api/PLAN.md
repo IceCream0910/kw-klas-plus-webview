@@ -109,7 +109,7 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
 
 이 표가 배포에 넘기는 환경변수 명세입니다. 배포하는 쪽은 `Dockerfile`로 이미지를 만들고, 이 환경변수와 `/data` 볼륨, `API_PORT`만 맞추면 됩니다.
 
-`POLL_INTERVAL`(전체 15분)은 게시판별 주기(`boards.json`의 `pollInterval`)로 바꿉니다. 학교 서버 보호를 위해 5분 미만은 거부하는 규칙은 그대로 둡니다. `DRY_RUN`, `QUIET_HOURS`는 `true`·`false`가 아니면 시작하지 않습니다.
+`POLL_INTERVAL`(전체 15분)은 게시판별 주기(`boards.json`의 `pollInterval`, 예: `"30m"`)로 바꿨습니다(M5). 옛 설정이 남아 조용히 무시되지 않도록 `POLL_INTERVAL`이 있으면 시작하지 않습니다. 학교 서버 보호를 위해 5분 미만은 거부하는 규칙은 그대로 둡니다. `DRY_RUN`, `QUIET_HOURS`는 `true`·`false`가 아니면 시작하지 않습니다.
 
 ## 동작 규칙
 
@@ -123,9 +123,15 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
   | 미디어커뮤니케이션학부 `kwmedia`(사이트맵) | 60분 | 24 |
 
   15분 일괄 조회(하루 약 2,900건)에서 하루 약 1,100~1,300건으로 줄어듭니다(`kw` 실행마다 2~3페이지, 학과 실행마다 대개 1페이지, `kwmedia` 실행마다 사이트맵 2건으로 어림). 학과·단과대는 학교 전체 공지보다 게시 주기가 훨씬 느리다는 메인테이너 의견에 따른 값입니다. 운영하면서 공지 등록 빈도와 요청량을 보고 메인테이너가 조정합니다.
-- **aicon 묶음**: aicon과 학과 게시판 4곳(`ce`, `cs`, `ic`, `cni`)은 같은 주기로 묶어 한 번에 조회하고, aicon은 항상 그 4곳 다음에 조회합니다. 학과 게시판이 먼저 글을 기록해야 aicon에서 그 글을 거를 수 있습니다.
+  - 다음 조회 시각은 그 실행의 시작 시각에 주기를 더한 값입니다. 1분마다 깨어나므로 실제 간격은 주기보다 1~2분 길 수 있습니다.
+  - 시각이 된 게시판도 남은 backfill도 없으면 학교 사이트를 부르지 않고 `last-run`만 남깁니다.
+  - 조회 순서는 전체 공지, 학과, 단과대 순이고 같은 종류는 `boards.json` 순서입니다.
+- **aicon 묶음**: aicon을 조회하는 실행에서는 학과 게시판 4곳(`ce`, `cs`, `ic`, `cni`)을 항상 먼저 조회합니다. 학과 게시판이 같은 실행에서 글을 먼저 기록해야 aicon 목록에 섞인 학과 글을 거를 수 있기 때문입니다.
+  - 다섯 곳은 같은 주기(60분)라 평소에는 다음 조회 시각이 같이 움직입니다. `boards.json` 검증에서 `excludeIdsFrom`으로 묶인 게시판의 주기가 다르면 거부합니다.
+  - 학과 게시판의 backfill 실패 등으로 시각이 어긋나 aicon만 조회 시각이 된 경우에는, 아직 시각이 안 된 학과 게시판도 그 실행에서 먼저 조회합니다.
+  - 학과 게시판이 연속 실패로 backoff 중이면 앞당기지 않고, 그 실행에서는 aicon도 미룹니다. 학과 게시판이 다시 성공한 뒤 함께 조회합니다.
 - 같은 호스트에 동시 요청을 보내지 않습니다. 요청마다 1~3초 무작위 지연, 시각이 된 게시판 묶음의 시작에 0~60초 지터를 둡니다.
-- 요청 타임아웃 20초, 재시도 2회(5xx와 네트워크 오류만). 연속 실패한 게시판은 그 게시판의 주기를 기준으로 2배씩 늘립니다(최대 2시간, 60분 주기 게시판은 최대 4시간 **(제안)**). 성공하면 되돌립니다.
+- 요청 타임아웃 20초, 재시도 2회(5xx와 네트워크 오류만). 연속 실패한 게시판은 그 게시판의 주기를 기준으로 2배씩 늘립니다(최대 2시간, 60분 주기 게시판은 최대 4시간 **(제안)**). 성공하면 되돌립니다. backoff도 다음 조회 시각(`next_poll_at`)으로 다룹니다.
 - User-Agent: `KLASPlusNoticeBot/1.0`. URL을 함께 적는 것이 관례지만 우선 이름과 버전만 씁니다(2026-12-16 결정).
 - 주소는 HTTPS와 포트 없는 주소를 씁니다.
 
@@ -153,8 +159,12 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
 - 게시판을 처음 수집할 때(기준선) 증분 수집과 별도로 backfill을 한 번 돌립니다. 깊이는 2026-12-16에 정했고, 운영하며 조정합니다.
   - 전체 공지: 카테고리별 목록(`srCategoryId=0~10`)을 각각 최대 5페이지 읽습니다(55회). "전체" 목록만 깊게 읽으면 글이 적은 카테고리(병무, 국제교류)가 충분히 채워지지 않습니다.
   - 학과·단과대: 최대 5페이지 읽습니다(약 130회). 페이지가 없는 건축학과 RSS와 미디어커뮤니케이션학부 사이트맵은 한 번 읽은 것이 전부입니다.
-- backfill은 알림을 만들지 않고, 요청 사이 지연과 지터를 그대로 지킵니다. 여러 실행에 나눠 돌려(예: 실행마다 게시판 몇 곳) 학교 서버에 몰리지 않게 합니다.
-- backfill 진행 상황은 게시판별로 DB에 기록해 중간에 멈춰도 이어서 합니다.
+- backfill은 알림을 만들지 않고, 요청 사이 지연과 지터를 그대로 지킵니다. 실행(1분)마다 최대 5페이지씩 나눠 읽습니다 **(제안)**. 28곳 기준 약 185페이지라 40분 남짓 걸립니다.
+- backfill 진행 상황(다음에 읽을 카테고리·페이지)은 게시판별로 `boards.backfill_cursor`에 기록해 중간에 멈춰도 이어서 합니다. 빈 페이지가 나오면 그 카테고리(학과는 그 게시판)의 남은 페이지를 건너뜁니다.
+- **backfill은 DB에 없고 작성일이 3일 넘게 지난 글만 저장합니다.** 최근 글이나 이미 아는 글을 backfill이 먼저 저장하면 증분 수집이 그 글을 아는 글로 보아 새 글·수정 알림을 놓치기 때문입니다(누락 불허 원칙). 그런 글은 증분 수집이 판정합니다.
+- 조회에 실패하면 증분 수집과 같은 연속 실패·backoff로 기록하고, 그 게시판의 backfill은 증분 수집이 다시 성공할 때까지 쉽니다.
+- aicon은 학과 게시판 4곳의 backfill이 끝난 뒤에 합니다. 학과 글을 먼저 쌓아야 aicon 목록의 학과 글을 거를 수 있습니다.
+- 전체 공지 카테고리 목록 주소는 `?tpage=N&srCategoryId=X`입니다(1페이지는 `tpage` 없음). 학교 사이트의 페이지 링크가 이 두 파라미터를 함께 쓰는 것을 fixture에서 확인했고, 실제 응답은 M7 dry-run에서 확인합니다.
 
 ### 판정 (새 글·수정)
 - **새 글**: DB에 없는(`board_id`, `notice_id`) 글입니다. ID는 문자열입니다(미디어커뮤니케이션학부는 상세 주소, 건축학과 RSS는 guid).
@@ -207,7 +217,7 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
 
 | 메서드·경로 | 내용 |
 |---|---|
-| `GET /v1/boards` | `{boards: [...]}`. 게시판마다 `boardId`, `name`, `kind`(`main`·`department`·`college`), `college`, `topic`, `external`, 전체 공지 `categories`(`key`, `name`, `topic`, `defaultSubscribed`), `fields`(`author`, `modifiedAt`, `hasAttachment`, `views`). 웹뷰 설정 화면과 공지 목록 필터가 씁니다. 수정 토픽 `updatedTopic`은 M5에서 더합니다 |
+| `GET /v1/boards` | `{boards: [...]}`. 게시판마다 `boardId`, `name`, `kind`(`main`·`department`·`college`), `college`, `topic`, `external`, 전체 공지 `categories`(`key`, `name`, `topic`, `updatedTopic`, `defaultSubscribed`), `fields`(`author`, `modifiedAt`, `hasAttachment`, `views`). 웹뷰 설정 화면과 공지 목록 필터가 씁니다 |
 | `GET /v1/notices?boards=kw,ce&category=academic&cursor=…&limit=20&pinned=first` | `{items: [...], nextCursor}`. 여러 게시판을 합쳐 최신 순(`coalesce(modifiedAt, postedAt)` 내림차순, 같으면 `postedAt`, `boardId`, `noticeId`)으로 돌려줍니다. `boards`를 빼면 설정의 모든 게시판, `category`는 전체 공지 카테고리 키, `limit`은 1~100(기본 20), `pinned=first`이면 고정 공지를 먼저. 마지막 페이지면 `nextCursor`가 `null` |
 | `GET /v1/notices/search?q=…&boards=…` | 목록과 같은 응답. 제목·작성 부서 검색(`LIKE`, 1~100자). DB에 쌓인(보관 기간 안의) 글만 찾습니다 |
 | `GET /health` | `{status, lastRunAt}`. DB를 읽을 수 있고 마지막 실행이 45분 안이면 200 `ok`, 아니면 503 `stale`·`db_error`. `Cache-Control: no-store` |
@@ -226,7 +236,7 @@ SQLite, WAL 모드, `PRAGMA user_version`으로 마이그레이션 버전을 관
 
 | 테이블 | 주요 열 | 비고 |
 |---|---|---|
-| `boards` | `board_id` PK, `next_poll_at`, `consecutive_failures`, `retry_after`, `failure_alerted`, `baseline_at`, `backfill_cursor`, `last_success_at` | 기존 `BoardState`. 게시판 설정 자체는 `boards.json`에 두고 DB에는 수집 상태만 둡니다 |
+| `boards` | `board_id` PK, `next_poll_at`, `consecutive_failures`, `failure_alerted`, `baseline_at`, `backfill_cursor`, `last_success_at` | 기존 `BoardState`. 게시판 설정 자체는 `boards.json`에 두고 DB에는 수집 상태만 둡니다. backoff도 `next_poll_at`으로 다룹니다(M5에서 `retry_after`를 합침. 아직 배포 전이라 v1 마이그레이션을 고쳤습니다) |
 | `notices` | PK(`board_id`, `notice_id`), `title`, `url`, `category`, `author`, `posted_at`, `modified_at`, `has_attachment`, `views`, `is_pinned`, `first_seen_at`, `last_seen_at` | 인덱스: (`board_id`, 정렬 키), (`category`, 정렬 키). 검색은 `LIKE '%검색어%'`라 인덱스를 쓰지 못하지만, 보관 기간 안의 글 수(수천 건 규모)에서는 전체 스캔으로 충분합니다 |
 | `outbox` | `id` PK, `board_id`, `notice_id`, `event`, `created_at`, `attempts`, `last_error` | 유니크(`board_id`, `notice_id`, `event`)로 같은 이벤트를 합침 |
 | `daily_stats` | `board_id` PK, `successes`, `failures`, `sent_new`, `sent_updated` | 마지막 요약 뒤로 쌓고, 하루 요약을 보내면 비웁니다(기존 `State.stats`와 같은 방식) |
@@ -465,13 +475,14 @@ M0~M3은 알림 전용 설계로 진행했고, 2026-12-15 범위 확장으로 M4
 - [x] 로컬 실행 확인: 빈 게시판 설정으로 `installDist` 실행 파일을 띄워 `notice.db`·`last-run` 생성, `/health` 200, `/v1/boards`, 잘못된 `limit`의 400을 확인. 조회 주기는 M5 전까지 기존 `POLL_INTERVAL`(전체 15분 일괄)을 씁니다
 
 ### M5. 수정 감지, 글마다 발송, 게시판별 주기, 페이지 넘김, backfill
-- [ ] 수정 판정 테스트 → 구현: 전체 공지만 수정 이벤트, 수정일 변경, 같은 날 여러 번 수정, 대기열에서 합치기, 기준선·backfill에서는 이벤트 없음. 학과·단과대와 `kwmedia`는 제목·`lastmod`가 바뀌어도 DB만 갱신
-- [ ] 글마다 발송 테스트 → 구현: 이벤트 하나에 알림 하나, 묶음 문구·목록 탭 주소 제거, payload `noticeId`·`url` 항상 채움, 대기열 항목 단위 커밋, 야간 보류 뒤에도 글마다 발송
-- [ ] 수정 토픽(전체 공지 카테고리만)·payload `event`·알림 문구·Android 채널 `notice-updated` 테스트 → 구현
-- [ ] `Schedule`: 게시판별 다음 조회 시각(전체 공지 10분, 나머지 60분), aicon 묶음, 주기 기준 backoff 테스트 → 구현
-- [ ] `PageWalker`: 수정일 순 게시판의 멈춤 기준(아는 글이면서 수정일이 같은 일반 글), 최대 5페이지 테스트 → 구현. 수정된 옛 글 10건 아래로 밀린 새 글을 찾는 시나리오 포함
-- [ ] `Backfill`: 전체 공지 카테고리별 5페이지·학과 5페이지, 이벤트 없음, 진행 상황 저장과 이어하기, 실행마다 나눠 돌리기 테스트 → 구현
-- [ ] 하루 요약에 수정 발송 수와 backfill 진행 상황 추가
+- [x] 수정 판정 테스트 → 구현: 전체 공지만 수정 이벤트, 수정일이 늦어진 경우만(없거나 앞당겨지면 아님), 작성일 가드 없음, 대기열에서 합치기, 기준선·backfill에서는 이벤트 없음. 학과·단과대와 `kwmedia`는 제목·`lastmod`가 바뀌어도 DB만 갱신
+- [x] 글마다 발송 테스트 → 구현: 이벤트 하나에 알림 하나, 묶음 문구·목록 탭 주소 제거, payload `noticeId`·`url` 항상 채움, 대기열 항목 단위 커밋, 야간 보류 뒤에도 글마다 발송. 일시적 오류가 난 토픽은 그 실행에서 더 보내지 않고 다음 실행에서 다시 보냄
+- [x] 수정 토픽(전체 공지 카테고리만)·payload `event`·알림 문구·Android 채널 `notice-updated`·Android `tag`/iOS `apns-collapse-id`(`boardId`·`noticeId`·이벤트의 SHA-256 앞 16바이트, 32자) 테스트 → 구현. `NoticeEvent`는 `board` 패키지로 옮김
+- [x] `Schedule`: 게시판별 다음 조회 시각(전체 공지 10분, 나머지 60분, `boards.json`의 `pollInterval`로 바꿀 수 있음), aicon 묶음, 주기 기준 backoff(60분 주기는 최대 4시간) 테스트 → 구현. 수집 루프는 1분마다 깨어나고 할 일이 있을 때만 0~60초 지터. `POLL_INTERVAL`과 `retry_after` 제거
+- [x] `PageWalker`: 수정일 순 게시판의 멈춤 기준(아는 글이면서 수정일이 같은 일반 글), 최대 5페이지 테스트 → 구현. 수정된 옛 글 10건 아래로 밀린 새 글을 찾는 시나리오 포함
+- [x] `Backfill`: 전체 공지 카테고리별 5페이지·학과 4~5페이지(1~3페이지는 기준선이 읽음), 이벤트 없음, 모르는 옛 글만 저장, 진행 상황 저장과 이어하기, 실행마다 5페이지씩, 실패 시 backoff, aicon은 학과 다음 테스트 → 구현
+- [x] 하루 요약에 새 글·수정 발송 수와 backfill 진행 중인 게시판 추가. `/v1/boards` 카테고리에 `updatedTopic`
+- [x] 로컬 실행 확인: 빈 게시판 설정으로 `installDist` 실행 파일을 띄워 `/health` 200, `/v1/boards`, `notice.db`·`last-run` 생성, `POLL_INTERVAL`이 있으면 시작하지 않는 것을 확인
 
 ### M6. 배포 명세 정리와 웹뷰 저장소 이관
 - [ ] `Dockerfile`이 환경에 묶이지 않는지 확인하고, 환경변수·볼륨·포트·healthcheck 명세를 README에 정리

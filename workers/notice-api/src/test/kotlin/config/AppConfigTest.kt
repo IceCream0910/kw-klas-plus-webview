@@ -21,7 +21,6 @@ class AppConfigTest {
         assertNull(config.credentialsPath)
         assertNull(config.discordWebhookUrl)
         assertEquals(Path.of("/data"), config.stateDir)
-        assertEquals(15.minutes, config.pollInterval)
         assertNull(config.boardsFile)
         assertFalse(config.quietHours)
         assertEquals(365.days, config.retention)
@@ -37,7 +36,6 @@ class AppConfigTest {
                 "GOOGLE_APPLICATION_CREDENTIALS" to "/secrets/fcm.json",
                 "DISCORD_WEBHOOK_URL" to "https://discord.com/api/webhooks/1/secret",
                 "STATE_DIR" to "/tmp/state",
-                "POLL_INTERVAL" to "1h",
                 "BOARDS_FILE" to "/config/boards.json",
                 "QUIET_HOURS" to "true",
                 "RETENTION" to "180d",
@@ -48,7 +46,6 @@ class AppConfigTest {
         assertFalse(config.dryRun)
         assertEquals(Path.of("/secrets/fcm.json"), config.credentialsPath)
         assertEquals(Path.of("/tmp/state"), config.stateDir)
-        assertEquals(1.hours, config.pollInterval)
         assertEquals(Path.of("/config/boards.json"), config.boardsFile)
         assertTrue(config.quietHours)
         assertEquals(180.days, config.retention)
@@ -82,9 +79,9 @@ class AppConfigTest {
     }
 
     @Test
-    fun `조회 간격 형식이 틀리거나 너무 짧으면 거부한다`() {
-        assertFailsWith<IllegalArgumentException> { AppConfig.fromEnv(mapOf("POLL_INTERVAL" to "fifteen")) }
-        assertFailsWith<IllegalArgumentException> { AppConfig.fromEnv(mapOf("POLL_INTERVAL" to "30s")) }
+    fun `게시판별 주기로 바뀐 POLL_INTERVAL이 남아 있으면 시작하지 않는다`() {
+        val error = assertFailsWith<IllegalArgumentException> { AppConfig.fromEnv(mapOf("POLL_INTERVAL" to "15m")) }
+        assertTrue("boards.json" in error.message!!, error.message)
     }
 
     @Test

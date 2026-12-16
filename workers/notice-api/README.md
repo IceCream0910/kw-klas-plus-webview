@@ -28,12 +28,13 @@
 | `GOOGLE_APPLICATION_CREDENTIALS` | 없음 (`DRY_RUN=false`일 때 필수) |
 | `DISCORD_WEBHOOK_URL` | 없음 |
 | `STATE_DIR` | `/data` |
-| `POLL_INTERVAL` | `15m` |
 | `BOARDS_FILE` | 이미지 안의 `config/boards.json` |
 | `QUIET_HOURS` | `false` (`true`이면 KST 00~08시에 찾은 글은 08시 이후 발송) |
 | `RETENTION` | `365d` |
 | `API_PORT` | `8080` |
 | `CORS_ORIGINS` | 없음 (쉼표로 구분한 웹뷰 origin) |
+
+게시판별 조회 주기는 `config/boards.json`의 `pollInterval`로 정합니다(기본: 전체 공지 `10m`, 나머지 `60m`, 5분 미만은 거부). 옛 `POLL_INTERVAL` 환경변수가 있으면 시작하지 않습니다.
 
 FCM 서비스 계정 키, Discord webhook URL, 상태 파일은 커밋하지 않습니다.
 

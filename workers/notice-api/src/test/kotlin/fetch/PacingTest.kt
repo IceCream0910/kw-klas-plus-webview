@@ -33,4 +33,10 @@ class PacingTest {
         val interval = 15.minutes
         assertEquals(listOf(15.minutes, 30.minutes, 1.hours, 2.hours, 2.hours), (1..5).map { Backoff.delayAfter(it, interval) })
     }
+
+    @Test
+    fun `60분 주기 게시판은 4시간에서 멈춘다`() {
+        assertEquals(listOf(1.hours, 2.hours, 4.hours, 4.hours), (1..4).map { Backoff.delayAfter(it, 60.minutes) })
+        assertEquals(2.hours, Backoff.delayAfter(10, 10.minutes))
+    }
 }

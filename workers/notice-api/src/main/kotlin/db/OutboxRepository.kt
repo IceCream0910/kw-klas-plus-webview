@@ -1,18 +1,9 @@
 package db
 
 import board.Notice
+import board.NoticeEvent
 import java.sql.Connection
 import java.time.Instant
-
-enum class NoticeEvent(val key: String) {
-    NEW("new"),
-    UPDATED("updated"),
-    ;
-
-    companion object {
-        fun of(key: String): NoticeEvent = entries.single { it.key == key }
-    }
-}
 
 data class OutboxEntry(
     val id: Long,

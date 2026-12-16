@@ -4,10 +4,11 @@ import board.Board
 import board.BoardConfig
 import board.Fixtures
 import board.Notice
+import board.NoticeParsers
 import board.pageUrl
 import db.BoardState
 import db.BoardStateRepository
-import db.NoticeEvent
+import board.NoticeEvent
 import db.NoticeRepository
 import db.OutboxRepository
 import db.StatsRepository
@@ -21,7 +22,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.random.Random
-import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.runBlocking
 import push.PushResult
 import push.QuietHours
@@ -46,6 +46,8 @@ class CollectRunnerTest {
     private val recorder = FakeRunRecorder()
     private val clock = FakeClock(kst(2026, 12, 13, 12, 0))
     private val logs = mutableListOf<String>()
+    private var jitters = 0
+    private var backfillPagesPerRun = 0
 
     private val kwmediaIndex = "https://www.kwmedia.info/dynamic-notices-2026_p_3f002cf8_9fdf_4635_aa13_830a04311d3e_0_5000-sitemap.xml"
     private val kwmediaFirst = "https://www.kwmedia.info/notices-2026/" +
@@ -74,14 +76,19 @@ class CollectRunnerTest {
         alerter = alerter,
         clock = clock,
         quietHours = QuietHours(enabled = quiet),
-        pollInterval = 15.minutes,
+        beforeBoards = { jitters++ },
+        backfillPagesPerRun = backfillPagesPerRun,
         retention = Duration.ofDays(365),
         dryRun = false,
         recorder = recorder,
         log = { logs += it },
     )
 
-    private fun run(quiet: Boolean = false) = runBlocking { runner(quiet).runOnce() }
+    // 시나리오 테스트는 매번 모든 게시판을 조회한다. 주기 자체는 allDue = false로 따로 확인한다.
+    private fun run(quiet: Boolean = false, allDue: Boolean = true) = runBlocking {
+        if (allDue) makeAllDue()
+        runner(quiet).runOnce()
+    }
 
     private fun baseline() {
         run()
@@ -109,7 +116,9 @@ class CollectRunnerTest {
 
     private fun pending() = db.read { outbox.pending(it) }
 
-    private fun resetRetry() = db.transaction { conn -> boards.all(conn).values.forEach { boards.save(conn, it.copy(retryAfter = null)) } }
+    private fun makeAllDue() = db.transaction { conn -> boards.all(conn).values.forEach { boards.save(conn, it.copy(nextPollAt = null)) } }
+
+    private fun requestedBoards() = config.boards.filter { b -> http.requested.any { it.startsWith(b.url) } }.map { it.boardId }.toSet()
 
     @Test
     fun `처음 실행하면 기준선만 잡고 알림을 보내지 않는다`() {
@@ -195,7 +204,8 @@ class CollectRunnerTest {
         forget("aicon", "3616")
         val aiconBefore = boardState("aicon")
         http.routes[config.board("cs").pageUrl(1)] = FetchResult.Failure(503, "HTTP 503")
-        run()
+        clock.now = clock.now.plusSeconds(60 * 60)
+        run(allDue = false)
         assertTrue(http.requested.none { it.startsWith(config.board("aicon").url) })
         assertEquals(aiconBefore, boardState("aicon"))
         assertEquals(emptyList(), sender.sent)
@@ -214,17 +224,50 @@ class CollectRunnerTest {
         clock.now = kst(2026, 12, 13, 8, 5)
         run(quiet = true)
         assertEquals(emptyList(), pending())
-        assertEquals("일반 새 공지 2건", sender.sent.single().title)
+        assertEquals(listOf("일반 새 공지", "일반 새 공지"), sender.sent.map { it.title })
     }
 
     @Test
-    fun `같은 토픽의 새 글 여러 건은 알림 하나로 묶는다`() {
+    fun `같은 토픽의 새 글 여러 건도 글마다 알림 하나씩 보낸다`() {
         baseline()
         forget("kw", "53845", "53839", "53841")
         run()
-        assertEquals(2, sender.sent.size)
-        assertEquals("일반 새 공지 2건", sender.sent.single { it.topic == "notice-kw-general" }.title)
+        assertEquals(3, sender.sent.size)
+        assertEquals(setOf("53845", "53839"), sender.sent.filter { it.topic == "notice-kw-general" }.map { it.data["noticeId"] }.toSet())
         assertEquals("학사 새 공지", sender.sent.single { it.topic == "notice-kw-academic" }.title)
+        assertEquals(3, db.read { stats.snapshot(it) }.sentNew)
+    }
+
+    private fun setStored(boardId: String, id: String, change: (Notice) -> Notice) {
+        val stored = storedNotice(boardId, id)
+        db.transaction { notices.upsert(it, listOf(change(stored)), clock.now) }
+    }
+
+    @Test
+    fun `전체 공지의 수정일이 바뀌면 수정 토픽으로 알린다`() {
+        baseline()
+        setStored("kw", "52442") { it.copy(modifiedAt = LocalDate.of(2026, 12, 1)) }
+        logs.clear()
+        run()
+        val message = sender.sent.single()
+        assertEquals("notice-kw-student-updated", message.topic)
+        assertEquals("학생 공지 수정", message.title)
+        assertEquals("updated", message.data["event"])
+        assertEquals(LocalDate.of(2026, 12, 7), storedNotice("kw", "52442").modifiedAt)
+        assertEquals(1, db.read { stats.snapshot(it) }.sentUpdated)
+        assertTrue(logs.any { "수정" in it && "52442" in it }, "$logs")
+
+        run()
+        assertEquals(1, sender.sent.size)
+    }
+
+    @Test
+    fun `학과 게시판은 제목이 바뀌어도 DB만 갱신하고 알리지 않는다`() {
+        baseline()
+        setStored("ce", "3596") { it.copy(title = "옛 제목") }
+        run()
+        assertEquals(emptyList(), sender.sent)
+        assertTrue(storedNotice("ce", "3596").title != "옛 제목")
     }
 
     @Test
@@ -300,27 +343,116 @@ class CollectRunnerTest {
     }
 
     @Test
-    fun `연속으로 실패한 게시판은 조회 간격을 늘리고 성공하면 되돌린다`() {
+    fun `게시판마다 주기에 맞춰 조회한다`() {
+        val start = clock.now
+        baseline()
+        assertEquals(start.plusSeconds(10 * 60), boardState("kw").nextPollAt)
+        assertEquals(start.plusSeconds(60 * 60), boardState("ce").nextPollAt)
+
+        clock.now = start.plusSeconds(5 * 60)
+        run(allDue = false)
+        assertEquals(emptySet(), requestedBoards())
+
+        clock.now = start.plusSeconds(10 * 60)
+        run(allDue = false)
+        assertEquals(setOf("kw"), requestedBoards())
+        assertEquals(clock.now.plusSeconds(10 * 60), boardState("kw").nextPollAt)
+
+        http.requested.clear()
+        clock.now = start.plusSeconds(60 * 60)
+        run(allDue = false)
+        assertEquals(config.boards.map { it.boardId }.toSet(), requestedBoards())
+    }
+
+    @Test
+    fun `시각이 된 게시판이 없으면 학교 사이트를 부르지 않고 실행 시각만 남긴다`() {
+        baseline()
+        jitters = 0
+        clock.now = clock.now.plusSeconds(60)
+        run(allDue = false)
+        assertEquals(emptyList(), http.requested)
+        assertEquals(0, jitters)
+        assertEquals(clock.now, recorder.lastRun)
+
+        clock.now = clock.now.plusSeconds(10 * 60)
+        run(allDue = false)
+        assertEquals(1, jitters)
+    }
+
+    @Test
+    fun `기준선 뒤 backfill로 깊은 페이지를 실행마다 나눠 읽고 옛 글만 알림 없이 저장한다`() {
+        backfillPagesPerRun = 5
+        val kw = config.board("kw")
+        val ce = config.board("ce")
+        val academic = kw.categoryByName("학사")!!
+        http.routes.remove(kw.pageUrl(2))
+        http.routes.remove(ce.pageUrl(2))
+        http.routes[kw.pageUrl(1, academic)] = fixture(kw, "kw/page2.html")
+        http.routes[ce.pageUrl(4)] = fixture(ce, "ce/page2.html")
+        val backfillUrls = config.boards.flatMap { b -> collect.Backfill.steps(b).map { b.pageUrl(it.page, it.category) } }.toSet()
+
+        repeat(30) {
+            http.requested.clear()
+            run(allDue = false)
+            assertTrue(http.requested.count { it in backfillUrls } <= 5, "${http.requested}")
+            clock.now = clock.now.plusSeconds(60)
+        }
+
+        assertTrue(config.boards.all { boardState(it.boardId).backfillCursor == collect.Backfill.DONE })
+        val guardFrom = LocalDate.of(2026, 12, 10)
+        listOf(kw to "kw/page2.html", ce to "ce/page2.html").forEach { (board, path) ->
+            val firstPage = NoticeParsers.create(board).parse(Fixtures.read("${board.boardId}/page1.html", board.charset)).map { it.id }.toSet()
+            val listed = NoticeParsers.create(board).parse(Fixtures.read(path, board.charset)).filter { it.id !in firstPage }
+            val (recent, old) = listed.partition { !it.postedAt.isBefore(guardFrom) }
+            assertTrue(old.isNotEmpty())
+            assertTrue(old.all { it.id in stored(board.boardId) }, board.boardId)
+            assertTrue(recent.none { it.id in stored(board.boardId) }, board.boardId)
+        }
+        assertEquals(emptyList(), sender.sent)
+        assertEquals(emptyList(), pending())
+    }
+
+    @Test
+    fun `backfill 중 조회에 실패하면 그 게시판 backoff가 끝날 때까지 backfill도 미룬다`() {
+        backfillPagesPerRun = 5
+        val ce = config.board("ce")
+        http.routes[ce.pageUrl(4)] = FetchResult.Failure(503, "HTTP 503")
+        repeat(20) {
+            run(allDue = false)
+            clock.now = clock.now.plusSeconds(60)
+        }
+        assertEquals(1, boardState("ce").consecutiveFailures)
+        assertEquals(1, http.requested.count { it == ce.pageUrl(4) })
+        assertTrue(boardState("ce").backfillCursor != collect.Backfill.DONE)
+    }
+
+    @Test
+    fun `연속으로 실패한 게시판은 그 게시판 주기를 기준으로 간격을 늘리고 성공하면 되돌린다`() {
         baseline()
         val ce = config.board("ce")
         http.routes[ce.pageUrl(1)] = FetchResult.Failure(null, "timeout")
-        run()
-        clock.now = clock.now.plusSeconds(15 * 60)
-        run()
+        val first = clock.now.plusSeconds(60 * 60)
+        clock.now = first
+        run(allDue = false)
+        assertEquals(1, boardState("ce").consecutiveFailures)
+        assertEquals(first.plusSeconds(60 * 60), boardState("ce").nextPollAt)
+
+        clock.now = first.plusSeconds(60 * 60)
+        run(allDue = false)
         assertEquals(2, boardState("ce").consecutiveFailures)
-        val retryAfter = assertNotNull(boardState("ce").retryAfter)
-        assertTrue(retryAfter.epochSecond > clock.now.epochSecond + 15 * 60)
+        val retry = assertNotNull(boardState("ce").nextPollAt)
+        assertEquals(clock.now.plusSeconds(2 * 60 * 60), retry)
 
         http.requested.clear()
-        clock.now = clock.now.plusSeconds(15 * 60)
-        run()
-        assertTrue(http.requested.none { it.startsWith(ce.url) })
+        clock.now = clock.now.plusSeconds(60 * 60)
+        run(allDue = false)
+        assertTrue("ce" !in requestedBoards())
 
         http.routes[ce.pageUrl(1)] = fixture(ce, "ce/page1.html")
-        clock.now = retryAfter.plusSeconds(60)
-        run()
+        clock.now = retry
+        run(allDue = false)
         assertEquals(0, boardState("ce").consecutiveFailures)
-        assertNull(boardState("ce").retryAfter)
+        assertEquals(clock.now.plusSeconds(60 * 60), boardState("ce").nextPollAt)
         assertEquals(clock.now, boardState("ce").lastSuccessAt)
     }
 
@@ -330,7 +462,7 @@ class CollectRunnerTest {
         http.routes[config.board("ce").pageUrl(1)] = FetchResult.Failure(403, "HTTP 403")
         http.routes[config.board("cs").pageUrl(1)] = FetchResult.Failure(null, "timeout")
         repeat(3) { i ->
-            resetRetry()
+            makeAllDue()
             run()
             val ce = alerter.warnings.count { "컴퓨터정보공학부" in it }
             val cs = alerter.warnings.count { "소프트웨어학부" in it }
@@ -350,6 +482,7 @@ class CollectRunnerTest {
         val summary = alerter.summaries.single()
         assertEquals(2, summary.stats.boards.getValue("ce").successes)
         assertEquals("컴퓨터정보공학부", summary.names["ce"])
+        assertEquals(config.boards.map { it.boardId }, summary.backfillRemaining)
         assertEquals(emptyMap(), db.read { stats.snapshot(it) }.boards)
 
         clock.now = kst(2026, 12, 13, 9, 20)

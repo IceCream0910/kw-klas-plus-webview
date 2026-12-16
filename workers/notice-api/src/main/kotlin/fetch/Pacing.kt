@@ -17,10 +17,12 @@ class Pacer(private val random: Random = Random.Default, private val sleeper: Sl
 
 object Backoff {
     val MAX: Duration = 2.hours
+    val MAX_FOR_HOURLY: Duration = 4.hours
 
     fun delayAfter(consecutiveFailures: Int, interval: Duration): Duration {
         require(consecutiveFailures >= 1)
         val factor = 1L shl (consecutiveFailures - 1).coerceAtMost(20)
-        return (interval * factor.toDouble()).coerceAtMost(MAX)
+        val max = if (interval >= 1.hours) MAX_FOR_HOURLY else MAX
+        return (interval * factor.toDouble()).coerceAtMost(max)
     }
 }

@@ -20,14 +20,18 @@ data class DailySummary(
     val pending: Int,
     val names: Map<String, String>,
     val dryRun: Boolean,
+    val backfillRemaining: List<String> = emptyList(),
 ) {
     fun format(): String {
         val failed = stats.boards.filterValues { it.failures > 0 }
         val lines = buildList {
             add("📋 $date 공지 알림 요약" + if (dryRun) " (DRY_RUN)" else "")
-            add("발송 ${stats.sentNew}건, 보류 ${pending}건")
+            add("발송 새 글 ${stats.sentNew}건, 수정 ${stats.sentUpdated}건, 보류 ${pending}건")
             add("정상 ${stats.boards.size - failed.size}곳, 실패가 있었던 게시판 ${failed.size}곳")
             failed.forEach { (id, s) -> add("• ${names[id] ?: id}($id): 성공 ${s.successes} / 실패 ${s.failures}") }
+            if (backfillRemaining.isNotEmpty()) {
+                add("backfill 진행 중 ${backfillRemaining.size}곳: " + backfillRemaining.joinToString { "${names[it] ?: it}($it)" })
+            }
         }
         return lines.joinToString("\n")
     }

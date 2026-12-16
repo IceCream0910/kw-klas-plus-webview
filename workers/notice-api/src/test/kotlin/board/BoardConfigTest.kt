@@ -1,6 +1,7 @@
 package board
 
 import java.io.File
+import kotlin.time.Duration.Companion.minutes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -120,10 +121,37 @@ class BoardConfigTest {
         assertTrue("aicon: excludeIdsFrom law는 같은 유형(type-b)의 학과 게시판이 아닙니다" in error.message!!, error.message)
     }
 
-    private fun department(boardId: String, topic: String = "notice-$boardId", college: String? = null) = """
+    @Test
+    fun `조회 주기는 전체 공지 10분, 학과와 단과대 60분이다`() {
+        assertEquals(10.minutes, config.board("kw").pollInterval)
+        assertTrue(config.boards.filter { it.kind != BoardKind.MAIN }.all { it.pollInterval == 60.minutes })
+    }
+
+    @Test
+    fun `게시판 설정으로 조회 주기를 바꿀 수 있고 5분보다 짧거나 형식이 틀리면 거부한다`() {
+        assertEquals(30.minutes, BoardConfig.load(json(department("ce", interval = "30m"))).board("ce").pollInterval)
+        listOf("4m", "자주").forEach { interval ->
+            val error = assertFailsWith<IllegalArgumentException> { BoardConfig.load(json(department("ce", interval = interval))) }
+            assertTrue("ce: 조회 주기" in error.message!!, error.message)
+        }
+    }
+
+    @Test
+    fun `excludeIdsFrom으로 묶인 게시판은 조회 주기가 같아야 한다`() {
+        val college = """
+            {"boardId": "aicon", "name": "인공지능융합대학", "kind": "college", "type": "type-b",
+             "url": "https://aicon.kw.ac.kr/administration/notice.php", "topic": "notice-aicon", "siteType": "",
+             "excludeIdsFrom": ["ce"]}
+        """
+        val error = assertFailsWith<IllegalArgumentException> { BoardConfig.load(json(college, department("ce", interval = "30m"))) }
+        assertTrue("aicon: excludeIdsFrom ce와 조회 주기가 다릅니다" in error.message!!, error.message)
+    }
+
+    private fun department(boardId: String, topic: String = "notice-$boardId", college: String? = null, interval: String? = null) = """
         {"boardId": "$boardId", "name": "$boardId", "kind": "department", "type": "type-b",
          "url": "https://$boardId.kw.ac.kr/department_office/lecture.php", "topic": "$topic", "siteType": "1"
-         ${college?.let { """, "college": "$it"""" } ?: ""}}
+         ${college?.let { """, "college": "$it"""" } ?: ""}
+         ${interval?.let { """, "pollInterval": "$it"""" } ?: ""}}
     """
 
     private fun json(vararg boards: String) = """{"boards": [${boards.joinToString(",")}]}"""

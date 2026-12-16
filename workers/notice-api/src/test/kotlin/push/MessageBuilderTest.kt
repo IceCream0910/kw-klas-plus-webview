@@ -2,33 +2,39 @@ package push
 
 import board.BoardConfig
 import board.Notice
+import board.NoticeEvent
 import java.io.File
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class MessageBuilderTest {
     private val config = BoardConfig.load(File("config/boards.json").readText())
     private val builder = MessageBuilder()
 
-    private fun notice(boardId: String, id: String, title: String, url: String, day: Int = 13, category: String? = null) =
-        Notice(boardId, id, title, url, LocalDate.of(2026, 12, day), isPinned = false, category = category)
+    private fun notice(boardId: String, id: String, title: String, url: String, category: String? = null) =
+        Notice(boardId, id, title, url, LocalDate.of(2026, 12, 13), isPinned = false, category = category)
 
     private val ce = config.board("ce")
+    private val kw = config.board("kw")
+    private val academic = kw.categoryByName("학사")!!
 
     @Test
-    fun `1건이면 게시판 이름과 글 제목을 보내고 탭하면 그 글을 연다`() {
+    fun `새 글은 게시판 이름과 글 제목을 보내고 탭하면 그 글을 연다`() {
         val url = "https://ce.kw.ac.kr/department_office/lecture.php?admin_mode=read&no=3596&site_type=2"
-        val message = builder.build(ce, null, listOf(notice("ce", "3596", "★[공지] 2027년도 장학생 추천 안내", url)))
+        val message = builder.build(ce, null, notice("ce", "3596", "★[공지] 2027년도 장학생 추천 안내", url), NoticeEvent.NEW)
         assertEquals("notice-ce", message.topic)
         assertEquals("컴퓨터정보공학부 새 공지", message.title)
         assertEquals("2027년도 장학생 추천 안내", message.body)
         assertEquals(
             mapOf(
                 "v" to "1",
+                "event" to "new",
                 "boardId" to "ce",
+                "category" to "",
                 "noticeId" to "3596",
                 "title" to "2027년도 장학생 추천 안내",
                 "url" to url,
@@ -42,61 +48,45 @@ class MessageBuilderTest {
     }
 
     @Test
-    fun `여러 건이면 건수와 최신 글 제목을 보내고 탭하면 게시판 목록을 연다`() {
-        val message = builder.build(
-            ce,
-            null,
-            listOf(
-                notice("ce", "1", "어제 글", "https://ce.kw.ac.kr/1", day = 12),
-                notice("ce", "2", "오늘 글", "https://ce.kw.ac.kr/2", day = 13),
-                notice("ce", "3", "그제 글", "https://ce.kw.ac.kr/3", day = 11),
-            ),
-        )
-        assertEquals("컴퓨터정보공학부 새 공지 3건", message.title)
-        assertEquals("오늘 글 외 2건", message.body)
-        assertEquals("", message.data["noticeId"])
-        assertEquals("오늘 글", message.data["title"])
-        assertEquals("https://ce.kw.ac.kr/department_office/lecture.php?site_type=2", message.data["url"])
-    }
-
-    @Test
-    fun `전체 공지는 카테고리 이름과 토픽, 카테고리 목록 주소를 쓴다`() {
-        val kw = config.board("kw")
-        val academic = kw.categoryByName("학사")!!
-        val notices = listOf(
-            notice("kw", "1", "가", "https://www.kw.ac.kr/ko/life/notice.jsp?BoardMode=view&DUID=1", category = "학사"),
-            notice("kw", "2", "나", "https://www.kw.ac.kr/ko/life/notice.jsp?BoardMode=view&DUID=2", category = "학사"),
-        )
-        val message = builder.build(kw, academic, notices)
+    fun `전체 공지 새 글은 카테고리 이름과 토픽을 쓴다`() {
+        val url = "https://www.kw.ac.kr/ko/life/notice.jsp?BoardMode=view&DUID=1"
+        val message = builder.build(kw, academic, notice("kw", "1", "수강신청 안내", url, category = "학사"), NoticeEvent.NEW)
         assertEquals("notice-kw-academic", message.topic)
-        assertEquals("학사 새 공지 2건", message.title)
+        assertEquals("학사 새 공지", message.title)
         assertEquals("academic", message.data["category"])
-        assertEquals("https://www.kw.ac.kr/ko/life/notice.jsp?srCategoryId=1", message.data["url"])
+        assertEquals(url, message.data["url"])
         assertEquals("notice-kw-academic", message.threadId)
     }
 
     @Test
-    fun `학교 밖 도메인이면 external을 true로 둔다`() {
-        val kwmedia = config.board("kwmedia")
-        val url = "https://www.kwmedia.info/notices-2026/a"
-        val one = builder.build(kwmedia, null, listOf(notice("kwmedia", url, "가", url)))
-        assertEquals("true", one.data["external"])
-        assertFalse("category" in one.data)
-
-        val many = builder.build(kwmedia, null, listOf(notice("kwmedia", url, "가", url), notice("kwmedia", "$url-2", "나", "$url-2")))
-        assertEquals("https://www.kwmedia.info/notices-2026", many.data["url"])
-        assertEquals("true", many.data["external"])
-
-        val kwuarch = config.board("kwuarch")
-        val rss = builder.build(kwuarch, null, listOf(notice("kwuarch", "g1", "가", "https://www.kwuarchitecture.com/single-post/a"), notice("kwuarch", "g2", "나", "https://www.kwuarchitecture.com/single-post/b")))
-        assertEquals("https://www.kwuarchitecture.com/blank-1", rss.data["url"])
-        assertEquals("true", rss.data["external"])
+    fun `수정 알림은 수정 토픽과 수정 채널로 보낸다`() {
+        val url = "https://www.kw.ac.kr/ko/life/notice.jsp?BoardMode=view&DUID=1"
+        val message = builder.build(kw, academic, notice("kw", "1", "수강신청 안내", url, category = "학사"), NoticeEvent.UPDATED)
+        assertEquals("notice-kw-academic-updated", message.topic)
+        assertEquals("학사 공지 수정", message.title)
+        assertEquals("수강신청 안내", message.body)
+        assertEquals("updated", message.data["event"])
+        assertEquals("1", message.data["noticeId"])
+        assertEquals("notice-updated", message.androidChannelId)
+        assertEquals("notice-kw-academic-updated", message.threadId)
     }
 
     @Test
-    fun `kw_ac_kr을 흉내 낸 도메인은 외부로 본다`() {
-        val url = "https://notkw.ac.kr.example.com/1"
-        assertEquals("true", builder.build(ce, null, listOf(notice("ce", "1", "가", url))).data["external"])
+    fun `같은 글의 같은 이벤트는 같은 묶음 키를, 다른 글이나 이벤트는 다른 키를 쓴다`() {
+        val a = notice("kw", "1", "가", "https://www.kw.ac.kr/1", category = "학사")
+        val key = assertNotNull(builder.build(kw, academic, a, NoticeEvent.NEW).collapseKey)
+        assertEquals(key, builder.build(kw, academic, a.copy(title = "고친 제목"), NoticeEvent.NEW).collapseKey)
+        assertNotEquals(key, builder.build(kw, academic, a, NoticeEvent.UPDATED).collapseKey)
+        assertNotEquals(key, builder.build(kw, academic, a.copy(id = "2"), NoticeEvent.NEW).collapseKey)
+        assertTrue(key.matches(Regex("[0-9a-f]{32}")), key)
+    }
+
+    @Test
+    fun `학교 밖 도메인이면 external을 true로 둔다`() {
+        val url = "https://www.kwmedia.info/notices-2026/a"
+        assertEquals("true", builder.build(config.board("kwmedia"), null, notice("kwmedia", url, "가", url), NoticeEvent.NEW).data["external"])
+        val other = "https://notkw.ac.kr.example.com/1"
+        assertEquals("true", builder.build(ce, null, notice("ce", "1", "가", other), NoticeEvent.NEW).data["external"])
     }
 
     @Test
@@ -115,7 +105,7 @@ class MessageBuilderTest {
     @Test
     fun `payload가 4KB를 넘지 않도록 제목을 자른다`() {
         val long = "가".repeat(5000)
-        val message = builder.build(ce, null, listOf(notice("ce", "1", long, "https://ce.kw.ac.kr/1")))
+        val message = builder.build(ce, null, notice("ce", "1", long, "https://ce.kw.ac.kr/1"), NoticeEvent.NEW)
         assertTrue(message.payloadBytes() <= 4096, "${message.payloadBytes()}")
         assertTrue(message.body.endsWith("…"))
     }

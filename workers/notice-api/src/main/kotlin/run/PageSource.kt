@@ -2,6 +2,7 @@ package run
 
 import board.Board
 import board.BoardType
+import board.KwCategory
 import board.Notice
 import board.NoticeParsers
 import board.pageUrl
@@ -13,13 +14,13 @@ import fetch.Pacer
 class FetchException(val status: Int?, message: String) : Exception(message)
 
 interface PageSource {
-    suspend fun fetchPage(board: Board, page: Int): List<Notice>
+    suspend fun fetchPage(board: Board, page: Int, category: KwCategory? = null): List<Notice>
     suspend fun fetchTitle(board: Board, notice: Notice): String?
 }
 
 class HttpPageSource(private val http: HttpFetcher, private val pacer: Pacer) : PageSource {
-    override suspend fun fetchPage(board: Board, page: Int): List<Notice> {
-        if (board.type != BoardType.WIX_SITEMAP) return NoticeParsers.create(board).parse(get(board.pageUrl(page), board))
+    override suspend fun fetchPage(board: Board, page: Int, category: KwCategory?): List<Notice> {
+        if (board.type != BoardType.WIX_SITEMAP) return NoticeParsers.create(board).parse(get(board.pageUrl(page, category), board))
         val parser = WixSitemapParser(board)
         return parser.noticeSitemapUrls(get(board.url, board)).flatMap { parser.parse(get(it, board)) }
     }

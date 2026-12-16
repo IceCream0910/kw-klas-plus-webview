@@ -1,5 +1,6 @@
 package db
 
+import board.NoticeEvent
 import java.sql.Connection
 
 data class BoardStats(val successes: Int = 0, val failures: Int = 0, val sentNew: Int = 0, val sentUpdated: Int = 0)

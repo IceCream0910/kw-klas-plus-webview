@@ -60,6 +60,53 @@ class ChangeDetectorTest {
         assertEquals(listOf("3616"), result.toStore.map { it.id })
     }
 
+    private fun kw(id: String, posted: LocalDate, modified: LocalDate?, title: String = "글 $id") =
+        Notice("kw", id, title, "https://www.kw.ac.kr/$id", posted, isPinned = false, modifiedAt = modified)
+
+    @Test
+    fun `수정일이 바뀐 글은 수정 이벤트로 본다`() {
+        val old = today.minusDays(30)
+        val known = mapOf("1" to kw("1", old, old), "2" to kw("2", old, today.minusDays(1)), "3" to kw("3", old, old))
+        val listed = listOf(kw("1", old, today), kw("2", old, today.minusDays(1)), kw("3", old, old, title = "제목만 바뀜"))
+        val result = detector.detect(listed, known, isBaseline = false, now = now, detectUpdates = true)!!
+        assertEquals(listOf("1"), result.updated.map { it.id })
+        assertEquals(emptyList(), result.fresh)
+        assertEquals(emptyList(), result.guarded)
+    }
+
+    @Test
+    fun `수정 이벤트에는 작성일 가드를 쓰지 않는다`() {
+        val old = today.minusDays(200)
+        val result = detector.detect(listOf(kw("1", old, today)), mapOf("1" to kw("1", old, old)), isBaseline = false, now = now, detectUpdates = true)!!
+        assertEquals(listOf("1"), result.updated.map { it.id })
+    }
+
+    @Test
+    fun `수정 감지를 하지 않는 게시판, 기준선, 새 글은 수정 이벤트가 없다`() {
+        val old = today.minusDays(30)
+        val known = mapOf("1" to kw("1", old, old))
+        val listed = listOf(kw("1", old, today), kw("2", today, today))
+        assertEquals(emptyList(), detector.detect(listed, known, isBaseline = false, now = now, detectUpdates = false)!!.updated)
+        assertEquals(emptyList(), detector.detect(listed, known, isBaseline = true, now = now, detectUpdates = true)!!.updated)
+        assertEquals(listOf("1"), detector.detect(listed, known, isBaseline = false, now = now, detectUpdates = true)!!.updated.map { it.id })
+    }
+
+    @Test
+    fun `수정일이 없거나 앞당겨진 글은 수정으로 보지 않는다`() {
+        val old = today.minusDays(30)
+        val known = mapOf("1" to kw("1", old, null), "2" to kw("2", old, today))
+        val listed = listOf(kw("1", old, today), kw("2", old, old))
+        assertEquals(emptyList(), detector.detect(listed, known, isBaseline = false, now = now, detectUpdates = true)!!.updated)
+    }
+
+    @Test
+    fun `backfill은 모르는 옛 글만 저장하고 최근 글과 아는 글은 증분 수집에 남긴다`() {
+        val old = today.minusDays(30)
+        val listed = listOf(kw("known", old, today), kw("old", old, old), kw("recent", today.minusDays(1), null), kw("excluded", old, old))
+        val result = detector.backfillable(listed, known = setOf("known"), now = now, excludeIds = setOf("excluded"))
+        assertEquals(listOf("old"), result.map { it.id })
+    }
+
     @Test
     fun `파싱 결과가 0건이면 판정하지 않는다`() {
         assertNull(detector.detect(emptyList(), known("1"), isBaseline = false, now = now))

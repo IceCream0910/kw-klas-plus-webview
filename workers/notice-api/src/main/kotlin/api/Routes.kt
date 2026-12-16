@@ -29,6 +29,7 @@ import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import push.MessageBuilder
 import time.Clock
 
 data class ApiContext(
@@ -147,7 +148,7 @@ private fun Board.toDto(fields: ProvidedFields) = BoardDto(
     college = college,
     topic = topic,
     external = isExternalUrl(url),
-    categories = categories.map { CategoryDto(it.key, it.name, it.topic, it.defaultSubscribed) },
+    categories = categories.map { CategoryDto(it.key, it.name, it.topic, MessageBuilder.updatedTopic(it.topic), it.defaultSubscribed) },
     fields = FieldsDto(fields.author, fields.modifiedAt, fields.hasAttachment, fields.views),
 )
 

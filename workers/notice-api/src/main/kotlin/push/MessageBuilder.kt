@@ -1,42 +1,43 @@
 package push
 
 import board.Board
-import board.BoardType
 import board.KwCategory
 import board.Notice
+import board.NoticeEvent
 import board.isExternalUrl
-import board.pageUrl
+import java.security.MessageDigest
 
 class MessageBuilder(private val maxTitleLength: Int = 100) {
-    fun build(board: Board, category: KwCategory?, notices: List<Notice>): PushMessage {
-        require(notices.isNotEmpty()) { "${board.boardId}: 보낼 글이 없습니다" }
+    fun build(board: Board, category: KwCategory?, notice: Notice, event: NoticeEvent): PushMessage {
         val label = category?.name ?: board.name
-        val topic = category?.topic ?: requireNotNull(board.topic) { "${board.boardId}: 토픽이 없습니다" }
-        val latest = notices.maxBy { it.postedAt }
-        val latestTitle = TitleCleaner.truncate(TitleCleaner.clean(latest.title), maxTitleLength)
-        val single = notices.size == 1
-        val url = if (single) latest.url else listUrl(board, category, latest)
-        val data = buildMap {
-            put("v", PushMessage.CONTRACT_VERSION)
-            put("boardId", board.boardId)
-            category?.let { put("category", it.key) }
-            put("noticeId", if (single) latest.id else "")
-            put("title", latestTitle)
-            put("url", url)
-            put("external", isExternalUrl(url).toString())
-        }
+        val baseTopic = category?.topic ?: requireNotNull(board.topic) { "${board.boardId}: 토픽이 없습니다" }
+        val title = TitleCleaner.truncate(TitleCleaner.clean(notice.title), maxTitleLength)
+        val topic = if (event == NoticeEvent.UPDATED) updatedTopic(baseTopic) else baseTopic
         return PushMessage(
             topic = topic,
-            title = if (single) "$label 새 공지" else "$label 새 공지 ${notices.size}건",
-            body = if (single) latestTitle else "$latestTitle 외 ${notices.size - 1}건",
-            data = data,
+            title = if (event == NoticeEvent.UPDATED) "$label 공지 수정" else "$label 새 공지",
+            body = title,
+            data = mapOf(
+                "v" to PushMessage.CONTRACT_VERSION,
+                "event" to event.key,
+                "boardId" to board.boardId,
+                "category" to category?.key.orEmpty(),
+                "noticeId" to notice.id,
+                "title" to title,
+                "url" to notice.url,
+                "external" to isExternalUrl(notice.url).toString(),
+            ),
+            androidChannelId = if (event == NoticeEvent.UPDATED) PushMessage.ANDROID_UPDATED_CHANNEL_ID else PushMessage.ANDROID_CHANNEL_ID,
+            collapseKey = collapseKey(board.boardId, notice.id, event),
         )
     }
 
-    private fun listUrl(board: Board, category: KwCategory?, latest: Notice): String = when {
-        category != null -> "${board.url}?srCategoryId=${category.srCategoryId}"
-        board.listUrl != null -> board.listUrl
-        board.type == BoardType.WIX_SITEMAP -> latest.url.substringBeforeLast('/')
-        else -> board.pageUrl(1)
+    // Android tag와 apns-collapse-id(64바이트 이하)에 쓴다. 같은 글의 같은 이벤트가 다시 발송돼도 알림이 겹쳐 쌓이지 않는다.
+    private fun collapseKey(boardId: String, noticeId: String, event: NoticeEvent): String =
+        MessageDigest.getInstance("SHA-256").digest("$boardId\n$noticeId\n${event.key}".toByteArray())
+            .take(16).joinToString("") { "%02x".format(it) }
+
+    companion object {
+        fun updatedTopic(topic: String) = "$topic-updated"
     }
 }

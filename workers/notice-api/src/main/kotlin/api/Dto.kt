@@ -18,7 +18,7 @@ data class BoardDto(
 )
 
 @Serializable
-data class CategoryDto(val key: String, val name: String, val topic: String, val defaultSubscribed: Boolean)
+data class CategoryDto(val key: String, val name: String, val topic: String, val updatedTopic: String, val defaultSubscribed: Boolean)
 
 @Serializable
 data class FieldsDto(val author: Boolean, val modifiedAt: Boolean, val hasAttachment: Boolean, val views: Boolean)

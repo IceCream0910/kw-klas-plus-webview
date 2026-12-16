@@ -9,7 +9,6 @@ object Migrations {
                 board_id TEXT PRIMARY KEY,
                 next_poll_at INTEGER,
                 consecutive_failures INTEGER NOT NULL DEFAULT 0,
-                retry_after INTEGER,
                 failure_alerted INTEGER NOT NULL DEFAULT 0,
                 baseline_at INTEGER,
                 backfill_cursor TEXT,

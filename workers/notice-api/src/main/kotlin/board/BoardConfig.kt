@@ -14,6 +14,10 @@ data class BoardConfig(val boards: List<Board>) {
         boards.forEach { board ->
             addAll(board.topicErrors())
             if (!Charset.isSupported(board.charset)) add("${board.boardId}: 지원하지 않는 charset ${board.charset}")
+            val interval = runCatching { board.pollInterval }.getOrNull()
+            if (interval == null || interval < Board.MIN_POLL_INTERVAL) {
+                add("${board.boardId}: 조회 주기는 ${Board.MIN_POLL_INTERVAL} 이상의 기간이어야 합니다: ${board.pollIntervalText}")
+            }
             board.college?.let { id ->
                 val college = byId[id]?.first()
                 when {
@@ -27,6 +31,8 @@ data class BoardConfig(val boards: List<Board>) {
                     target == null -> add("${board.boardId}: excludeIdsFrom ${id}이 없습니다")
                     target.kind != BoardKind.DEPARTMENT || target.type != board.type ->
                         add("${board.boardId}: excludeIdsFrom ${id}는 같은 유형(${board.type.configName})의 학과 게시판이 아닙니다")
+                    runCatching { target.pollInterval != board.pollInterval }.getOrDefault(false) ->
+                        add("${board.boardId}: excludeIdsFrom ${id}와 조회 주기가 다릅니다")
                 }
             }
         }

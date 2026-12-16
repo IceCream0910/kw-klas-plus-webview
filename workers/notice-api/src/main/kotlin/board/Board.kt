@@ -1,6 +1,8 @@
 package board
 
 import kotlinx.serialization.SerialName
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -43,6 +45,17 @@ data class Board(
     val college: String? = null,
     val excludeIdsFrom: List<String> = emptyList(),
     val categories: List<KwCategory> = emptyList(),
+    @SerialName("pollInterval") val pollIntervalText: String? = null,
 ) {
     fun categoryByName(name: String): KwCategory? = categories.firstOrNull { it.name == name }
+
+    val pollInterval: Duration
+        get() = pollIntervalText?.let { requireNotNull(Duration.parseOrNull(it)) { "$boardId: 조회 주기 형식이 틀렸습니다: $it" } }
+            ?: if (kind == BoardKind.MAIN) MAIN_POLL_INTERVAL else BOARD_POLL_INTERVAL
+
+    companion object {
+        val MAIN_POLL_INTERVAL = 10.minutes
+        val BOARD_POLL_INTERVAL = 60.minutes
+        val MIN_POLL_INTERVAL = 5.minutes
+    }
 }

@@ -7,7 +7,6 @@ import java.time.Instant
 data class BoardState(
     val boardId: String,
     val consecutiveFailures: Int = 0,
-    val retryAfter: Instant? = null,
     val failureAlerted: Boolean = false,
     val baselineAt: Instant? = null,
     val lastSuccessAt: Instant? = null,
@@ -28,18 +27,18 @@ class BoardStateRepository {
 
     fun save(conn: Connection, state: BoardState) {
         val sql = """
-            INSERT INTO boards (board_id, next_poll_at, consecutive_failures, retry_after, failure_alerted, baseline_at,
+            INSERT INTO boards (board_id, next_poll_at, consecutive_failures, failure_alerted, baseline_at,
                                 backfill_cursor, last_success_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (board_id) DO UPDATE SET
                 next_poll_at = excluded.next_poll_at, consecutive_failures = excluded.consecutive_failures,
-                retry_after = excluded.retry_after, failure_alerted = excluded.failure_alerted, baseline_at = excluded.baseline_at,
+                failure_alerted = excluded.failure_alerted, baseline_at = excluded.baseline_at,
                 backfill_cursor = excluded.backfill_cursor, last_success_at = excluded.last_success_at
         """
         conn.prepareStatement(sql).use { st ->
             st.bind(
                 listOf(
-                    state.boardId, state.nextPollAt?.epochSecond, state.consecutiveFailures, state.retryAfter?.epochSecond,
+                    state.boardId, state.nextPollAt?.epochSecond, state.consecutiveFailures,
                     state.failureAlerted, state.baselineAt?.epochSecond, state.backfillCursor, state.lastSuccessAt?.epochSecond,
                 ),
             )
@@ -52,7 +51,6 @@ class BoardStateRepository {
     private fun ResultSet.toState() = BoardState(
         boardId = getString("board_id"),
         consecutiveFailures = getInt("consecutive_failures"),
-        retryAfter = instant("retry_after"),
         failureAlerted = getInt("failure_alerted") == 1,
         baselineAt = instant("baseline_at"),
         lastSuccessAt = instant("last_success_at"),

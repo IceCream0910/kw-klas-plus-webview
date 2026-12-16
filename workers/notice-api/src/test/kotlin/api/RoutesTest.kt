@@ -72,6 +72,7 @@ class RoutesTest {
             categories.take(3).map { it.str("key") to it.str("defaultSubscribed") },
         )
         assertEquals("notice-kw-academic", categories[1].str("topic"))
+        assertEquals("notice-kw-academic-updated", categories[1].str("updatedTopic"))
         assertEquals(mapOf("author" to "true", "modifiedAt" to "true", "hasAttachment" to "true", "views" to "true"), kw.fields())
 
         val ce = boards.single { it.str("boardId") == "ce" }

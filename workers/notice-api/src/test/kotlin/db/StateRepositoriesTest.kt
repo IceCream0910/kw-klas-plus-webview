@@ -1,6 +1,7 @@
 package db
 
 import board.Notice
+import board.NoticeEvent
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.test.Test
@@ -24,7 +25,6 @@ class StateRepositoriesTest {
         val state = BoardState(
             boardId = "ce",
             consecutiveFailures = 2,
-            retryAfter = t0.plusSeconds(1800),
             failureAlerted = true,
             baselineAt = t0.minusSeconds(3600),
             lastSuccessAt = t0.minusSeconds(60),
@@ -33,8 +33,8 @@ class StateRepositoriesTest {
         )
         db.transaction { boards.save(it, state) }
         assertEquals(state, db.read { boards.get(it, "ce") })
-        db.transaction { boards.save(it, state.copy(consecutiveFailures = 0, retryAfter = null)) }
-        assertEquals(mapOf("ce" to state.copy(consecutiveFailures = 0, retryAfter = null)), db.read { boards.all(it) })
+        db.transaction { boards.save(it, state.copy(consecutiveFailures = 0, nextPollAt = null)) }
+        assertEquals(mapOf("ce" to state.copy(consecutiveFailures = 0, nextPollAt = null)), db.read { boards.all(it) })
     }
 
     @Test

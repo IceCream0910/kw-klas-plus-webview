@@ -10,6 +10,7 @@ import fetch.createHttpClient
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.embeddedServer
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.toJavaDuration
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -44,10 +45,10 @@ fun main() = runBlocking {
         alerter = alerter,
         clock = Clock.System,
         quietHours = QuietHours(enabled = config.quietHours),
-        pollInterval = config.pollInterval,
         retention = config.retention.toJavaDuration(),
         dryRun = config.dryRun,
         recorder = lastRun,
+        beforeBoards = pacer::beforeRun,
     )
 
     embeddedServer(CIO, port = config.apiPort) {
@@ -55,7 +56,6 @@ fun main() = runBlocking {
     }.start(wait = false)
 
     while (true) {
-        pacer.beforeRun()
         try {
             runner.runOnce()
         } catch (e: CancellationException) {
@@ -64,6 +64,6 @@ fun main() = runBlocking {
             e.printStackTrace()
             alerter.warn("실행 중 오류: ${e.javaClass.simpleName}")
         }
-        delay(config.pollInterval)
+        delay(1.minutes)
     }
 }

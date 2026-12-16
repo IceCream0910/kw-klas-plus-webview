@@ -50,12 +50,13 @@ class FcmPushSender(private val messaging: FirebaseMessaging) : PushSender {
             .setAndroidConfig(
                 AndroidConfig.builder()
                     .setTtl(ttl.toMillis())
-                    .setNotification(AndroidNotification.builder().setChannelId(androidChannelId).build())
+                    .setNotification(AndroidNotification.builder().setChannelId(androidChannelId).setTag(collapseKey).build())
                     .build(),
             )
             .setApnsConfig(
                 ApnsConfig.builder()
                     .putHeader("apns-expiration", now.plus(ttl).epochSecond.toString())
+                    .apply { collapseKey?.let { putHeader("apns-collapse-id", it) } }
                     .setAps(Aps.builder().setThreadId(threadId).build())
                     .build(),
             )

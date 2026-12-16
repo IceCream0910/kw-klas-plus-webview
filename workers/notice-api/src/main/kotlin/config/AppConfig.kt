@@ -5,14 +5,12 @@ import java.nio.file.Path
 import kotlin.io.path.readText
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
-import kotlin.time.Duration.Companion.minutes
 
 data class AppConfig(
     val dryRun: Boolean,
     val credentialsPath: Path?,
     val discordWebhookUrl: String?,
     val stateDir: Path,
-    val pollInterval: Duration,
     val boardsFile: Path?,
     val quietHours: Boolean,
     val retention: Duration = DEFAULT_RETENTION,
@@ -26,11 +24,10 @@ data class AppConfig(
 
     override fun toString(): String =
         "AppConfig(dryRun=$dryRun, credentialsPath=$credentialsPath, discordWebhook=${if (discordWebhookUrl != null) "설정됨" else "없음"}, " +
-            "stateDir=$stateDir, pollInterval=$pollInterval, boardsFile=$boardsFile, quietHours=$quietHours, " +
+            "stateDir=$stateDir, boardsFile=$boardsFile, quietHours=$quietHours, " +
             "retention=$retention, apiPort=$apiPort, corsOrigins=$corsOrigins)"
 
     companion object {
-        val MIN_POLL_INTERVAL = 5.minutes
         val DEFAULT_RETENTION = 365.days
         const val DEFAULT_API_PORT = 8080
         private val ORIGIN = Regex("""https?://[A-Za-z0-9.-]+(:\d{1,5})?""")
@@ -47,10 +44,7 @@ data class AppConfig(
             val dryRun = flag("DRY_RUN", default = true)
             val credentials = value("GOOGLE_APPLICATION_CREDENTIALS")?.let(Path::of)
             require(dryRun || credentials != null) { "DRY_RUN=false이면 GOOGLE_APPLICATION_CREDENTIALS가 필요합니다" }
-            val interval = value("POLL_INTERVAL")?.let {
-                requireNotNull(Duration.parseOrNull(it)) { "POLL_INTERVAL 형식이 틀렸습니다: $it" }
-            } ?: 15.minutes
-            require(interval >= MIN_POLL_INTERVAL) { "POLL_INTERVAL은 $MIN_POLL_INTERVAL 이상이어야 합니다: $interval" }
+            require(value("POLL_INTERVAL") == null) { "POLL_INTERVAL은 더 쓰지 않습니다. 조회 주기는 boards.json의 pollInterval로 정합니다" }
 
             val retention = value("RETENTION")?.let {
                 requireNotNull(Duration.parseOrNull(it)) { "RETENTION 형식이 틀렸습니다: $it" }
@@ -67,7 +61,6 @@ data class AppConfig(
                 credentialsPath = credentials,
                 discordWebhookUrl = value("DISCORD_WEBHOOK_URL"),
                 stateDir = Path.of(value("STATE_DIR") ?: "/data"),
-                pollInterval = interval,
                 boardsFile = value("BOARDS_FILE")?.let(Path::of),
                 quietHours = flag("QUIET_HOURS", default = false),
                 retention = retention,
