@@ -12,8 +12,8 @@ class BoardConfigTest {
     private val config = BoardConfig.load(File("config/boards.json").readText())
 
     @Test
-    fun `config의 boards_json은 전체 공지와 게시판 26곳을 담는다`() {
-        assertEquals(27, config.boards.size)
+    fun `config의 boards_json은 전체 공지와 게시판 27곳을 담는다`() {
+        assertEquals(28, config.boards.size)
         assertEquals(1, config.boards.count { it.kind == BoardKind.MAIN })
         assertEquals(setOf("aicon", "ei", "chss"), config.boards.filter { it.kind == BoardKind.COLLEGE }.map { it.boardId }.toSet())
         assertEquals(listOf("ce", "cs", "ic", "cni"), config.board("aicon").excludeIdsFrom)
@@ -23,8 +23,13 @@ class BoardConfigTest {
     }
 
     @Test
-    fun `해외 IP를 막는 스포츠융합과학과는 조회하지 않는다`() {
-        assertTrue(config.boards.none { it.boardId == "sports" })
+    fun `국내 VPS에서 조회할 수 있는 스포츠융합과학과를 포함한다`() {
+        val sports = config.board("sports")
+        assertEquals("https://sports.kw.ac.kr/community/notice.php", sports.url)
+        assertEquals("notice-sports", sports.topic)
+        assertEquals(BoardType.TYPE_B, sports.type)
+        assertEquals(null, sports.siteType)
+        assertEquals(null, sports.college)
     }
 
     @Test

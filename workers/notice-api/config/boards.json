@@ -228,6 +228,14 @@
       "topic": "notice-chem"
     },
     {
+      "boardId": "sports",
+      "name": "스포츠융합과학과",
+      "kind": "department",
+      "type": "type-b",
+      "url": "https://sports.kw.ac.kr/community/notice.php",
+      "topic": "notice-sports"
+    },
+    {
       "boardId": "chss",
       "name": "인문사회과학대학",
       "kind": "college",

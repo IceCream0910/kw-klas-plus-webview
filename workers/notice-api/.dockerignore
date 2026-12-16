@@ -5,7 +5,5 @@
 .idea
 build
 data
-deploy/*
-!deploy/healthcheck.sh
 src/test
 *.md

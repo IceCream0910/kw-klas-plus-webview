@@ -318,13 +318,13 @@ SQLite, WAL 모드, `PRAGMA user_version`으로 마이그레이션 버전을 관
 
 ### 스포츠융합과학과
 
-`sports.kw.ac.kr`(114.203.87.122, 이 게시판만 쓰는 KT 회선)은 해외에서 오는 연결을 받지 않습니다. 그래서 OCI 오사카 서버에서 조회할 수 없어 `boards.json`에서 뺐습니다(2026-12-13). 운영 서버가 국내 VPS로 바뀌어 다시 포함합니다(2026-12-15 결정).
+`sports.kw.ac.kr`(114.203.87.122, 이 게시판만 쓰는 KT 회선)은 해외에서 오는 연결을 받지 않습니다. 그래서 OCI 오사카 서버에서 조회할 수 없어 `boards.json`에서 뺐습니다(2026-12-13). 운영 서버가 국내 VPS로 바뀌어 다시 넣었습니다(2026-12-15 결정, M6). 연결은 M7 첫 배포에서 확인합니다.
 
 - 서버: TCP 443·80 모두 응답 없이 타임아웃. TCP traceroute는 KT 망(58.120.224.214)까지 가고 그 뒤로 응답이 없습니다. 같은 서버에서 다른 학교 서버(61.111.6.200 등)는 정상입니다.
 - check-host.net 12개국 노드(일본, 홍콩, 싱가포르, 베트남, 인도네시아, 인도, 미국, 캐나다, 독일, 영국, 프랑스, 네덜란드): `sports`는 모두 타임아웃. 같은 노드에서 `korean.kw.ac.kr`은 네덜란드를 뺀 11곳이 연결됨.
 - 국내 가정망(로컬)에서는 0.07초에 200으로 열립니다.
-- 국내 클라우드 IP도 막는지는 확인하지 않았습니다. 국내 VPS에서는 열릴 것으로 보고 `boards.json`에 다시 넣고, 첫 배포 때 연결되는지 확인합니다. 그 VPS에서도 연결되지 않으면 다시 빼고 이 절에 결과를 적습니다. 게시판 전체 글은 19건(2026-12-13)입니다.
-- 다시 넣을 때는 `BoardConfigTest`의 「스포츠융합과학과는 조회하지 않는다」 테스트를 「포함한다」로 먼저 바꿔 실패를 확인하고, `BoardConfigTest`·`AppConfigTest`의 게시판 수 기대값을 27에서 28로 바꿉니다. 파서는 B' fixture 테스트가 이미 `sports` fixture를 씁니다.
+- 국내 클라우드 IP도 막는지는 확인하지 않았습니다. 국내 VPS에서는 열릴 것으로 보고 `boards.json`에 다시 넣었고, 첫 배포 때 연결되는지 확인합니다. 그 VPS에서도 연결되지 않으면 다시 빼고 이 절에 결과를 적습니다. 게시판 전체 글은 19건(2026-12-13)입니다.
+- 다시 넣을 때 `BoardConfigTest`의 「스포츠융합과학과는 조회하지 않는다」 테스트를 「포함한다」로 먼저 바꿔 실패를 확인하고, `BoardConfigTest`·`AppConfigTest`의 게시판 수 기대값을 27에서 28로 바꿨습니다(M6). 파서는 B' fixture 테스트가 이미 `sports` fixture를 씁니다.
 
 ### 미디어커뮤니케이션학부 (Wix)
 
@@ -388,12 +388,12 @@ SQLite, WAL 모드, `PRAGMA user_version`으로 마이그레이션 버전을 관
 - DB 백업은 필수가 아닙니다. 공지 데이터는 학교 사이트에서 다시 모을 수 있습니다(기준선부터 다시). 백업한다면 SQLite `.backup`으로 복사합니다.
 - 첫 배포는 새 DB로 시작합니다. OCI 서버의 `state.json`은 옮기지 않습니다.
 
-OCI 전용인 `deploy.yml`, `deploy/`(compose, 배포 스크립트)는 웹뷰 저장소로 이관하기 전에 정리합니다. healthcheck 스크립트처럼 환경과 무관한 것은 남깁니다.
+OCI 전용이던 `deploy.yml`, `deploy/`(compose, 배포 스크립트)는 지웠습니다(2026-12-16, M6). 환경과 무관한 healthcheck 스크립트는 `docker/`로 옮겨 이미지의 `HEALTHCHECK`로 씁니다. 실행 명세는 README 「배포 명세」에 있습니다.
 
 ### 저장소 이관 (2026-12-16 결정)
 공지 서버는 웹뷰 공지 목록·설정 UI·API 계약과 함께 바뀌므로, 별도 저장소가 아니라 kw-service 그룹의 `kw-klas-plus-webview` 저장소 안에서 관리합니다(AI 에이전트 서버 `workers/agent-api`와 같은 모노레포 방식).
 - 개발은 지금 저장소(`lmmh202/kw-klas-plus-notice`)에서 하고, 구현이 어느 정도 끝나면 커밋과 기여 이력을 보존해 웹뷰 저장소의 하위 폴더로 옮깁니다(예: `git filter-repo --to-subdirectory-filter`로 경로를 바꾼 뒤 병합).
-- 이관 전에 OCI self-hosted runner를 해제하고 OCI 전용 배포 파일을 정리합니다.
+- 이관 전에 OCI self-hosted runner를 해제하고 OCI 전용 배포 파일을 정리했습니다(2026-12-16).
 - 이관 뒤에는 CI(`ci.yml`)를 하위 폴더 경로 기준으로 바꾸고(`paths` 필터, `working-directory`), `AGENTS.md`·`PLAN.md`도 그 폴더로 옮깁니다.
 - 이관 시점과 폴더 위치는 [정할 것](#정할-것)입니다.
 
@@ -403,8 +403,8 @@ OCI 전용인 `deploy.yml`, `deploy/`(compose, 배포 스크립트)는 웹뷰 �
 - 이미지는 서버의 self-hosted runner가 직접 빌드했습니다(빌드 `eclipse-temurin:21-jdk-noble`, 실행 `eclipse-temurin:21-jre-noble`, 태그는 커밋 SHA 앞 12자리, 최근 4개 보관).
 - compose: `restart: unless-stopped`, `mem_limit: 512m`, `cpus: 0.5`, `DRY_RUN: "true"`를 `environment`에 고정, `./data:/data`, 포트 없음. healthcheck는 `last-run`이 45분 넘게 지나면 unhealthy.
 - 결과: 이미지 585MB, 메모리 약 108MB, 기준선 실행 약 4분 30초, 27곳 모두 조회 성공(`sports` 제외 후). `chemng` TLS 정상.
-- 저장소는 public이며 fork PR 워크플로는 *Require approval for all external contributors*로 승인 후에만 돕니다. runner를 쓰는 `deploy.yml`은 같은 저장소의 main push 뒤에만 돕니다. 외부 PR을 승인하기 전에 `.github/workflows/` 변경 여부를 확인합니다.
-- 서버 정리(runner 해제, stack·DB 삭제)는 웹뷰 저장소로 이관하기 전에 합니다(M6).
+- 저장소는 public이며 fork PR 워크플로는 *Require approval for all external contributors*로 승인 후에만 돕니다. runner를 쓰던 `deploy.yml`은 같은 저장소의 main push 뒤에만 돌았습니다.
+- 서버 정리(runner 해제, stack·DB 삭제)는 2026-12-16에 마쳤습니다(M6).
 
 ### TLS
 - `chemng.kw.ac.kr`은 서버가 중간 인증서를 보내지 않습니다(`openssl` 검증 결과 20, 2026-12-13). 로컬 JDK 21 `HttpClient`와 OCI 컨테이너(Temurin 21 JRE, Ktor Java 엔진)에서 모두 열렸습니다. 국내 VPS에서도 첫 배포 때 확인합니다(M7).
@@ -490,9 +490,13 @@ M0~M3은 알림 전용 설계로 진행했고, 2026-12-15 범위 확장으로 M4
 - [x] 로컬 실행 확인: 빈 게시판 설정으로 `installDist` 실행 파일을 띄워 `/health` 200, `/v1/boards`, `notice.db`·`last-run` 생성, `POLL_INTERVAL`이 있으면 시작하지 않는 것을 확인
 
 ### M6. 배포 명세 정리와 웹뷰 저장소 이관
-- [ ] `Dockerfile`이 환경에 묶이지 않는지 확인하고, 환경변수·볼륨·포트·healthcheck 명세를 README에 정리
-- [ ] 첫 배포 전 `sports`를 `boards.json`에 다시 넣기(설정 테스트 먼저 갱신)
-- [ ] OCI 정리: self-hosted runner 해제, stack·DB 삭제, `deploy.yml`과 `deploy/`의 OCI 전용 파일 제거
+- [x] `Dockerfile`이 환경에 묶이지 않는지 확인하고, 환경변수·볼륨·포트·healthcheck 명세를 README 「배포 명세」에 정리
+  - healthcheck 스크립트를 OCI 전용 `deploy/`에서 `docker/`로 옮기고 Dockerfile에 `HEALTHCHECK`를 둠(이미지 안 경로 `/app/healthcheck.sh`는 그대로)
+  - 이름 있는 볼륨을 `/data`에 붙이면 root 소유로 만들어져 uid 10001이 DB를 열지 못하던 문제를 로컬 Docker에서 재현하고, 이미지에 `/data`를 uid 10001 소유로 만들어 고침
+  - 로컬 Docker(arm64)에서 빈 게시판 설정으로 실행: `healthy`, `/health` 200, `/docs` 기본 404, 메모리 약 106MB
+- [x] 첫 배포 전 `sports`를 `boards.json`에 다시 넣기(설정 테스트 먼저 갱신). 예전 항목 그대로 `chem` 다음에 두었고, `RoutesTest`에서 `sports`를 설정에 없는 게시판 예로 쓰던 것은 가상의 ID로 바꿈
+- [x] OCI 정리: self-hosted runner 해제, stack·DB 삭제, `deploy.yml`과 `deploy/`의 OCI 전용 파일 제거
+  - 2026-12-16: `deploy` 워크플로는 12-14부터 수동으로 꺼져 있었습니다. 서버(`oci-osaka`)에서 runner 서비스를 멈추고 GitHub 등록을 해제한 뒤 `/opt/actions-runner/kw-klas-plus-notice`를 지웠습니다. 멈춰 있던 컨테이너, 이미지 4개(각 585MB), `/opt/stacks/kw-klas-plus-notice`(M3의 `state.json`, `last-run`, `secrets.env` 포함)도 지웠습니다. 같은 서버의 다른 stack과 runner는 그대로입니다
 - [ ] 커밋 이력을 보존해 `kw-klas-plus-webview`의 하위 폴더로 이관(시점과 위치는 메인테이너와 정함), CI 경로 조정
 
 ### M7. 국내 VPS 배포와 dry-run (메인테이너 배포)
@@ -518,6 +522,6 @@ M0~M3은 알림 전용 설계로 진행했고, 2026-12-15 범위 확장으로 M4
 
 | 항목 | 상태 |
 |---|---|
-| 웹뷰 저장소 이관 시점(어느 단계까지 마친 뒤)과 모노레포 안 폴더 위치 | 이관 방식(이력 보존, webview 하위 폴더)에 동의하는 답변을 #133에 남기고 메인테이너와 정합니다 |
+| 웹뷰 저장소 이관 시점(어느 단계까지 마친 뒤)과 모노레포 안 폴더 위치 | 이관 방식(이력 보존, webview 하위 폴더)에 동의하는 답변을 #133에 남겼습니다(2026-12-16). 구현을 마치고 이관할 수 있는 시점에 알리고 정합니다 |
 | 웹뷰 통합 검색에서 서버 검색 API를 쓸지, 학교 사이트 검색을 유지할지, 둘을 합칠지 | 웹뷰 구현 단계(M8)에서 따로 논의합니다. 서버는 그 전에 검색 API만 제공합니다 |
 | API 문서를 OpenAPI 명세(`openapi.yaml`)와 Swagger UI(기본 꺼짐)로 둘지, 응답 모델의 기준 문서를 이 명세로 할지 | 명세와 대조 테스트는 (제안)으로 먼저 넣었습니다 |

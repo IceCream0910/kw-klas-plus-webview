@@ -41,11 +41,25 @@ API 명세는 [`src/main/resources/openapi.yaml`](src/main/resources/openapi.yam
 
 FCM 서비스 계정 키, Discord webhook URL, 상태 파일은 커밋하지 않습니다.
 
-## 배포
+## 배포 명세
 
-main에 push한 뒤 CI가 성공하면 서버의 self-hosted runner가 이미지를 빌드하고 Dockge stack `/opt/stacks/kw-klas-plus-notice`를 갱신합니다(`.github/workflows/deploy.yml`, `deploy/`). 받는 요청이 없어서 포트와 DNS는 없습니다.
+배포 환경(CI/CD, 리버스 프록시, 도메인, 비밀 전달)은 운영하는 쪽에서 정합니다. 이 저장소는 이미지와 아래 실행 명세만 제공합니다.
 
-- 비밀은 서버의 `/opt/stacks/kw-klas-plus-notice/secrets.env`(권한 600)에 둡니다. 예: `DISCORD_WEBHOOK_URL=...`
-- 상태는 같은 디렉터리의 `data/`에 있습니다(SQLite DB `notice.db`, `last-run`).
-- 롤백: `deploy` 워크플로를 `tag` 입력으로 실행하거나 서버에서 `./deploy/deploy.sh <이전 태그>`를 실행합니다.
-- 로그: `docker logs -t kw-klas-plus-notice`
+```sh
+docker build -t kw-klas-plus-notice .
+docker run -d --name kw-klas-plus-notice -p 8080:8080 -v notice-data:/data kw-klas-plus-notice
+```
+
+| 항목 | 내용 |
+|---|---|
+| 이미지 | `Dockerfile` 하나로 빌드합니다(JRE 21, linux/amd64·arm64). 시간대는 `TZ=Asia/Seoul`로 둡니다 |
+| 환경변수 | 위 [설정](#설정) 표. 기본값은 발송하지 않는 `DRY_RUN=true`입니다. 실제 발송에는 `DRY_RUN=false`와 FCM 서비스 계정 키 파일(읽기 전용으로 마운트하고 `GOOGLE_APPLICATION_CREDENTIALS`로 경로 지정)이 필요합니다 |
+| 볼륨 | `/data`에 SQLite DB(`notice.db`와 `-wal`·`-shm`)와 `last-run`을 둡니다. 컨테이너는 uid 10001로 실행합니다. 이름 있는 볼륨은 그대로 쓰면 되고, 호스트 디렉터리를 붙이면 uid 10001이 쓸 수 있어야 합니다(또는 `--user`로 바꿈) |
+| 포트 | `API_PORT`(기본 `8080`)에서 HTTP로 API를 엽니다. TLS와 외부 공개는 리버스 프록시에서 합니다 |
+| 상태 확인 | 이미지에 `HEALTHCHECK`가 있습니다(1분마다, 마지막 수집 루프가 45분 넘게 지나면 unhealthy, 시작 유예 15분). 프록시나 모니터링에서는 `GET /health`(200 `ok`, 503 `stale`·`db_error`)를 씁니다 |
+| 나가는 요청 | 학교 사이트(`*.kw.ac.kr`, `kwmedia.info`, `kwuarchitecture.com`)에 HTTPS. 국내 IP여야 합니다(`sports`는 해외 IP를 막음). 실제 발송 시 FCM, 설정 시 Discord webhook |
+| 자원 | 메모리 약 110MB를 썼습니다(2026-12-13 OCI 배포, 2026-12-16 로컬). 512MB 제한이면 충분합니다 |
+| 인스턴스 | **하나만** 띄웁니다. 수집 루프가 DB에 쓰고 발송하므로 여러 개를 띄우면 같은 알림이 여러 번 갑니다 |
+| 첫 실행 | 새 DB면 게시판마다 기준선(최근 글)을 알림 없이 저장하고(몇 분), 이어서 backfill로 깊은 페이지를 실행마다 5페이지씩 채웁니다(40분 남짓) |
+| 백업 | 컨테이너를 멈춘 뒤 `/data`의 `notice.db`, `notice.db-wal`, `notice.db-shm`을 함께 복사합니다. DB를 잃으면 다음 시작에서 기준선부터 다시 쌓으며, 그 사이 올라온 글은 알림 없이 저장됩니다 |
+| 로그 | 표준 출력. 경고와 하루 요약은 `DISCORD_WEBHOOK_URL`이 있으면 Discord로도 보냅니다 |

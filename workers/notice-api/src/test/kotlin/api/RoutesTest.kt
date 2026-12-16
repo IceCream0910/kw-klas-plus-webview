@@ -125,7 +125,7 @@ class RoutesTest {
 
     @Test
     fun `게시판을 고르지 않으면 설정의 모든 게시판에서 찾고 설정에서 뺀 게시판 글은 내보내지 않는다`() = api {
-        save(notice("ce", "1", "2026-12-15"), notice("sports", "2", "2026-12-16"))
+        save(notice("ce", "1", "2026-12-15"), notice("removed", "2", "2026-12-16"))
         assertEquals(listOf("1"), client.get("/v1/notices").json().items.map { it.str("noticeId") })
     }
 
