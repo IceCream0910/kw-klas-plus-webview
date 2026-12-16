@@ -106,6 +106,7 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
 | `API_PORT` | API 서버 포트 **(제안)** | `8080` |
 | `CORS_ORIGINS` | API를 부를 수 있는 웹뷰 origin 목록(쉼표 구분) **(제안)** | 없음 (없으면 CORS 헤더를 두지 않음) |
 | `RETENTION` | 공지 보관 기간 | `365d` (2026-12-16 결정) |
+| `API_DOCS` | `true`이면 `/docs`에 Swagger UI와 명세 파일(`/docs/openapi.yaml`)을 엽니다 **(제안)** | `false` |
 
 이 표가 배포에 넘기는 환경변수 명세입니다. 배포하는 쪽은 `Dockerfile`로 이미지를 만들고, 이 환경변수와 `/data` 볼륨, `API_PORT`만 맞추면 됩니다.
 
@@ -230,6 +231,10 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
 - `LIKE` 검색어의 `%`, `_`는 이스케이프합니다. 검색어 최소 길이는 1자이고, 결과는 목록과 같은 순서·커서로 돌려줍니다 **(제안)**.
 - 응답에 `Cache-Control: public, max-age=60`을 둡니다. CORS는 `CORS_ORIGINS`에 둔 웹뷰 origin만 허용합니다.
 - 외부 공개 방식(리버스 프록시, 도메인, 요청 제한)은 메인테이너가 VPS에 배포하면서 정합니다.
+- **API 문서 (제안)**: OpenAPI 3.1 명세를 `src/main/resources/openapi.yaml`에 직접 씁니다. 엔드포인트가 4개뿐이라 코드에서 명세를 생성하는 라이브러리보다 가볍고, 명세가 코드와 떨어져 있어 계약 문서로 읽기 좋습니다.
+  - 코드와 어긋나지 않도록 `OpenApiTest`가 명세의 경로가 실제 라우트와 같은지, 실제 응답(200·400·503)이 명세 스키마에 맞는지 확인합니다. 스키마는 모든 필드를 `required`, `additionalProperties: false`로 두어 필드를 더하거나 빼면 명세도 함께 고쳐야 테스트가 통과합니다.
+  - Swagger UI는 Ktor `ktor-server-swagger`로 `/docs`에 띄우고, `API_DOCS=true`일 때만 엽니다(기본 꺼짐). 페이지가 Swagger UI 스크립트를 CDN(`unpkg.com`)에서 받습니다.
+  - 응답 모델의 기준 문서를 이 명세로 하고 kw-klas-plus `docs/ARCHITECTURE.md`에서는 링크만 걸지는 메인테이너와 정합니다.
 
 ### DB 스키마
 SQLite, WAL 모드, `PRAGMA user_version`으로 마이그레이션 버전을 관리합니다. 코드보다 새 버전의 DB는 열지 않습니다. 정렬 키 `sort_date`는 `coalesce(modified_at, posted_at)` 생성 열입니다. 아래 열 구성은 **(제안)**입니다.
@@ -515,3 +520,4 @@ M0~M3은 알림 전용 설계로 진행했고, 2026-12-15 범위 확장으로 M4
 |---|---|
 | 웹뷰 저장소 이관 시점(어느 단계까지 마친 뒤)과 모노레포 안 폴더 위치 | 이관 방식(이력 보존, webview 하위 폴더)에 동의하는 답변을 #133에 남기고 메인테이너와 정합니다 |
 | 웹뷰 통합 검색에서 서버 검색 API를 쓸지, 학교 사이트 검색을 유지할지, 둘을 합칠지 | 웹뷰 구현 단계(M8)에서 따로 논의합니다. 서버는 그 전에 검색 API만 제공합니다 |
+| API 문서를 OpenAPI 명세(`openapi.yaml`)와 Swagger UI(기본 꺼짐)로 둘지, 응답 모델의 기준 문서를 이 명세로 할지 | 명세와 대조 테스트는 (제안)으로 먼저 넣었습니다 |

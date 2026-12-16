@@ -19,6 +19,7 @@ import io.ktor.server.application.Application
 import io.ktor.server.application.install
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.cors.routing.CORS
+import io.ktor.server.plugins.swagger.swaggerUI
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.routing.RoutingCall
@@ -38,6 +39,7 @@ data class ApiContext(
     val clock: Clock,
     val lastRunAt: () -> Instant?,
     val corsOrigins: List<String> = emptyList(),
+    val docs: Boolean = false,
     val notices: NoticeRepository = NoticeRepository(),
 )
 
@@ -62,6 +64,7 @@ fun Application.noticeApi(context: ApiContext) {
     val boards = context.config.boards.associateBy { it.boardId }
 
     routing {
+        if (context.docs) swaggerUI(path = "docs", swaggerFile = "openapi.yaml")
         get("/v1/boards") {
             val fields = withContext(Dispatchers.IO) { context.db.read { context.notices.providedFields(it) } }
             call.respondCached(BoardsResponse(context.config.boards.map { it.toDto(fields[it.boardId] ?: ProvidedFields.NONE) }))

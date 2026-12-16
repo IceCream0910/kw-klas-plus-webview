@@ -23,6 +23,7 @@ dependencies {
     implementation(libs.ktor.server.cio)
     implementation(libs.ktor.server.content.negotiation)
     implementation(libs.ktor.server.cors)
+    implementation(libs.ktor.server.swagger)
     implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.jsoup)
     implementation(libs.firebase.admin)
@@ -32,6 +33,7 @@ dependencies {
     testImplementation(libs.kotlin.test)
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.ktor.server.test.host)
+    testImplementation(libs.jackson.dataformat.yaml)
 }
 
 application {

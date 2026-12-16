@@ -52,7 +52,7 @@ fun main() = runBlocking {
     )
 
     embeddedServer(CIO, port = config.apiPort) {
-        noticeApi(ApiContext(boards, db, Clock.System, lastRunAt = lastRun::read, corsOrigins = config.corsOrigins))
+        noticeApi(ApiContext(boards, db, Clock.System, lastRunAt = lastRun::read, corsOrigins = config.corsOrigins, docs = config.apiDocs))
     }.start(wait = false)
 
     while (true) {

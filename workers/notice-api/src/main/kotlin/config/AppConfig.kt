@@ -16,6 +16,7 @@ data class AppConfig(
     val retention: Duration = DEFAULT_RETENTION,
     val apiPort: Int = DEFAULT_API_PORT,
     val corsOrigins: List<String> = emptyList(),
+    val apiDocs: Boolean = false,
 ) {
     fun loadBoards(): BoardConfig = BoardConfig.load(
         boardsFile?.readText()
@@ -25,7 +26,7 @@ data class AppConfig(
     override fun toString(): String =
         "AppConfig(dryRun=$dryRun, credentialsPath=$credentialsPath, discordWebhook=${if (discordWebhookUrl != null) "설정됨" else "없음"}, " +
             "stateDir=$stateDir, boardsFile=$boardsFile, quietHours=$quietHours, " +
-            "retention=$retention, apiPort=$apiPort, corsOrigins=$corsOrigins)"
+            "retention=$retention, apiPort=$apiPort, corsOrigins=$corsOrigins, apiDocs=$apiDocs)"
 
     companion object {
         val DEFAULT_RETENTION = 365.days
@@ -66,6 +67,7 @@ data class AppConfig(
                 retention = retention,
                 apiPort = apiPort,
                 corsOrigins = corsOrigins,
+                apiDocs = flag("API_DOCS", default = false),
             )
         }
     }

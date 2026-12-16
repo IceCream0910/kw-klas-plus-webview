@@ -26,6 +26,7 @@ class AppConfigTest {
         assertEquals(365.days, config.retention)
         assertEquals(8080, config.apiPort)
         assertEquals(emptyList<String>(), config.corsOrigins)
+        assertFalse(config.apiDocs)
     }
 
     @Test
@@ -41,6 +42,7 @@ class AppConfigTest {
                 "RETENTION" to "180d",
                 "API_PORT" to "9000",
                 "CORS_ORIGINS" to "https://klasplus.example, http://localhost:3000",
+                "API_DOCS" to "true",
             ),
         )
         assertFalse(config.dryRun)
@@ -51,6 +53,7 @@ class AppConfigTest {
         assertEquals(180.days, config.retention)
         assertEquals(9000, config.apiPort)
         assertEquals(listOf("https://klasplus.example", "http://localhost:3000"), config.corsOrigins)
+        assertTrue(config.apiDocs)
     }
 
     @Test
@@ -76,6 +79,7 @@ class AppConfigTest {
     fun `참거짓 값이 아니면 거부한다`() {
         assertFailsWith<IllegalArgumentException> { AppConfig.fromEnv(mapOf("DRY_RUN" to "flase")) }
         assertFailsWith<IllegalArgumentException> { AppConfig.fromEnv(mapOf("QUIET_HOURS" to "1")) }
+        assertFailsWith<IllegalArgumentException> { AppConfig.fromEnv(mapOf("API_DOCS" to "yes")) }
     }
 
     @Test

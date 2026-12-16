@@ -39,8 +39,8 @@ class RoutesTest {
 
     private fun save(vararg notices: Notice) = db.transaction { NoticeRepository().upsert(it, notices.toList(), now) }
 
-    private fun api(corsOrigins: List<String> = emptyList(), block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
-        application { noticeApi(ApiContext(config, db, clock = { now }, lastRunAt = { lastRunAt }, corsOrigins = corsOrigins)) }
+    private fun api(corsOrigins: List<String> = emptyList(), docs: Boolean = false, block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
+        application { noticeApi(ApiContext(config, db, clock = { now }, lastRunAt = { lastRunAt }, corsOrigins = corsOrigins, docs = docs)) }
         block()
     }
 
@@ -187,6 +187,22 @@ class RoutesTest {
 
         lastRunAt = null
         assertEquals(HttpStatusCode.ServiceUnavailable, client.get("/health").status)
+    }
+
+    @Test
+    fun `API 문서는 켰을 때만 Swagger UI와 명세 파일을 내준다`() {
+        api {
+            assertEquals(HttpStatusCode.NotFound, client.get("/docs").status)
+            assertEquals(HttpStatusCode.NotFound, client.get("/docs/openapi.yaml").status)
+        }
+        api(docs = true) {
+            val page = client.get("/docs")
+            assertEquals(HttpStatusCode.OK, page.status)
+            assertTrue("swagger-ui" in page.bodyAsText())
+            val spec = client.get("/docs/openapi.yaml")
+            assertEquals(HttpStatusCode.OK, spec.status)
+            assertTrue(spec.bodyAsText().startsWith("openapi: 3.1.0"))
+        }
     }
 
     @Test
