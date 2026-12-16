@@ -21,6 +21,8 @@ class ChemCmsParser(private val board: Board) : NoticeParser {
                 url = "${link.absUrl("href").substringBefore('?')}?viewMode=view&idx=$id",
                 postedAt = NoticeDates.parseShortDotted(date),
                 isPinned = false,
+                author = row.selectFirst("td.writer")?.text()?.trim()?.ifEmpty { null },
+                views = row.selectFirst("td.view")?.text()?.let(::parseCount),
             )
         }
 }

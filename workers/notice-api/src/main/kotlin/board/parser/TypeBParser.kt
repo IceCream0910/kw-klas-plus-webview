@@ -17,6 +17,8 @@ class TypeBParser(private val board: Board) : NoticeParser {
             val id = no.find(link.attr("href"))?.groupValues?.get(1) ?: return@mapNotNull null
             val date = row.selectFirst("td.w_date, td.date")?.text() ?: return@mapNotNull null
             link.select("span.university").remove()
+            // 첨부 표시는 제목 칸이 td.title인 B' 게시판(스포츠융합과학과)에만 있다.
+            val titleCell = row.selectFirst("td.title")
             Notice(
                 boardId = board.boardId,
                 id = id,
@@ -24,6 +26,8 @@ class TypeBParser(private val board: Board) : NoticeParser {
                 url = "${board.url}?admin_mode=read&no=$id$siteTypeParam",
                 postedAt = NoticeDates.parseIso(date),
                 isPinned = row.selectFirst("img[src*=ico_nt], span.notice") != null,
+                hasAttachment = titleCell?.let { it.selectFirst("img[src*=clip_icon]") != null },
+                views = row.select("td.w_cell, td.hit").lastOrNull()?.text()?.let(::parseCount),
             )
         }.mergeDuplicates()
 }

@@ -29,6 +29,8 @@ class TypeAParserTest {
                 url = "$ee?BoardMode=view&UID=656",
                 postedAt = LocalDate.of(2026, 12, 4),
                 isPinned = true,
+                author = "전자과",
+                views = 873,
             ),
             notices.first(),
         )
@@ -51,6 +53,8 @@ class TypeAParserTest {
         assertEquals("[행사] 공인노무사 합격 선배 초청 특강 및 멘토링 안내", normal.title)
         assertEquals(LocalDate.of(2026, 12, 7), normal.postedAt)
         assertEquals(false, normal.isPinned)
+        assertEquals("관리*", normal.author)
+        assertEquals(153, normal.views)
     }
 
     @Test
@@ -103,6 +107,9 @@ class TypeAParserTest {
             notices.forEach {
                 assertTrue(it.title.isNotBlank() && '�' !in it.title, "$boardId: ${it.title}")
                 assertTrue(it.url.startsWith("$url?BoardMode=view&UID="), it.url)
+                assertTrue(!it.author.isNullOrBlank() && it.views != null, "$boardId ${it.id}: ${it.author} ${it.views}")
+                assertEquals(null, it.modifiedAt)
+                assertEquals(null, it.hasAttachment)
             }
         }
     }

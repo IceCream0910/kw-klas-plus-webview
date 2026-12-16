@@ -23,6 +23,8 @@ class ChemCmsParserTest {
                 url = "https://chem.kw.ac.kr/kor/board/department?viewMode=view&idx=18",
                 postedAt = LocalDate.of(2024, 2, 12),
                 isPinned = false,
+                author = "관리자",
+                views = 4347,
             ),
             notices.first(),
         )

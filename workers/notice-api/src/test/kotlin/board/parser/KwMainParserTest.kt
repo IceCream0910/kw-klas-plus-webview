@@ -35,6 +35,10 @@ class KwMainParserTest {
                 postedAt = LocalDate.of(2026, 12, 11),
                 isPinned = true,
                 category = "국제학생",
+                author = "글로벌전략팀",
+                modifiedAt = LocalDate.of(2026, 12, 11),
+                hasAttachment = true,
+                views = 279,
             ),
             page1.first(),
         )
@@ -49,9 +53,18 @@ class KwMainParserTest {
     }
 
     @Test
-    fun `목록은 수정일 순이지만 날짜는 작성일을 쓴다`() {
+    fun `목록은 수정일 순이고 작성일과 수정일을 따로 읽는다`() {
         val notice = page1.single { it.id == "52442" }
         assertEquals(LocalDate.of(2026, 5, 4), notice.postedAt)
+        assertEquals(LocalDate.of(2026, 12, 7), notice.modifiedAt)
+        assertEquals("학생상담센터", notice.author)
+        assertEquals(11876, notice.views)
+    }
+
+    @Test
+    fun `첨부 아이콘이 없으면 첨부 없음이다`() {
+        assertEquals(false, page1.single { it.id == "53841" }.hasAttachment)
+        assertEquals(31, page1.count { it.hasAttachment == true })
     }
 
     @Test
@@ -82,6 +95,9 @@ class KwMainParserTest {
               </li>
             </ul></div>
         """.trimIndent()
-        assertEquals("신설", parser.parse(html).single().category)
+        val notice = parser.parse(html).single()
+        assertEquals("신설", notice.category)
+        assertEquals("담당", notice.author)
+        assertEquals(null, notice.views)
     }
 }

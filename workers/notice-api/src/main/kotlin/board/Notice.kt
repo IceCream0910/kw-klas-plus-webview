@@ -13,4 +13,8 @@ data class Notice(
     @Serializable(with = LocalDateSerializer::class) val postedAt: LocalDate,
     val isPinned: Boolean,
     val category: String? = null,
+    val author: String? = null,
+    @Serializable(with = LocalDateSerializer::class) val modifiedAt: LocalDate? = null,
+    val hasAttachment: Boolean? = null,
+    val views: Int? = null,
 )

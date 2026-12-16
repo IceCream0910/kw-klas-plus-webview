@@ -31,6 +31,7 @@ class TypeBParserTest {
                 url = "$ce?admin_mode=read&no=3329&site_type=2",
                 postedAt = LocalDate.of(2026, 8, 13),
                 isPinned = true,
+                views = 696,
             ),
             notices.first(),
         )
@@ -66,6 +67,14 @@ class TypeBParserTest {
         assertEquals("2026학년도 2학기 성적우수 및 프론티어장학금 신청 안내", first.title)
         assertEquals("$url?admin_mode=read&no=68", first.url)
         assertEquals(LocalDate.of(2026, 5, 27), first.postedAt)
+        assertEquals(655, first.views)
+    }
+
+    @Test
+    fun `B' 게시판은 clip 아이콘으로 첨부를 표시한다`() {
+        val notices = parse("sports", "https://sports.kw.ac.kr/community/notice.php", 1, siteType = null)
+        assertEquals(true, notices.single { it.id == "68" }.hasAttachment)
+        assertEquals(false, notices.single { it.id == "67" }.hasAttachment)
     }
 
     @Test
@@ -93,7 +102,11 @@ class TypeBParserTest {
             pages.forEach { page ->
                 val notices = parse(boardId, url, page, siteType)
                 assertTrue(notices.size >= 9, "$boardId $page: ${notices.size}")
-                notices.forEach { assertTrue(it.title.isNotBlank() && "학부</span>" !in it.title, "$boardId: ${it.title}") }
+                notices.forEach {
+                    assertTrue(it.title.isNotBlank() && "학부</span>" !in it.title, "$boardId: ${it.title}")
+                    assertTrue(it.views != null && it.author == null && it.modifiedAt == null, "$boardId ${it.id}")
+                    assertEquals(if (boardId == "sports") it.hasAttachment != null else it.hasAttachment == null, true, "$boardId ${it.id}")
+                }
             }
         }
     }
