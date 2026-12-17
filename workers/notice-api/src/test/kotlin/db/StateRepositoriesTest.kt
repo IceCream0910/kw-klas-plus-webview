@@ -77,6 +77,29 @@ class StateRepositoriesTest {
     }
 
     @Test
+    fun `같은 글의 키워드 발송은 키워드마다 대기열에 한 번씩 넣는다`() {
+        db.transaction { conn ->
+            notices.upsert(conn, listOf(notice("kw", "1")), t0)
+            outbox.add(conn, "kw", "1", NoticeEvent.NEW, t0)
+            outbox.add(conn, "kw", "1", NoticeEvent.NEW, t0, keyword = "수강신청")
+            outbox.add(conn, "kw", "1", NoticeEvent.NEW, t0, keyword = "수강신청")
+            outbox.add(conn, "kw", "1", NoticeEvent.NEW, t0, keyword = "학사")
+        }
+        assertEquals(listOf(null, "수강신청", "학사"), db.read { outbox.pending(it) }.map { it.keyword })
+    }
+
+    @Test
+    fun `키워드 발송은 새 글·수정과 따로 센다`() {
+        db.transaction { conn ->
+            stats.recordSent(conn, "kw", NoticeEvent.NEW, 2)
+            stats.recordKeywordSent(conn, "kw", 3)
+        }
+        val snapshot = db.read { stats.snapshot(it) }
+        assertEquals(2, snapshot.sentNew)
+        assertEquals(3, snapshot.sentKeyword)
+    }
+
+    @Test
     fun `보낸 항목을 지우고 실패한 항목은 시도 횟수와 오류를 남긴다`() {
         db.transaction { conn ->
             notices.upsert(conn, listOf(notice("kw", "1"), notice("kw", "2")), t0)

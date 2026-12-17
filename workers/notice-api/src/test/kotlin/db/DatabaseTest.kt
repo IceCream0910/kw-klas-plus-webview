@@ -25,7 +25,7 @@ class DatabaseTest {
                 }
             }
         }
-        assertEquals(listOf("boards", "daily_stats", "meta", "notices", "outbox"), tables.filterNot { it.startsWith("sqlite_") })
+        assertEquals(listOf("boards", "daily_stats", "keywords", "meta", "notices", "outbox"), tables.filterNot { it.startsWith("sqlite_") })
     }
 
     @Test
@@ -44,6 +44,19 @@ class DatabaseTest {
             }
         }
         assertEquals("0", db.scalar("SELECT count(*) FROM meta"))
+    }
+
+    @Test
+    fun `대기열은 같은 글·이벤트도 키워드마다 한 줄씩 둔다`() {
+        val db = Database.open(path)
+        db.transaction { conn ->
+            conn.createStatement().use { st ->
+                st.execute("INSERT INTO outbox (board_id, notice_id, event, created_at) VALUES ('ce', '1', 'new', 0)")
+                st.execute("INSERT INTO outbox (board_id, notice_id, event, created_at, keyword) VALUES ('ce', '1', 'new', 0, '수강신청')")
+            }
+        }
+        assertEquals("2", db.scalar("SELECT count(*) FROM outbox"))
+        assertEquals("1", Database.SCHEMA_VERSION.toString())
     }
 
     @Test

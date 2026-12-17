@@ -1,6 +1,6 @@
 # kw-klas-plus-notice
 
-광운대학교 전체 공지와 학과·단과대학 공지를 주기적으로 조회해 SQLite에 쌓고, 새 글이 올라오면 FCM 토픽으로 [KLAS+](https://github.com/IceCream0910/kw-klas-plus) 앱에 푸시 알림을 보내며, 쌓은 공지를 읽기 전용 REST API(`/v1/boards`, `/v1/notices`, `/v1/notices/search`, `/health`)로 제공하는 서버입니다.
+광운대학교 전체 공지와 학과·단과대학 공지를 주기적으로 조회해 SQLite에 쌓고, 새 글이 올라오면 FCM 토픽으로 [KLAS+](https://github.com/IceCream0910/kw-klas-plus) 앱에 푸시 알림을 보내며, 쌓은 공지를 REST API(`/v1/boards`, `/v1/notices`, `/v1/notices/search`, `/health`)로 제공하는 서버입니다. 제목에 키워드가 들어간 새 글을 따로 알리는 키워드 알림도 보내며, 키워드는 `POST /v1/keywords`로 등록합니다.
 
 API 명세는 [`src/main/resources/openapi.yaml`](src/main/resources/openapi.yaml)(OpenAPI 3.1)에 있습니다. `API_DOCS=true`로 실행하면 `/docs`에서 Swagger UI로 볼 수 있습니다.
 
@@ -55,7 +55,7 @@ docker run -d --name kw-klas-plus-notice -p 8080:8080 -v notice-data:/data kw-kl
 | 이미지 | `Dockerfile` 하나로 빌드합니다(JRE 21, linux/amd64·arm64). 시간대는 `TZ=Asia/Seoul`로 둡니다 |
 | 환경변수 | 위 [설정](#설정) 표. 기본값은 발송하지 않는 `DRY_RUN=true`입니다. 실제 발송에는 `DRY_RUN=false`와 FCM 서비스 계정 키 파일(읽기 전용으로 마운트하고 `GOOGLE_APPLICATION_CREDENTIALS`로 경로 지정)이 필요합니다 |
 | 볼륨 | `/data`에 SQLite DB(`notice.db`와 `-wal`·`-shm`)와 `last-run`을 둡니다. 컨테이너는 uid 10001로 실행합니다. 이름 있는 볼륨은 그대로 쓰면 되고, 호스트 디렉터리를 붙이면 uid 10001이 쓸 수 있어야 합니다(또는 `--user`로 바꿈) |
-| 포트 | `API_PORT`(기본 `8080`)에서 HTTP로 API를 엽니다. TLS와 외부 공개는 리버스 프록시에서 합니다 |
+| 포트 | `API_PORT`(기본 `8080`)에서 HTTP로 API를 엽니다. TLS와 외부 공개는 리버스 프록시에서 합니다. 서버에는 요청 제한이 없으므로 `POST /v1/keywords`의 IP별 요청 제한을 프록시에 두고, 이 경로의 요청 본문은 로그에 남기지 않습니다 |
 | 상태 확인 | 이미지에 `HEALTHCHECK`가 있습니다(1분마다, 마지막 수집 루프가 45분 넘게 지나면 unhealthy, 시작 유예 15분). 프록시나 모니터링에서는 `GET /health`(200 `ok`, 503 `stale`·`db_error`)를 씁니다 |
 | 나가는 요청 | 학교 사이트(`*.kw.ac.kr`, `kwmedia.info`, `kwuarchitecture.com`)에 HTTPS. 국내 IP여야 합니다(`sports`는 해외 IP를 막음). 실제 발송 시 FCM, 설정 시 Discord webhook |
 | 자원 | 메모리 약 110MB를 썼습니다(2026-12-13 OCI 배포, 2026-12-16 로컬). 512MB 제한이면 충분합니다 |

@@ -7,6 +7,10 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory
 import db.NoticeRepository
 import db.tempDatabase
 import io.ktor.client.request.get
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import io.ktor.client.statement.bodyAsText
 import io.ktor.server.application.plugin
 import io.ktor.server.routing.RoutingRoot
@@ -43,12 +47,12 @@ class OpenApiTest {
     private var lastRunAt: Instant? = now.minusSeconds(600)
 
     private fun api(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
-        application { noticeApi(ApiContext(config, db, clock = { now }, lastRunAt = { lastRunAt })) }
+        application { noticeApi(ApiContext(config, db, clock = { now }, lastRunAt = { lastRunAt }, keywordLimit = 1)) }
         block()
     }
 
-    private fun schemaOf(path: String, status: Int): JsonObject {
-        val response = spec.obj("paths").obj(path).obj("get").obj("responses").obj("$status")
+    private fun schemaOf(path: String, status: Int, method: String = "get"): JsonObject {
+        val response = spec.obj("paths").obj(path).obj(method).obj("responses").obj("$status")
         val resolved = response["\$ref"]?.let { spec.obj("components").obj("responses").obj(it.jsonPrimitive.content.substringAfterLast('/')) } ?: response
         return resolved.obj("content").obj("application/json").obj("schema")
     }
@@ -58,6 +62,16 @@ class OpenApiTest {
         val errors = mutableListOf<String>()
         validate(schemaOf(path, response.status.value), Json.parseToJsonElement(response.bodyAsText()), "$", errors)
         assertTrue(errors.isEmpty(), "$url ${response.status.value}: $errors")
+    }
+
+    private suspend fun ApplicationTestBuilder.assertPostMatches(path: String, body: String) {
+        val response = client.post(path) {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }
+        val errors = mutableListOf<String>()
+        validate(schemaOf(path, response.status.value, method = "post"), Json.parseToJsonElement(response.bodyAsText()), "$", errors)
+        assertTrue(errors.isEmpty(), "POST $path ${response.status.value}: $errors")
     }
 
     @Test
@@ -91,6 +105,19 @@ class OpenApiTest {
         assertMatches("/health")
         lastRunAt = null
         assertMatches("/health")
+        assertPostMatches("/v1/keywords", """{"keyword": "수강신청"}""")
+        assertPostMatches("/v1/keywords", """{"keyword": "가"}""")
+        assertPostMatches("/v1/keywords", """{"keyword": "장학"}""")
+    }
+
+    @Test
+    fun `명세의 키워드 요청 본문은 실제로 받는 필드와 같다`() {
+        val body = spec.obj("paths").obj("/v1/keywords").obj("post").obj("requestBody").obj("content").obj("application/json").obj("schema")
+        val errors = mutableListOf<String>()
+        validate(body, Json.parseToJsonElement("""{"keyword": "수강신청"}"""), "$", errors)
+        assertEquals(emptyList(), errors)
+        validate(body, Json.parseToJsonElement("""{}"""), "$", errors)
+        assertTrue(errors.isNotEmpty())
     }
 
     @Test

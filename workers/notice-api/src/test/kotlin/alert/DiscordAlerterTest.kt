@@ -49,7 +49,7 @@ class DiscordAlerterTest {
     }
 
     @Test
-    fun `하루 요약에 게시판별 성공·실패, 새 글·수정 발송 수, 보류 수, backfill 진행 상황을 담는다`() = runBlocking {
+    fun `하루 요약에 게시판별 성공·실패, 새 글·수정·키워드 발송 수, 보류 수, 등록 키워드 수, backfill 진행 상황을 담는다`() = runBlocking {
         val stats = DailyStats(
             boards = mapOf(
                 "kw" to BoardStats(successes = 144, sentNew = 5, sentUpdated = 2),
@@ -59,19 +59,38 @@ class DiscordAlerterTest {
         )
         val names = mapOf("kw" to "전체 공지", "ce" to "컴퓨터정보공학부", "chemng" to "화학공학과")
         alerter(ok).dailySummary(
-            DailySummary(LocalDate.of(2026, 12, 13), stats, pending = 3, names = names, dryRun = true, backfillRemaining = listOf("kw", "ce")),
+            DailySummary(
+                LocalDate.of(2026, 12, 13), stats, pending = 3, names = names, dryRun = true, backfillRemaining = listOf("kw", "ce"),
+                keywords = KeywordSummary(registered = 120, limit = 10_000),
+            ),
         )
         val content = Json.parseToJsonElement(bodies.single()).jsonObject["content"]!!.jsonPrimitive.content
         assertEquals(
             """
             📋 2026-12-13 공지 알림 요약 (DRY_RUN)
-            발송 새 글 12건, 수정 2건, 보류 3건
+            발송 새 글 12건, 수정 2건, 키워드 0건, 보류 3건
+            등록 키워드 120개 / 상한 10000개
             정상 2곳, 실패가 있었던 게시판 1곳
             • 화학공학과(chemng): 성공 18 / 실패 6
             backfill 진행 중 2곳: 전체 공지(kw), 컴퓨터정보공학부(ce)
             """.trimIndent(),
             content,
         )
+    }
+
+    @Test
+    fun `등록 키워드가 상한의 90%를 넘으면 경고한다`() = runBlocking {
+        val stats = DailyStats(boards = mapOf("kw" to BoardStats(successes = 144, sentNew = 5, sentKeyword = 4)))
+        fun summary(registered: Int) = DailySummary(
+            LocalDate.of(2026, 12, 13), stats, pending = 0, names = mapOf("kw" to "전체 공지"), dryRun = false,
+            keywords = KeywordSummary(registered = registered, limit = 10_000),
+        )
+        alerter(ok).dailySummary(summary(120))
+        alerter(ok).dailySummary(summary(9_000))
+        val contents = bodies.map { Json.parseToJsonElement(it).jsonObject["content"]!!.jsonPrimitive.content }
+        assertTrue("발송 새 글 5건, 수정 0건, 키워드 4건, 보류 0건" in contents[0], contents[0])
+        assertTrue("등록 키워드 120개 / 상한 10000개" in contents[0], contents[0])
+        assertTrue("⚠️ 등록 키워드 9000개 / 상한 10000개" in contents[1], contents[1])
     }
 
     @Test

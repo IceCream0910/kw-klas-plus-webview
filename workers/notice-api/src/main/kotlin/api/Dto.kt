@@ -48,6 +48,9 @@ data class NoticeDto(
 )
 
 @Serializable
+data class KeywordResponse(val keyword: String, val topicPrefix: String)
+
+@Serializable
 data class HealthResponse(val status: String, val lastRunAt: String?)
 
 @Serializable

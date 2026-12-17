@@ -10,6 +10,7 @@ data class OutboxEntry(
     val boardId: String,
     val noticeId: String,
     val event: NoticeEvent,
+    val keyword: String?,
     val createdAt: Instant,
     val attempts: Int,
     val lastError: String?,
@@ -17,10 +18,10 @@ data class OutboxEntry(
 )
 
 class OutboxRepository(private val notices: NoticeRepository = NoticeRepository()) {
-    fun add(conn: Connection, boardId: String, noticeId: String, event: NoticeEvent, now: Instant) {
-        val sql = "INSERT INTO outbox (board_id, notice_id, event, created_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING"
+    fun add(conn: Connection, boardId: String, noticeId: String, event: NoticeEvent, now: Instant, keyword: String? = null) {
+        val sql = "INSERT INTO outbox (board_id, notice_id, event, keyword, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING"
         conn.prepareStatement(sql).use { st ->
-            st.bind(listOf(boardId, noticeId, event.key, now.epochSecond))
+            st.bind(listOf(boardId, noticeId, event.key, keyword.orEmpty(), now.epochSecond))
             st.executeUpdate()
         }
     }
@@ -34,6 +35,7 @@ class OutboxRepository(private val notices: NoticeRepository = NoticeRepository(
                         boardId = it.getString("board_id"),
                         noticeId = it.getString("notice_id"),
                         event = NoticeEvent.of(it.getString("event")),
+                        keyword = it.getString("keyword").ifEmpty { null },
                         createdAt = Instant.ofEpochSecond(it.getLong("created_at")),
                         attempts = it.getInt("attempts"),
                         lastError = it.getString("last_error"),

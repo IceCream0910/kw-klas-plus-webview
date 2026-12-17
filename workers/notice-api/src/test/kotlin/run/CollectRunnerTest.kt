@@ -1,5 +1,6 @@
 package run
 
+import alert.KeywordSummary
 import board.Board
 import board.BoardConfig
 import board.Fixtures
@@ -10,12 +11,14 @@ import db.BoardState
 import db.BoardStateRepository
 import board.NoticeEvent
 import db.NoticeRepository
+import db.KeywordRepository
 import db.OutboxRepository
 import db.StatsRepository
 import db.tempDatabase
 import fetch.FetchResult
 import fetch.Pacer
 import fetch.Sleeper
+import keyword.Keywords
 import java.io.File
 import java.time.Duration
 import java.time.Instant
@@ -48,6 +51,7 @@ class CollectRunnerTest {
     private val logs = mutableListOf<String>()
     private var jitters = 0
     private var backfillPagesPerRun = 0
+    private val keywords = KeywordRepository()
 
     private val kwmediaIndex = "https://www.kwmedia.info/dynamic-notices-2026_p_3f002cf8_9fdf_4635_aa13_830a04311d3e_0_5000-sitemap.xml"
     private val kwmediaFirst = "https://www.kwmedia.info/notices-2026/" +
@@ -78,6 +82,7 @@ class CollectRunnerTest {
         quietHours = QuietHours(enabled = quiet),
         beforeBoards = { jitters++ },
         backfillPagesPerRun = backfillPagesPerRun,
+        keywordLimit = 10,
         retention = Duration.ofDays(365),
         dryRun = false,
         recorder = recorder,
@@ -538,6 +543,55 @@ class CollectRunnerTest {
         clock.now = clock.now.plusSeconds(3600)
         run()
         assertTrue("old" in stored("ce"))
+    }
+
+    private fun register(vararg words: String, at: Instant = clock.now) =
+        db.transaction { conn -> words.forEach { keywords.register(conn, it, at, limit = 10) } }
+
+    @Test
+    fun `키워드가 제목에 있는 새 글은 게시판 토픽과 그 게시판의 키워드 토픽으로 보낸다`() {
+        baseline()
+        register("글로벌사회봉사", "장학생", "수강신청")
+        forget("kw", "53845")
+        forget("ce", "3596")
+        run()
+        assertEquals(
+            listOf("notice-kw-general", Keywords.topic("글로벌사회봉사", "kw")),
+            sender.sent.map { it.topic },
+        )
+        assertEquals("글로벌사회봉사", sender.sent.last().data["keyword"])
+        assertEquals(sender.sent.first().collapseKey, sender.sent.last().collapseKey)
+        assertEquals(emptyList(), pending())
+        val snapshot = db.read { stats.snapshot(it) }
+        assertEquals(1, snapshot.sentNew)
+        assertEquals(1, snapshot.sentKeyword)
+    }
+
+    @Test
+    fun `기준선과 수정 글은 키워드로 보내지 않는다`() {
+        register("글로벌사회봉사", "폭력예방교육")
+        run()
+        assertEquals(emptyList(), sender.sent)
+
+        setStored("kw", "52442") { it.copy(modifiedAt = LocalDate.of(2026, 12, 1)) }
+        run()
+        assertEquals(listOf("notice-kw-student-updated"), sender.sent.map { it.topic })
+    }
+
+    @Test
+    fun `365일 동안 다시 등록되지 않은 키워드를 하루 한 번 지운다`() {
+        register("수강신청", at = clock.now.minus(Duration.ofDays(366)))
+        register("장학", at = clock.now.minus(Duration.ofDays(30)))
+        run()
+        assertEquals(listOf("장학"), db.read { keywords.all(it) })
+    }
+
+    @Test
+    fun `하루 요약에 등록 키워드 수와 상한을 담는다`() {
+        register("수강신청", "장학")
+        clock.now = kst(2026, 12, 13, 9, 5)
+        run()
+        assertEquals(KeywordSummary(registered = 2, limit = 10), alerter.summaries.single().keywords)
     }
 
     @Test

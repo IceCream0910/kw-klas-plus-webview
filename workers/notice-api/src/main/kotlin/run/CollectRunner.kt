@@ -2,6 +2,7 @@ package run
 
 import alert.Alerter
 import alert.DailySummary
+import alert.KeywordSummary
 import board.Board
 import board.BoardConfig
 import board.BoardKind
@@ -19,16 +20,19 @@ import db.BoardStateRepository
 import db.Database
 import board.NoticeEvent
 import db.NoticeRepository
+import db.KeywordRepository
 import db.OutboxRepository
 import db.StatsRepository
 import fetch.Backoff
 import java.time.Duration as JavaDuration
 import java.time.Instant
+import keyword.Keywords
 import kotlin.time.toJavaDuration
 import push.MessageBuilder
 import push.PushResult
 import push.PushSender
 import push.QuietHours
+import push.TitleCleaner
 import time.Clock
 import time.KST
 
@@ -45,6 +49,7 @@ class CollectRunner(
     private val recorder: RunRecorder,
     private val beforeBoards: suspend () -> Unit = {},
     private val backfillPagesPerRun: Int = BACKFILL_PAGES_PER_RUN,
+    private val keywordLimit: Int = Keywords.LIMIT,
     private val detector: ChangeDetector = ChangeDetector(),
     private val walker: PageWalker = PageWalker(),
     private val builder: MessageBuilder = MessageBuilder(),
@@ -52,6 +57,7 @@ class CollectRunner(
     private val boards: BoardStateRepository = BoardStateRepository(),
     private val outbox: OutboxRepository = OutboxRepository(notices),
     private val stats: StatsRepository = StatsRepository(),
+    private val keywordStore: KeywordRepository = KeywordRepository(),
     private val log: (String) -> Unit = ::println,
 ) {
     private val boardIds = config.boards.map { it.boardId }.toSet()
@@ -69,6 +75,7 @@ class CollectRunner(
         val succeeded = mutableSetOf<String>()
         var freshCount = 0
         var updatedCount = 0
+        var keywordCount = 0
 
         for (board in due) {
             val previous = db.read { boards.get(it, board.boardId) } ?: BoardState(board.boardId)
@@ -104,6 +111,14 @@ class CollectRunner(
             db.transaction { conn ->
                 notices.upsert(conn, toStore, now)
                 fresh.forEach { outbox.add(conn, board.boardId, it.id, NoticeEvent.NEW, now) }
+                val registered = if (fresh.isEmpty()) emptyList() else keywordStore.all(conn)
+                fresh.forEach { notice ->
+                    val title = TitleCleaner.clean(notice.title)
+                    registered.filter { Keywords.matches(title, it) }.forEach {
+                        outbox.add(conn, board.boardId, notice.id, NoticeEvent.NEW, now, keyword = it)
+                        keywordCount++
+                    }
+                }
                 updated.forEach { outbox.add(conn, board.boardId, it.id, NoticeEvent.UPDATED, now) }
                 boards.save(
                     conn,
@@ -123,7 +138,7 @@ class CollectRunner(
         backfill(now)
         val sent = if (quietHours.isQuiet(now)) 0 else sendOutbox()
         log(
-            "실행 완료: 조회 성공 ${succeeded.size}/${due.size}곳, 새 글 ${freshCount}건, 수정 ${updatedCount}건, " +
+            "실행 완료: 조회 성공 ${succeeded.size}/${due.size}곳, 새 글 ${freshCount}건, 수정 ${updatedCount}건, 키워드 ${keywordCount}건, " +
                 "발송 ${sent}건, 대기 ${db.read { outbox.count(it) }}건",
         )
         purgeOnceADay(now)
@@ -225,13 +240,14 @@ class CollectRunner(
                 db.transaction { outbox.remove(it, listOf(entry.id)) }
                 continue
             }
-            val message = builder.build(board, category, notice, entry.event)
+            val message = entry.keyword?.let { builder.buildKeyword(board, category, notice, it) }
+                ?: builder.build(board, category, notice, entry.event)
             if (message.topic in failedTopics) continue
             when (val result = sender.send(message)) {
                 PushResult.Sent -> {
                     db.transaction { conn ->
                         outbox.remove(conn, listOf(entry.id))
-                        stats.recordSent(conn, board.boardId, entry.event, 1)
+                        if (entry.keyword != null) stats.recordKeywordSent(conn, board.boardId, 1) else stats.recordSent(conn, board.boardId, entry.event, 1)
                     }
                     sent++
                 }
@@ -254,6 +270,8 @@ class CollectRunner(
         val today = now.atZone(KST).toLocalDate()
         if (db.read { stats.meta(it, LAST_PURGE_DATE) } == today.toString()) return
         val removed = db.transaction { conn ->
+            val expired = keywordStore.purge(conn, registeredBefore = now - Keywords.TTL)
+            if (expired > 0) log("오래 다시 등록되지 않은 키워드 ${expired}개를 지웠습니다")
             notices.purge(conn, seenBefore = now - retention, postedBefore = today.minusDays(retention.toDays()))
                 .also { stats.setMeta(conn, LAST_PURGE_DATE, today.toString()) }
         }
@@ -266,8 +284,13 @@ class CollectRunner(
         if (local.hour < SUMMARY_HOUR || db.read { stats.meta(it, LAST_SUMMARY_DATE) } == today) return
         val (snapshot, pending, states) = db.read { Triple(stats.snapshot(it), outbox.count(it), boards.all(it)) }
         val backfillRemaining = config.boards.map { it.boardId }.filter { states[it]?.backfillCursor != Backfill.DONE }
+        val keywordSummary = KeywordSummary(registered = db.read { keywordStore.count(it) }, limit = keywordLimit)
         alerter.dailySummary(
-            DailySummary(local.toLocalDate(), snapshot, pending, config.boards.associate { it.boardId to it.name }, dryRun, backfillRemaining),
+            DailySummary(
+                local.toLocalDate(), snapshot, pending, config.boards.associate { it.boardId to it.name }, dryRun,
+                keywords = keywordSummary,
+                backfillRemaining = backfillRemaining,
+            ),
         )
         db.transaction { conn ->
             stats.clear(conn)

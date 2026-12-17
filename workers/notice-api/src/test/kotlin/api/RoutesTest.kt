@@ -1,6 +1,13 @@
 package api
 
 import board.BoardConfig
+import db.KeywordRepository
+import io.ktor.client.request.options
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
+import keyword.Keywords
 import board.Notice
 import db.NoticeRepository
 import db.tempDatabase
@@ -39,8 +46,13 @@ class RoutesTest {
 
     private fun save(vararg notices: Notice) = db.transaction { NoticeRepository().upsert(it, notices.toList(), now) }
 
-    private fun api(corsOrigins: List<String> = emptyList(), docs: Boolean = false, block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
-        application { noticeApi(ApiContext(config, db, clock = { now }, lastRunAt = { lastRunAt }, corsOrigins = corsOrigins, docs = docs)) }
+    private fun api(
+        corsOrigins: List<String> = emptyList(),
+        docs: Boolean = false,
+        keywordLimit: Int = 10,
+        block: suspend ApplicationTestBuilder.() -> Unit,
+    ) = testApplication {
+        application { noticeApi(ApiContext(config, db, clock = { now }, lastRunAt = { lastRunAt }, corsOrigins = corsOrigins, docs = docs, keywordLimit = keywordLimit)) }
         block()
     }
 
@@ -223,5 +235,50 @@ class RoutesTest {
         assertEquals("http://localhost:3000", local.headers[HttpHeaders.AccessControlAllowOrigin])
         val other = client.get("/v1/boards") { header(HttpHeaders.Origin, "https://evil.example") }
         assertNull(other.headers[HttpHeaders.AccessControlAllowOrigin])
+    }
+
+    private suspend fun ApplicationTestBuilder.register(body: String) = client.post("/v1/keywords") {
+        contentType(ContentType.Application.Json)
+        setBody(body)
+    }
+
+    @Test
+    fun `키워드를 정규화해 등록하고 구독할 토픽 접두사를 돌려준다`() = api {
+        val response = register("""{"keyword": " 수강 신청 "}""")
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertEquals("no-store", response.headers[HttpHeaders.CacheControl])
+        val body = response.json().jsonObject
+        assertEquals("수강신청", body.str("keyword"))
+        assertEquals(Keywords.topicPrefix("수강신청"), body.str("topicPrefix"))
+        assertEquals(HttpStatusCode.OK, register("""{"keyword": "수강신청"}""").status)
+        assertEquals(listOf("수강신청"), db.read { KeywordRepository().all(it) })
+    }
+
+    @Test
+    fun `잘못된 키워드는 400으로 거부한다`() = api {
+        listOf("""{"keyword": "가"}""", """{"keyword": ""}""", """{}""", "not json", """{"keyword": "${"가".repeat(101)}"}""").forEach { body ->
+            val response = register(body)
+            assertEquals(HttpStatusCode.BadRequest, response.status, body)
+            assertTrue(response.json().jsonObject.str("error")!!.isNotEmpty())
+        }
+        assertEquals(emptyList<String>(), db.read { KeywordRepository().all(it) })
+    }
+
+    @Test
+    fun `등록 키워드가 상한에 닿으면 새 키워드는 503으로 거부하고 있던 키워드는 다시 등록한다`() = api(keywordLimit = 1) {
+        assertEquals(HttpStatusCode.OK, register("""{"keyword": "수강신청"}""").status)
+        assertEquals(HttpStatusCode.ServiceUnavailable, register("""{"keyword": "장학"}""").status)
+        assertEquals(HttpStatusCode.OK, register("""{"keyword": "수강신청"}""").status)
+    }
+
+    @Test
+    fun `CORS는 키워드 등록 POST도 허용한다`() = api(corsOrigins = listOf("https://klasplus.example")) {
+        val preflight = client.options("/v1/keywords") {
+            header(HttpHeaders.Origin, "https://klasplus.example")
+            header(HttpHeaders.AccessControlRequestMethod, "POST")
+            header(HttpHeaders.AccessControlRequestHeaders, "content-type")
+        }
+        assertEquals(HttpStatusCode.OK, preflight.status)
+        assertEquals("https://klasplus.example", preflight.headers[HttpHeaders.AccessControlAllowOrigin])
     }
 }

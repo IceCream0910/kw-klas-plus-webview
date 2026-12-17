@@ -3,11 +3,12 @@ package db
 import board.NoticeEvent
 import java.sql.Connection
 
-data class BoardStats(val successes: Int = 0, val failures: Int = 0, val sentNew: Int = 0, val sentUpdated: Int = 0)
+data class BoardStats(val successes: Int = 0, val failures: Int = 0, val sentNew: Int = 0, val sentUpdated: Int = 0, val sentKeyword: Int = 0)
 
 data class DailyStats(val boards: Map<String, BoardStats> = emptyMap()) {
     val sentNew: Int get() = boards.values.sumOf { it.sentNew }
     val sentUpdated: Int get() = boards.values.sumOf { it.sentUpdated }
+    val sentKeyword: Int get() = boards.values.sumOf { it.sentKeyword }
 }
 
 class StatsRepository {
@@ -18,6 +19,8 @@ class StatsRepository {
     fun recordSent(conn: Connection, boardId: String, event: NoticeEvent, count: Int) =
         increment(conn, boardId, if (event == NoticeEvent.NEW) "sent_new" else "sent_updated", count)
 
+    fun recordKeywordSent(conn: Connection, boardId: String, count: Int) = increment(conn, boardId, "sent_keyword", count)
+
     fun snapshot(conn: Connection): DailyStats =
         conn.prepareStatement("SELECT * FROM daily_stats").use { st ->
             st.executeQuery().use { rs ->
@@ -27,6 +30,7 @@ class StatsRepository {
                         failures = it.getInt("failures"),
                         sentNew = it.getInt("sent_new"),
                         sentUpdated = it.getInt("sent_updated"),
+                        sentKeyword = it.getInt("sent_keyword"),
                     )
                 }
             }

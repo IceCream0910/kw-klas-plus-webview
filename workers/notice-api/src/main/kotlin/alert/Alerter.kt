@@ -14,19 +14,25 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import db.DailyStats
 
+data class KeywordSummary(val registered: Int, val limit: Int) {
+    val nearLimit: Boolean get() = registered * 10 >= limit * 9
+}
+
 data class DailySummary(
     val date: LocalDate,
     val stats: DailyStats,
     val pending: Int,
     val names: Map<String, String>,
     val dryRun: Boolean,
+    val keywords: KeywordSummary,
     val backfillRemaining: List<String> = emptyList(),
 ) {
     fun format(): String {
         val failed = stats.boards.filterValues { it.failures > 0 }
         val lines = buildList {
             add("📋 $date 공지 알림 요약" + if (dryRun) " (DRY_RUN)" else "")
-            add("발송 새 글 ${stats.sentNew}건, 수정 ${stats.sentUpdated}건, 보류 ${pending}건")
+            add("발송 새 글 ${stats.sentNew}건, 수정 ${stats.sentUpdated}건, 키워드 ${stats.sentKeyword}건, 보류 ${pending}건")
+            add((if (keywords.nearLimit) "⚠️ " else "") + "등록 키워드 ${keywords.registered}개 / 상한 ${keywords.limit}개")
             add("정상 ${stats.boards.size - failed.size}곳, 실패가 있었던 게시판 ${failed.size}곳")
             failed.forEach { (id, s) -> add("• ${names[id] ?: id}($id): 성공 ${s.successes} / 실패 ${s.failures}") }
             if (backfillRemaining.isNotEmpty()) {

@@ -6,6 +6,7 @@ import board.Notice
 import board.NoticeEvent
 import board.isExternalUrl
 import java.security.MessageDigest
+import keyword.Keywords
 
 class MessageBuilder(private val maxTitleLength: Int = 100) {
     fun build(board: Board, category: KwCategory?, notice: Notice, event: NoticeEvent): PushMessage {
@@ -29,6 +30,18 @@ class MessageBuilder(private val maxTitleLength: Int = 100) {
             ),
             androidChannelId = if (event == NoticeEvent.UPDATED) PushMessage.ANDROID_UPDATED_CHANNEL_ID else PushMessage.ANDROID_CHANNEL_ID,
             collapseKey = collapseKey(board.boardId, notice.id, event),
+        )
+    }
+
+    // 게시판 알림과 같은 묶음 키를 써서, 게시판과 키워드를 함께 구독한 기기에도 알림이 하나만 남게 한다.
+    fun buildKeyword(board: Board, category: KwCategory?, notice: Notice, keyword: String): PushMessage {
+        val base = build(board, category, notice, NoticeEvent.NEW)
+        val topic = Keywords.topic(keyword, board.boardId)
+        return base.copy(
+            topic = topic,
+            threadId = topic,
+            title = "\"$keyword\" 키워드 공지",
+            data = base.data + ("keyword" to keyword),
         )
     }
 

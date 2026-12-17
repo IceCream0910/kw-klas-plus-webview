@@ -7,6 +7,8 @@ import board.Notice
 import board.isExternalUrl
 import db.Cursor
 import db.Database
+import db.KeywordRegistration
+import db.KeywordRepository
 import db.NoticeQuery
 import db.NoticeRepository
 import db.ProvidedFields
@@ -21,15 +23,21 @@ import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.cors.routing.CORS
 import io.ktor.server.plugins.swagger.swaggerUI
 import io.ktor.server.response.header
+import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.routing.RoutingCall
 import io.ktor.server.routing.get
+import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import java.net.URI
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
+import keyword.Keywords
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import push.MessageBuilder
 import time.Clock
 
@@ -40,7 +48,9 @@ data class ApiContext(
     val lastRunAt: () -> Instant?,
     val corsOrigins: List<String> = emptyList(),
     val docs: Boolean = false,
+    val keywordLimit: Int = Keywords.LIMIT,
     val notices: NoticeRepository = NoticeRepository(),
+    val keywordStore: KeywordRepository = KeywordRepository(),
 )
 
 private class BadRequest(message: String) : Exception(message)
@@ -55,6 +65,8 @@ fun Application.noticeApi(context: ApiContext) {
     if (context.corsOrigins.isNotEmpty()) {
         install(CORS) {
             allowMethod(HttpMethod.Get)
+            allowMethod(HttpMethod.Post)
+            allowHeader(HttpHeaders.ContentType)
             context.corsOrigins.forEach { origin ->
                 val uri = URI(origin)
                 allowHost(uri.authority, schemes = listOf(uri.scheme))
@@ -84,6 +96,7 @@ fun Application.noticeApi(context: ApiContext) {
                 query.copy(text = text)
             }
         }
+        post("/v1/keywords") { call.registerKeyword(context) }
         get("/health") {
             call.response.header(HttpHeaders.CacheControl, "no-store")
             val lastRun = context.lastRunAt()
@@ -96,6 +109,29 @@ fun Application.noticeApi(context: ApiContext) {
             call.respond(if (status == "ok") HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable, HealthResponse(status, lastRun?.toString()))
         }
     }
+}
+
+// 키워드와 요청자를 함께 남기지 않도록 이 경로는 로그를 쓰지 않는다.
+private suspend fun RoutingCall.registerKeyword(context: ApiContext) {
+    response.header(HttpHeaders.CacheControl, "no-store")
+    val raw = runCatching { (Json.parseToJsonElement(receiveText()) as? JsonObject)?.get("keyword")?.jsonPrimitive?.takeIf { it.isString }?.content }
+        .getOrNull()
+    val keyword = raw?.let(Keywords::normalize)
+    if (keyword == null) {
+        respond(
+            HttpStatusCode.BadRequest,
+            ErrorResponse("keyword는 공백을 뺀 ${Keywords.MIN_LENGTH}~${Keywords.MAX_LENGTH}자 문자열이어야 합니다"),
+        )
+        return
+    }
+    val result = withContext(Dispatchers.IO) {
+        context.db.transaction { context.keywordStore.register(it, keyword, context.clock.now(), context.keywordLimit) }
+    }
+    if (result == KeywordRegistration.LIMIT_REACHED) {
+        respond(HttpStatusCode.ServiceUnavailable, ErrorResponse("등록할 수 있는 키워드 수를 넘었습니다"))
+        return
+    }
+    respond(KeywordResponse(keyword, Keywords.topicPrefix(keyword)))
 }
 
 private suspend fun RoutingCall.respondNotices(

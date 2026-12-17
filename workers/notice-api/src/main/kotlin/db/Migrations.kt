@@ -42,10 +42,11 @@ object Migrations {
                 board_id TEXT NOT NULL,
                 notice_id TEXT NOT NULL,
                 event TEXT NOT NULL,
+                keyword TEXT NOT NULL DEFAULT '',
                 created_at INTEGER NOT NULL,
                 attempts INTEGER NOT NULL DEFAULT 0,
                 last_error TEXT,
-                UNIQUE (board_id, notice_id, event)
+                UNIQUE (board_id, notice_id, event, keyword)
             )
             """,
             """
@@ -54,10 +55,12 @@ object Migrations {
                 successes INTEGER NOT NULL DEFAULT 0,
                 failures INTEGER NOT NULL DEFAULT 0,
                 sent_new INTEGER NOT NULL DEFAULT 0,
-                sent_updated INTEGER NOT NULL DEFAULT 0
+                sent_updated INTEGER NOT NULL DEFAULT 0,
+                sent_keyword INTEGER NOT NULL DEFAULT 0
             )
             """,
             "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+            "CREATE TABLE keywords (keyword TEXT PRIMARY KEY, last_registered_at INTEGER NOT NULL)",
         ),
     )
 }

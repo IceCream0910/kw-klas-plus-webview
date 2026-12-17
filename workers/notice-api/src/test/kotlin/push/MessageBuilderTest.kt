@@ -82,6 +82,23 @@ class MessageBuilderTest {
     }
 
     @Test
+    fun `키워드 알림은 그 게시판의 키워드 토픽으로 보내고 게시판 알림과 같은 묶음 키를 쓴다`() {
+        val url = "https://www.kw.ac.kr/ko/life/notice.jsp?BoardMode=view&DUID=1"
+        val notice = notice("kw", "1", "2027학년도 1학기 수강 신청 안내", url, category = "학사")
+        val message = builder.buildKeyword(kw, academic, notice, "수강신청")
+        assertEquals(keyword.Keywords.topic("수강신청", "kw"), message.topic)
+        assertEquals("\"수강신청\" 키워드 공지", message.title)
+        assertEquals("2027학년도 1학기 수강 신청 안내", message.body)
+        assertEquals("수강신청", message.data["keyword"])
+        assertEquals("new", message.data["event"])
+        assertEquals("academic", message.data["category"])
+        assertEquals("notice", message.androidChannelId)
+        assertEquals(message.topic, message.threadId)
+        assertEquals(builder.build(kw, academic, notice, NoticeEvent.NEW).collapseKey, message.collapseKey)
+        assertEquals(keyword.Keywords.topic("수강신청", "ce"), builder.buildKeyword(ce, null, notice("ce", "2", "수강신청", "https://ce.kw.ac.kr/2"), "수강신청").topic)
+    }
+
+    @Test
     fun `학교 밖 도메인이면 external을 true로 둔다`() {
         val url = "https://www.kwmedia.info/notices-2026/a"
         assertEquals("true", builder.build(config.board("kwmedia"), null, notice("kwmedia", url, "가", url), NoticeEvent.NEW).data["external"])
