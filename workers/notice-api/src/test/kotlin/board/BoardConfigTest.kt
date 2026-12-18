@@ -1,14 +1,14 @@
 package board
 
-import java.io.File
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlin.time.Duration.Companion.minutes
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 
 class BoardConfigTest {
     private val config = BoardConfig.load(File("config/boards.json").readText())
@@ -87,7 +87,11 @@ class BoardConfigTest {
              "departments": ["인공지능융합대학"]}
         """
         val error = assertFailsWith<IllegalArgumentException> {
-            BoardConfig.load(json(college, department("ce")) { """[{"name": "수학과", "college": "ce"}, {"name": "환경공학과", "college": "nope"}, {"name": " ", "college": null}]""" })
+            BoardConfig.load(
+                json(college, department("ce")) {
+                    """[{"name": "수학과", "college": "ce"}, {"name": "환경공학과", "college": "nope"}, {"name": " ", "college": null}]"""
+                },
+            )
         }
         assertTrue("aicon: 학과 이름은 학과 게시판에만 둡니다" in error.message!!, error.message)
         assertTrue("수학과: college ce는 단과대 게시판이 아닙니다" in error.message!!, error.message)

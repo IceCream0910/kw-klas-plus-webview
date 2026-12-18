@@ -5,13 +5,13 @@ import board.Board
 import board.BoardConfig
 import board.Fixtures
 import board.Notice
+import board.NoticeEvent
 import board.NoticeParsers
 import board.pageUrl
 import db.BoardState
 import db.BoardStateRepository
-import board.NoticeEvent
-import db.NoticeRepository
 import db.KeywordRepository
+import db.NoticeRepository
 import db.OutboxRepository
 import db.StatsRepository
 import db.tempDatabase
@@ -19,16 +19,16 @@ import fetch.FetchResult
 import fetch.Pacer
 import fetch.Sleeper
 import keyword.Keywords
+import kotlinx.coroutines.runBlocking
+import push.PushResult
+import push.QuietHours
+import time.KST
 import java.io.File
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.random.Random
-import kotlinx.coroutines.runBlocking
-import push.PushResult
-import push.QuietHours
-import time.KST
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -406,7 +406,9 @@ class CollectRunnerTest {
         assertTrue(config.boards.all { boardState(it.boardId).backfillCursor == collect.Backfill.DONE })
         val guardFrom = LocalDate.of(2026, 12, 10)
         listOf(kw to "kw/page2.html", ce to "ce/page2.html").forEach { (board, path) ->
-            val firstPage = NoticeParsers.create(board).parse(Fixtures.read("${board.boardId}/page1.html", board.charset)).map { it.id }.toSet()
+            val firstPage = NoticeParsers.create(board).parse(Fixtures.read("${board.boardId}/page1.html", board.charset)).map {
+                it.id
+            }.toSet()
             val listed = NoticeParsers.create(board).parse(Fixtures.read(path, board.charset)).filter { it.id !in firstPage }
             val (recent, old) = listed.partition { !it.postedAt.isBefore(guardFrom) }
             assertTrue(old.isNotEmpty())

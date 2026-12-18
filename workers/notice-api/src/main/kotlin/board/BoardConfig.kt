@@ -1,8 +1,8 @@
 package board
 
-import java.nio.charset.Charset
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.nio.charset.Charset
 
 @Serializable
 data class BoardConfig(val boards: List<Board>, val departmentsWithoutBoard: List<DepartmentWithoutBoard> = emptyList()) {
@@ -30,8 +30,10 @@ data class BoardConfig(val boards: List<Board>, val departmentsWithoutBoard: Lis
                 val target = byId[id]?.first()
                 when {
                     target == null -> add("${board.boardId}: excludeIdsFrom ${id}이 없습니다")
+
                     target.kind != BoardKind.DEPARTMENT || target.type != board.type ->
                         add("${board.boardId}: excludeIdsFrom ${id}는 같은 유형(${board.type.configName})의 학과 게시판이 아닙니다")
+
                     runCatching { target.pollInterval != board.pollInterval }.getOrDefault(false) ->
                         add("${board.boardId}: excludeIdsFrom ${id}와 조회 주기가 다릅니다")
                 }

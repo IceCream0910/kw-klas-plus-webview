@@ -1,8 +1,8 @@
 package board
 
-import java.time.LocalDate
 import kotlinx.serialization.Serializable
 import time.LocalDateSerializer
+import java.time.LocalDate
 
 @Serializable
 data class Notice(

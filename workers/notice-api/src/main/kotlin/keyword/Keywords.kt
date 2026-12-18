@@ -22,8 +22,7 @@ object Keywords {
     private val WHITESPACE = Regex("""\s+""")
 
     // 띄어쓰기와 대소문자를 무시하고 맞추므로 키워드와 제목을 같은 규칙으로 정규화한다.
-    private fun fold(text: String): String =
-        Normalizer.normalize(text, Normalizer.Form.NFC).lowercase(Locale.ROOT).replace(WHITESPACE, "")
+    private fun fold(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFC).lowercase(Locale.ROOT).replace(WHITESPACE, "")
 
     fun normalize(raw: String): String? {
         if (raw.length > MAX_INPUT_LENGTH) return null

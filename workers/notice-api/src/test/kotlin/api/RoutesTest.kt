@@ -1,30 +1,27 @@
 package api
 
 import board.BoardConfig
-import db.KeywordRepository
-import io.ktor.client.request.options
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.http.ContentType
-import io.ktor.http.contentType
-import io.ktor.http.content.OutgoingContent
-import io.ktor.utils.io.ByteWriteChannel
-import io.ktor.utils.io.writeFully
-import keyword.Keywords
 import board.Notice
+import db.KeywordRepository
 import db.NoticeRepository
 import db.tempDatabase
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.options
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.OutgoingContent
+import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
-import java.io.File
-import java.time.Instant
-import java.time.LocalDate
+import io.ktor.utils.io.ByteWriteChannel
+import io.ktor.utils.io.writeFully
+import keyword.Keywords
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -33,6 +30,9 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.io.File
+import java.time.Instant
+import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -55,7 +55,13 @@ class RoutesTest {
         keywordLimit: Int = 10,
         block: suspend ApplicationTestBuilder.() -> Unit,
     ) = testApplication {
-        application { noticeApi(ApiContext(config, db, clock = { now }, lastRunAt = { lastRunAt }, corsOrigins = corsOrigins, docs = docs, keywordLimit = keywordLimit)) }
+        application {
+            noticeApi(
+                ApiContext(config, db, clock = {
+                    now
+                }, lastRunAt = { lastRunAt }, corsOrigins = corsOrigins, docs = docs, keywordLimit = keywordLimit),
+            )
+        }
         block()
     }
 
@@ -68,7 +74,12 @@ class RoutesTest {
     @Test
     fun `게시판 목록은 설정의 게시판과 카테고리, 실제로 제공하는 필드를 돌려준다`() = api {
         save(
-            notice("kw", "1", "2026-12-15", category = "학사").copy(author = "교육지원팀", modifiedAt = LocalDate.of(2026, 12, 16), hasAttachment = true, views = 3),
+            notice(
+                "kw",
+                "1",
+                "2026-12-15",
+                category = "학사",
+            ).copy(author = "교육지원팀", modifiedAt = LocalDate.of(2026, 12, 16), hasAttachment = true, views = 3),
             notice("ce", "2", "2026-12-15").copy(views = 10),
         )
         val response = client.get("/v1/boards")
@@ -114,7 +125,12 @@ class RoutesTest {
 
     @Test
     fun `공지 목록은 여러 게시판을 합쳐 최신 순으로 돌려주고 커서로 이어 읽는다`() = api {
-        save(notice("kw", "1", "2026-12-16", category = "학사"), notice("ce", "2", "2026-12-15"), notice("cs", "3", "2026-12-14"), notice("ic", "4", "2026-12-17"))
+        save(
+            notice("kw", "1", "2026-12-16", category = "학사"),
+            notice("ce", "2", "2026-12-15"),
+            notice("cs", "3", "2026-12-14"),
+            notice("ic", "4", "2026-12-17"),
+        )
         val first = client.get("/v1/notices?boards=kw,ce,cs&limit=2")
         assertEquals(HttpStatusCode.OK, first.status)
         assertEquals("public, max-age=60", first.headers[HttpHeaders.CacheControl])
@@ -132,7 +148,11 @@ class RoutesTest {
         save(
             notice("kw", "53844", "2026-12-11", title = "필기고사 안내", category = "국제학생")
                 .copy(author = "글로벌전략팀", modifiedAt = LocalDate.of(2026, 12, 12), hasAttachment = true, views = 279, isPinned = true),
-            notice("kwmedia", "https://www.kwmedia.info/notices-2026/a", "2026-12-10").copy(url = "https://www.kwmedia.info/notices-2026/a"),
+            notice(
+                "kwmedia",
+                "https://www.kwmedia.info/notices-2026/a",
+                "2026-12-10",
+            ).copy(url = "https://www.kwmedia.info/notices-2026/a"),
         )
         val items = client.get("/v1/notices").json().items
         assertEquals(
@@ -145,7 +165,9 @@ class RoutesTest {
         )
         val media = items.last()
         assertEquals("true", media.str("external"))
-        listOf("category", "categoryKey", "author", "modifiedAt", "hasAttachment", "views").forEach { assertEquals(JsonNull, media.getValue(it), it) }
+        listOf("category", "categoryKey", "author", "modifiedAt", "hasAttachment", "views").forEach {
+            assertEquals(JsonNull, media.getValue(it), it)
+        }
     }
 
     @Test
@@ -174,7 +196,12 @@ class RoutesTest {
             notice("ce", "3", "2026-12-14", title = "학과 장학 안내"),
         )
         assertEquals(listOf("1", "3"), client.get("/v1/notices/search?q=%EC%9E%A5%ED%95%99").json().items.map { it.str("noticeId") })
-        assertEquals(listOf("2"), client.get("/v1/notices/search?q=%EA%B5%90%EC%9C%A1%EC%A7%80%EC%9B%90&boards=kw").json().items.map { it.str("noticeId") })
+        assertEquals(
+            listOf("2"),
+            client.get("/v1/notices/search?q=%EA%B5%90%EC%9C%A1%EC%A7%80%EC%9B%90&boards=kw").json().items.map {
+                it.str("noticeId")
+            },
+        )
     }
 
     @Test
@@ -259,7 +286,13 @@ class RoutesTest {
 
     @Test
     fun `잘못된 키워드는 400으로 거부한다`() = api {
-        listOf("""{"keyword": "가"}""", """{"keyword": ""}""", """{}""", "not json", """{"keyword": "${"가".repeat(101)}"}""").forEach { body ->
+        listOf(
+            """{"keyword": "가"}""",
+            """{"keyword": ""}""",
+            """{}""",
+            "not json",
+            """{"keyword": "${"가".repeat(101)}"}""",
+        ).forEach { body ->
             val response = register(body)
             assertEquals(HttpStatusCode.BadRequest, response.status, body)
             assertTrue(response.json().jsonObject.str("error")!!.isNotEmpty())

@@ -12,6 +12,7 @@ import db.KeywordRepository
 import db.NoticeQuery
 import db.NoticeRepository
 import db.ProvidedFields
+import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
@@ -22,29 +23,28 @@ import io.ktor.server.application.install
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.cors.routing.CORS
 import io.ktor.server.plugins.swagger.swaggerUI
-import io.ktor.server.response.header
-import io.ktor.http.ContentType
 import io.ktor.server.request.contentLength
 import io.ktor.server.request.contentType
 import io.ktor.server.request.receiveChannel
-import io.ktor.utils.io.readRemaining
-import kotlinx.io.readByteArray
+import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.routing.RoutingCall
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
-import java.net.URI
-import java.time.Duration
-import java.time.Instant
-import kotlinx.coroutines.Dispatchers
+import io.ktor.utils.io.readRemaining
 import keyword.Keywords
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.io.readByteArray
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import push.MessageBuilder
 import time.Clock
+import java.net.URI
+import java.time.Duration
+import java.time.Instant
 
 data class ApiContext(
     val config: BoardConfig,
@@ -105,13 +105,24 @@ fun Application.noticeApi(context: ApiContext) {
         get("/health") {
             call.response.header(HttpHeaders.CacheControl, "no-store")
             val lastRun = context.lastRunAt()
-            val dbOk = runCatching { withContext(Dispatchers.IO) { context.db.read { it.createStatement().use { st -> st.execute("SELECT 1") } } } }.isSuccess
+            val dbOk = runCatching {
+                withContext(Dispatchers.IO) { context.db.read { it.createStatement().use { st -> st.execute("SELECT 1") } } }
+            }.isSuccess
             val status = when {
                 !dbOk -> "db_error"
                 lastRun == null || Duration.between(lastRun, context.clock.now()) > STALE_AFTER -> "stale"
                 else -> "ok"
             }
-            call.respond(if (status == "ok") HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable, HealthResponse(status, lastRun?.toString()))
+            call.respond(
+                if (status ==
+                    "ok"
+                ) {
+                    HttpStatusCode.OK
+                } else {
+                    HttpStatusCode.ServiceUnavailable
+                },
+                HealthResponse(status, lastRun?.toString()),
+            )
         }
     }
 }
@@ -135,7 +146,9 @@ private suspend fun RoutingCall.registerKeyword(context: ApiContext) {
         respond(HttpStatusCode.PayloadTooLarge, ErrorResponse("본문은 ${Keywords.MAX_BODY_BYTES}바이트를 넘을 수 없습니다"))
         return
     }
-    val raw = runCatching { (Json.parseToJsonElement(bytes.decodeToString()) as? JsonObject)?.get("keyword")?.jsonPrimitive?.takeIf { it.isString }?.content }
+    val raw = runCatching {
+        (Json.parseToJsonElement(bytes.decodeToString()) as? JsonObject)?.get("keyword")?.jsonPrimitive?.takeIf { it.isString }?.content
+    }
         .getOrNull()
     val keyword = raw?.let(Keywords::normalize)
     if (keyword == null) {

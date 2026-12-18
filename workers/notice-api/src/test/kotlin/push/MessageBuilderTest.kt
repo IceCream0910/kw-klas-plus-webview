@@ -110,13 +110,18 @@ class MessageBuilderTest {
     fun `한 메시지에 토픽을 다섯 개보다 많이 담지 않는다`() {
         val notice = notice("ce", "2", "수강신청", "https://ce.kw.ac.kr/2")
         assertEquals(5, PushMessage.MAX_CONDITION_TOPICS)
-        assertFailsWith<IllegalArgumentException> { builder.build(ce, null, notice, NoticeEvent.NEW, listOf(null, "a1", "a2", "a3", "a4", "a5")) }
+        assertFailsWith<IllegalArgumentException> {
+            builder.build(ce, null, notice, NoticeEvent.NEW, listOf(null, "a1", "a2", "a3", "a4", "a5"))
+        }
     }
 
     @Test
     fun `학교 밖 도메인이면 external을 true로 둔다`() {
         val url = "https://www.kwmedia.info/notices-2026/a"
-        assertEquals("true", builder.build(config.board("kwmedia"), null, notice("kwmedia", url, "가", url), NoticeEvent.NEW).data["external"])
+        assertEquals(
+            "true",
+            builder.build(config.board("kwmedia"), null, notice("kwmedia", url, "가", url), NoticeEvent.NEW).data["external"],
+        )
         val other = "https://notkw.ac.kr.example.com/1"
         assertEquals("true", builder.build(ce, null, notice("ce", "1", "가", other), NoticeEvent.NEW).data["external"])
     }

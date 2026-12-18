@@ -32,7 +32,12 @@ class Database private constructor(private val url: String) {
 
     private fun migrate() {
         transaction { conn ->
-            val current = conn.createStatement().use { st -> st.executeQuery("PRAGMA user_version").use { it.next(); it.getInt(1) } }
+            val current = conn.createStatement().use { st ->
+                st.executeQuery("PRAGMA user_version").use {
+                    it.next()
+                    it.getInt(1)
+                }
+            }
             check(current <= SCHEMA_VERSION) { "DB 스키마 버전($current)이 이 버전이 아는 최신($SCHEMA_VERSION)보다 높습니다" }
             Migrations.all.drop(current).forEachIndexed { index, statements ->
                 conn.createStatement().use { st ->

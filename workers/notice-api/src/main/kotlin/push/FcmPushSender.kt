@@ -12,11 +12,11 @@ import com.google.firebase.messaging.FirebaseMessagingException
 import com.google.firebase.messaging.Message
 import com.google.firebase.messaging.MessagingErrorCode
 import com.google.firebase.messaging.Notification
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 object FcmErrors {
     private val transientCodes = setOf(MessagingErrorCode.UNAVAILABLE, MessagingErrorCode.INTERNAL, MessagingErrorCode.QUOTA_EXCEEDED)
@@ -51,22 +51,21 @@ class FcmPushSender(private val messaging: FirebaseMessaging) : PushSender {
     }
 }
 
-internal fun PushMessage.toFcm(now: Instant): Message =
-    Message.builder()
-        .apply { condition?.let { setCondition(it) } ?: setTopic(topics.single()) }
-        .setNotification(Notification.builder().setTitle(title).setBody(body).build())
-        .putAllData(data)
-        .setAndroidConfig(
-            AndroidConfig.builder()
-                .setTtl(ttl.toMillis())
-                .setNotification(AndroidNotification.builder().setChannelId(androidChannelId).setTag(collapseKey).build())
-                .build(),
-        )
-        .setApnsConfig(
-            ApnsConfig.builder()
-                .putHeader("apns-expiration", now.plus(ttl).epochSecond.toString())
-                .apply { collapseKey?.let { putHeader("apns-collapse-id", it) } }
-                .setAps(Aps.builder().setThreadId(threadId).build())
-                .build(),
-        )
-        .build()
+internal fun PushMessage.toFcm(now: Instant): Message = Message.builder()
+    .apply { condition?.let { setCondition(it) } ?: setTopic(topics.single()) }
+    .setNotification(Notification.builder().setTitle(title).setBody(body).build())
+    .putAllData(data)
+    .setAndroidConfig(
+        AndroidConfig.builder()
+            .setTtl(ttl.toMillis())
+            .setNotification(AndroidNotification.builder().setChannelId(androidChannelId).setTag(collapseKey).build())
+            .build(),
+    )
+    .setApnsConfig(
+        ApnsConfig.builder()
+            .putHeader("apns-expiration", now.plus(ttl).epochSecond.toString())
+            .apply { collapseKey?.let { putHeader("apns-collapse-id", it) } }
+            .setAps(Aps.builder().setThreadId(threadId).build())
+            .build(),
+    )
+    .build()

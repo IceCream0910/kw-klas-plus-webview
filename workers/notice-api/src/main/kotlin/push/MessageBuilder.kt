@@ -5,8 +5,8 @@ import board.KwCategory
 import board.Notice
 import board.NoticeEvent
 import board.isExternalUrl
-import java.security.MessageDigest
 import keyword.Keywords
+import java.security.MessageDigest
 
 class MessageBuilder(private val maxTitleLength: Int = 100) {
     // keywords의 null은 게시판·카테고리 토픽, 나머지는 그 게시판의 키워드 토픽이다.

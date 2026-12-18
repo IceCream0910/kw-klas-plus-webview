@@ -1,18 +1,18 @@
 package alert
 
+import db.DailyStats
 import io.ktor.client.HttpClient
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.content.TextContent
 import io.ktor.http.isSuccess
-import java.time.LocalDate
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
-import db.DailyStats
+import java.time.LocalDate
+import kotlin.coroutines.cancellation.CancellationException
 
 data class KeywordSummary(val registered: Int, val limit: Int) {
     val nearLimit: Boolean get() = registered * 10 >= limit * 9
@@ -53,11 +53,8 @@ class LogAlerter(private val log: (String) -> Unit = ::println) : Alerter {
     override suspend fun dailySummary(summary: DailySummary) = log(summary.format())
 }
 
-class DiscordAlerter(
-    private val client: HttpClient,
-    private val webhookUrl: String,
-    private val log: (String) -> Unit = ::println,
-) : Alerter {
+class DiscordAlerter(private val client: HttpClient, private val webhookUrl: String, private val log: (String) -> Unit = ::println) :
+    Alerter {
     override suspend fun warn(message: String) = post("⚠️ $message")
 
     override suspend fun dailySummary(summary: DailySummary) = post(summary.format())

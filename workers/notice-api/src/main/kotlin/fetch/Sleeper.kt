@@ -1,7 +1,7 @@
 package fetch
 
-import kotlin.time.Duration
 import kotlinx.coroutines.delay
+import kotlin.time.Duration
 
 fun interface Sleeper {
     suspend fun sleep(duration: Duration)

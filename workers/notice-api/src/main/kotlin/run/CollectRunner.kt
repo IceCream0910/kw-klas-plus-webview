@@ -9,6 +9,7 @@ import board.BoardKind
 import board.BoardType
 import board.KwCategory
 import board.Notice
+import board.NoticeEvent
 import board.detectsUpdates
 import collect.Backfill
 import collect.ChangeDetector
@@ -18,16 +19,12 @@ import collect.Schedule
 import db.BoardState
 import db.BoardStateRepository
 import db.Database
-import board.NoticeEvent
-import db.NoticeRepository
 import db.KeywordRepository
+import db.NoticeRepository
 import db.OutboxRepository
 import db.StatsRepository
 import fetch.Backoff
-import java.time.Duration as JavaDuration
-import java.time.Instant
 import keyword.Keywords
-import kotlin.time.toJavaDuration
 import push.MessageBuilder
 import push.PushMessage
 import push.PushResult
@@ -36,6 +33,9 @@ import push.QuietHours
 import push.TitleCleaner
 import time.Clock
 import time.KST
+import java.time.Instant
+import kotlin.time.toJavaDuration
+import java.time.Duration as JavaDuration
 
 class CollectRunner(
     private val config: BoardConfig,
@@ -183,7 +183,10 @@ class CollectRunner(
                 notices.upsert(conn, toStore, now)
                 boards.save(conn, state)
             }
-            log("${board.boardId}: backfill ${step.key} ${listed.size}건 중 ${toStore.size}건 저장" + if (state.backfillCursor == Backfill.DONE) ", 완료" else "")
+            log(
+                "${board.boardId}: backfill ${step.key} ${listed.size}건 중 ${toStore.size}건 저장" +
+                    if (state.backfillCursor == Backfill.DONE) ", 완료" else "",
+            )
         }
     }
 
@@ -258,10 +261,12 @@ class CollectRunner(
                         }
                         sent++
                     }
+
                     is PushResult.Permanent -> {
                         alerter.warn("${message.target} 발송 실패(다시 보내지 않음): ${result.reason} ${notice.title} ${notice.url}")
                         db.transaction { outbox.remove(it, ids) }
                     }
+
                     is PushResult.Transient -> {
                         // 같은 토픽은 이번 실행에서 더 보내지 않고 다음 실행에서 함께 다시 보낸다. 성공한 묶음은 이미 지웠으므로 다시 보내지 않는다.
                         failedTopics += message.topics
@@ -295,7 +300,11 @@ class CollectRunner(
         val keywordSummary = KeywordSummary(registered = db.read { keywordStore.count(it) }, limit = keywordLimit)
         alerter.dailySummary(
             DailySummary(
-                local.toLocalDate(), snapshot, pending, config.boards.associate { it.boardId to it.name }, dryRun,
+                local.toLocalDate(),
+                snapshot,
+                pending,
+                config.boards.associate { it.boardId to it.name },
+                dryRun,
                 keywords = keywordSummary,
                 backfillRemaining = backfillRemaining,
             ),

@@ -15,7 +15,8 @@ class ScheduleTest {
 
     private fun due(states: Map<String, BoardState>) = Schedule.due(boards, states, now).map { it.boardId }
 
-    private fun state(id: String, next: Instant?, failures: Int = 0) = id to BoardState(id, consecutiveFailures = failures, nextPollAt = next)
+    private fun state(id: String, next: Instant?, failures: Int = 0) =
+        id to BoardState(id, consecutiveFailures = failures, nextPollAt = next)
 
     @Test
     fun `처음에는 모든 게시판을 전체 공지, 학과, 단과대 순으로, 같은 종류는 설정 순서로 조회한다`() {

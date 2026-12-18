@@ -1,20 +1,20 @@
 package alert
 
+import db.BoardStats
+import db.DailyStats
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
-import java.io.IOException
-import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import db.BoardStats
-import db.DailyStats
+import java.io.IOException
+import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -60,7 +60,12 @@ class DiscordAlerterTest {
         val names = mapOf("kw" to "전체 공지", "ce" to "컴퓨터정보공학부", "chemng" to "화학공학과")
         alerter(ok).dailySummary(
             DailySummary(
-                LocalDate.of(2026, 12, 13), stats, pending = 3, names = names, dryRun = true, backfillRemaining = listOf("kw", "ce"),
+                LocalDate.of(2026, 12, 13),
+                stats,
+                pending = 3,
+                names = names,
+                dryRun = true,
+                backfillRemaining = listOf("kw", "ce"),
                 keywords = KeywordSummary(registered = 120, limit = 10_000),
             ),
         )
@@ -82,7 +87,11 @@ class DiscordAlerterTest {
     fun `등록 키워드가 상한의 90%를 넘으면 경고한다`() = runBlocking {
         val stats = DailyStats(boards = mapOf("kw" to BoardStats(successes = 144, sentNew = 5, sentKeyword = 4)))
         fun summary(registered: Int) = DailySummary(
-            LocalDate.of(2026, 12, 13), stats, pending = 0, names = mapOf("kw" to "전체 공지"), dryRun = false,
+            LocalDate.of(2026, 12, 13),
+            stats,
+            pending = 0,
+            names = mapOf("kw" to "전체 공지"),
+            dryRun = false,
             keywords = KeywordSummary(registered = registered, limit = 10_000),
         )
         alerter(ok).dailySummary(summary(120))

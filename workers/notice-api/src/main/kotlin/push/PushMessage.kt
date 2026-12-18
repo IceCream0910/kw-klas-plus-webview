@@ -21,8 +21,7 @@ data class PushMessage(
 
     val target: String get() = condition ?: topics.single()
 
-    fun payloadBytes(): Int =
-        (listOf(target, title, body) + data.flatMap { listOf(it.key, it.value) }).sumOf { it.toByteArray().size }
+    fun payloadBytes(): Int = (listOf(target, title, body) + data.flatMap { listOf(it.key, it.value) }).sumOf { it.toByteArray().size }
 
     companion object {
         // FCM 조건식 하나에 넣을 수 있는 토픽 수

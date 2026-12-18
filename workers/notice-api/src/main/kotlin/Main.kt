@@ -9,9 +9,6 @@ import fetch.Pacer
 import fetch.createHttpClient
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.embeddedServer
-import kotlin.coroutines.cancellation.CancellationException
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.toJavaDuration
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import push.DryRunPushSender
@@ -21,6 +18,9 @@ import run.CollectRunner
 import run.HttpPageSource
 import run.LastRunFile
 import time.Clock
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.toJavaDuration
 
 fun main() = runBlocking {
     val config = AppConfig.fromEnv()

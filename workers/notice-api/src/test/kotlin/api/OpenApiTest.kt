@@ -9,17 +9,14 @@ import db.tempDatabase
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
-import io.ktor.client.statement.bodyAsText
 import io.ktor.server.application.plugin
 import io.ktor.server.routing.RoutingRoot
 import io.ktor.server.routing.getAllRoutes
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
-import java.io.File
-import java.time.Instant
-import java.time.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -31,6 +28,9 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import java.io.File
+import java.time.Instant
+import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -53,7 +53,9 @@ class OpenApiTest {
 
     private fun schemaOf(path: String, status: Int, method: String = "get"): JsonObject {
         val response = spec.obj("paths").obj(path).obj(method).obj("responses").obj("$status")
-        val resolved = response["\$ref"]?.let { spec.obj("components").obj("responses").obj(it.jsonPrimitive.content.substringAfterLast('/')) } ?: response
+        val resolved =
+            response["\$ref"]?.let { spec.obj("components").obj("responses").obj(it.jsonPrimitive.content.substringAfterLast('/')) }
+                ?: response
         return resolved.obj("content").obj("application/json").obj("schema")
     }
 
@@ -64,7 +66,11 @@ class OpenApiTest {
         assertTrue(errors.isEmpty(), "$url ${response.status.value}: $errors")
     }
 
-    private suspend fun ApplicationTestBuilder.assertPostMatches(path: String, body: String, type: ContentType = ContentType.Application.Json) {
+    private suspend fun ApplicationTestBuilder.assertPostMatches(
+        path: String,
+        body: String,
+        type: ContentType = ContentType.Application.Json,
+    ) {
         val response = client.post(path) {
             contentType(type)
             setBody(body)
@@ -92,7 +98,14 @@ class OpenApiTest {
                     Notice("kw", "1", "수강신청 안내", "https://www.kw.ac.kr/1", LocalDate.of(2026, 12, 15), isPinned = true, category = "학사")
                         .copy(author = "교육지원팀", modifiedAt = LocalDate.of(2026, 12, 16), hasAttachment = true, views = 3),
                     Notice("ce", "2", "장학 안내", "https://ce.kw.ac.kr/2", LocalDate.of(2026, 12, 14), isPinned = false),
-                    Notice("kwmedia", "https://www.kwmedia.info/a", "미디어 공지", "https://www.kwmedia.info/a", LocalDate.of(2026, 12, 13), isPinned = false),
+                    Notice(
+                        "kwmedia",
+                        "https://www.kwmedia.info/a",
+                        "미디어 공지",
+                        "https://www.kwmedia.info/a",
+                        LocalDate.of(2026, 12, 13),
+                        isPinned = false,
+                    ),
                 ),
                 now,
             )
@@ -150,13 +163,20 @@ class OpenApiTest {
         when (value) {
             is JsonObject -> {
                 val properties = schema["properties"]?.jsonObject ?: JsonObject(emptyMap())
-                schema["required"]?.jsonArray?.map { it.jsonPrimitive.content }?.filter { it !in value }?.forEach { errors += "$at.$it: 빠졌습니다" }
+                schema["required"]?.jsonArray?.map { it.jsonPrimitive.content }?.filter { it !in value }?.forEach {
+                    errors +=
+                        "$at.$it: 빠졌습니다"
+                }
                 if (schema["additionalProperties"]?.jsonPrimitive?.booleanOrNull == false) {
                     (value.keys - properties.keys).forEach { errors += "$at.$it: 명세에 없는 필드입니다" }
                 }
                 value.forEach { (key, child) -> properties[key]?.jsonObject?.let { validate(it, child, "$at.$key", errors) } }
             }
-            is JsonArray -> schema["items"]?.jsonObject?.let { items -> value.forEachIndexed { i, child -> validate(items, child, "$at[$i]", errors) } }
+
+            is JsonArray -> schema["items"]?.jsonObject?.let { items ->
+                value.forEachIndexed { i, child -> validate(items, child, "$at[$i]", errors) }
+            }
+
             else -> {}
         }
     }

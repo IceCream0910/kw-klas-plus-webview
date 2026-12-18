@@ -28,7 +28,12 @@ class ChangeDetectorTest {
 
     @Test
     fun `DB에 없는 글을 새 글로 보고, 고정 공지도 포함한다`() {
-        val result = detector.detect(listOf(notice("3", pinned = true), notice("2"), notice("1")), known("1"), isBaseline = false, now = now)!!
+        val result = detector.detect(
+            listOf(notice("3", pinned = true), notice("2"), notice("1")),
+            known("1"),
+            isBaseline = false,
+            now = now,
+        )!!
         assertEquals(listOf("3", "2"), result.fresh.map { it.id })
         assertEquals(listOf("3", "2", "1"), result.toStore.map { it.id })
     }
@@ -55,7 +60,13 @@ class ChangeDetectorTest {
 
     @Test
     fun `제외 ID는 새 글로 보지 않고 이 게시판 글로 저장하지도 않는다`() {
-        val result = detector.detect(listOf(notice("3596"), notice("3616")), known("0"), isBaseline = false, now = now, excludeIds = setOf("3596"))!!
+        val result = detector.detect(
+            listOf(notice("3596"), notice("3616")),
+            known("0"),
+            isBaseline = false,
+            now = now,
+            excludeIds = setOf("3596"),
+        )!!
         assertEquals(listOf("3616"), result.fresh.map { it.id })
         assertEquals(listOf("3616"), result.toStore.map { it.id })
     }
@@ -77,7 +88,13 @@ class ChangeDetectorTest {
     @Test
     fun `수정 이벤트에는 작성일 가드를 쓰지 않는다`() {
         val old = today.minusDays(200)
-        val result = detector.detect(listOf(kw("1", old, today)), mapOf("1" to kw("1", old, old)), isBaseline = false, now = now, detectUpdates = true)!!
+        val result = detector.detect(
+            listOf(kw("1", old, today)),
+            mapOf("1" to kw("1", old, old)),
+            isBaseline = false,
+            now = now,
+            detectUpdates = true,
+        )!!
         assertEquals(listOf("1"), result.updated.map { it.id })
     }
 
@@ -88,7 +105,12 @@ class ChangeDetectorTest {
         val listed = listOf(kw("1", old, today), kw("2", today, today))
         assertEquals(emptyList(), detector.detect(listed, known, isBaseline = false, now = now, detectUpdates = false)!!.updated)
         assertEquals(emptyList(), detector.detect(listed, known, isBaseline = true, now = now, detectUpdates = true)!!.updated)
-        assertEquals(listOf("1"), detector.detect(listed, known, isBaseline = false, now = now, detectUpdates = true)!!.updated.map { it.id })
+        assertEquals(
+            listOf("1"),
+            detector.detect(listed, known, isBaseline = false, now = now, detectUpdates = true)!!.updated.map {
+                it.id
+            },
+        )
     }
 
     @Test

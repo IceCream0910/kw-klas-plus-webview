@@ -6,8 +6,8 @@ import board.BoardType
 import board.Notice
 import board.maxPages
 import board.testBoard
-import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
+import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -34,7 +34,10 @@ class PageWalkerTest {
                 target,
                 isBaseline = stored == null,
                 excluded = excluded,
-                stored = { ids -> lookups += ids; byId.filterKeys { it in ids } },
+                stored = { ids ->
+                    lookups += ids
+                    byId.filterKeys { it in ids }
+                },
             ) { page ->
                 requested += page
                 pages[page].orEmpty()
@@ -103,8 +106,9 @@ class PageWalkerTest {
             2 to listOf(n("new", boardId = "kw", modified = today.minusDays(1)), n("u", boardId = "kw", modified = old)),
             3 to listOf(n("older", boardId = "kw", modified = old)),
         )
-        val stored = edited.map { it.copy(modifiedAt = old) } + n("u", boardId = "kw", modified = old) + n("p1", boardId = "kw", modified = old) +
-            n("older", boardId = "kw", modified = old)
+        val stored =
+            edited.map { it.copy(modifiedAt = old) } + n("u", boardId = "kw", modified = old) + n("p1", boardId = "kw", modified = old) +
+                n("older", boardId = "kw", modified = old)
         val (ids, requested) = walk(kwPages, stored, kw)
         assertEquals(listOf(1, 2, 3), requested)
         assertEquals(true, "new" in ids)
@@ -130,7 +134,12 @@ class PageWalkerTest {
     @Test
     fun `수정일 순 게시판은 페이지의 일반 글이 모두 수정일까지 같은 아는 글이면 멈춘다`() {
         val old = today.minusDays(40)
-        val page1 = listOf(n("p1", pinned = true, boardId = "kw", modified = old), n("a", boardId = "kw", modified = today), n("b", boardId = "kw", modified = old))
+        val page1 =
+            listOf(
+                n("p1", pinned = true, boardId = "kw", modified = old),
+                n("a", boardId = "kw", modified = today),
+                n("b", boardId = "kw", modified = old),
+            )
         val kwPages = mapOf(1 to page1, 2 to listOf(n("c", boardId = "kw", modified = old)))
         assertEquals(listOf(1), walk(kwPages, page1, kw).second)
     }

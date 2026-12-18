@@ -15,11 +15,10 @@ data class BoardState(
 )
 
 class BoardStateRepository {
-    fun get(conn: Connection, boardId: String): BoardState? =
-        conn.prepareStatement("SELECT * FROM boards WHERE board_id = ?").use { st ->
-            st.setString(1, boardId)
-            st.executeQuery().use { rs -> if (rs.next()) rs.toState() else null }
-        }
+    fun get(conn: Connection, boardId: String): BoardState? = conn.prepareStatement("SELECT * FROM boards WHERE board_id = ?").use { st ->
+        st.setString(1, boardId)
+        st.executeQuery().use { rs -> if (rs.next()) rs.toState() else null }
+    }
 
     fun all(conn: Connection): Map<String, BoardState> =
         conn.prepareStatement("SELECT * FROM boards").use { st -> st.executeQuery().use { rs -> rs.all { it.toState() } } }
@@ -38,8 +37,13 @@ class BoardStateRepository {
         conn.prepareStatement(sql).use { st ->
             st.bind(
                 listOf(
-                    state.boardId, state.nextPollAt?.epochSecond, state.consecutiveFailures,
-                    state.failureAlerted, state.baselineAt?.epochSecond, state.backfillCursor, state.lastSuccessAt?.epochSecond,
+                    state.boardId,
+                    state.nextPollAt?.epochSecond,
+                    state.consecutiveFailures,
+                    state.failureAlerted,
+                    state.baselineAt?.epochSecond,
+                    state.backfillCursor,
+                    state.lastSuccessAt?.epochSecond,
                 ),
             )
             st.executeUpdate()

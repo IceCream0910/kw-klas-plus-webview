@@ -1,8 +1,8 @@
 package collect
 
 import board.Notice
-import java.time.Instant
 import time.KST
+import java.time.Instant
 
 data class Changes(
     val fresh: List<Notice>,
@@ -27,10 +27,14 @@ class ChangeDetector(private val guardDays: Long = 3) {
 
         val oldest = now.atZone(KST).toLocalDate().minusDays(guardDays)
         val (fresh, guarded) = own.filter { it.id !in known }.partition { !it.postedAt.isBefore(oldest) }
-        val updated = if (!detectUpdates) emptyList() else own.filter { notice ->
-            val before = known[notice.id]?.modifiedAt
-            val after = notice.modifiedAt
-            before != null && after != null && after.isAfter(before)
+        val updated = if (!detectUpdates) {
+            emptyList()
+        } else {
+            own.filter { notice ->
+                val before = known[notice.id]?.modifiedAt
+                val after = notice.modifiedAt
+                before != null && after != null && after.isAfter(before)
+            }
         }
         return Changes(fresh, guarded, updated, own, isBaseline = false)
     }

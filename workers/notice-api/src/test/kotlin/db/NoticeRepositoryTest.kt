@@ -156,7 +156,9 @@ class NoticeRepositoryTest {
         save(notice("kw", "old", "2025-01-01"), notice("kw", "seenOld", "2025-01-01"), at = old)
         save(notice("kw", "seenOld", "2025-01-01"), notice("kw", "recent", "2026-12-01"))
         save(notice("kw", "postedRecently", "2026-12-10"), at = old)
-        val removed = db.transaction { repo.purge(it, seenBefore = t0.minusSeconds(365L * 24 * 3600), postedBefore = LocalDate.of(2025, 12, 16)) }
+        val removed = db.transaction {
+            repo.purge(it, seenBefore = t0.minusSeconds(365L * 24 * 3600), postedBefore = LocalDate.of(2025, 12, 16))
+        }
         assertEquals(1, removed)
         assertEquals(setOf("seenOld", "recent", "postedRecently"), db.read { repo.ids(it, setOf("kw")) })
     }

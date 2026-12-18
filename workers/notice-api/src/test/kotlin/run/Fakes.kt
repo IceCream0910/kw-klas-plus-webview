@@ -4,11 +4,11 @@ import alert.Alerter
 import alert.DailySummary
 import fetch.FetchResult
 import fetch.HttpFetcher
-import java.time.Instant
 import push.PushMessage
 import push.PushResult
 import push.PushSender
 import time.Clock
+import java.time.Instant
 
 class FakeHttp(val routes: MutableMap<String, FetchResult> = mutableMapOf()) : HttpFetcher {
     val requested = mutableListOf<String>()

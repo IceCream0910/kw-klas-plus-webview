@@ -20,11 +20,16 @@ class KeywordRepository {
         return KeywordRegistration.REGISTERED
     }
 
-    fun all(conn: Connection): List<String> =
-        conn.prepareStatement("SELECT keyword FROM keywords ORDER BY keyword").use { st -> st.executeQuery().use { rs -> rs.all { it.getString(1) } } }
+    fun all(conn: Connection): List<String> = conn.prepareStatement("SELECT keyword FROM keywords ORDER BY keyword").use { st ->
+        st.executeQuery().use { rs -> rs.all { it.getString(1) } }
+    }
 
-    fun count(conn: Connection): Int =
-        conn.createStatement().use { st -> st.executeQuery("SELECT count(*) FROM keywords").use { it.next(); it.getInt(1) } }
+    fun count(conn: Connection): Int = conn.createStatement().use { st ->
+        st.executeQuery("SELECT count(*) FROM keywords").use {
+            it.next()
+            it.getInt(1)
+        }
+    }
 
     fun purge(conn: Connection, registeredBefore: Instant): Int =
         conn.prepareStatement("DELETE FROM keywords WHERE last_registered_at < ?").use { st ->

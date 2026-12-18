@@ -70,7 +70,13 @@ class StateRepositoriesTest {
             outbox.add(conn, "kw", "2", NoticeEvent.NEW, t0.plusSeconds(120))
         }
         val pending = db.read { outbox.pending(it) }
-        assertEquals(listOf("1" to NoticeEvent.NEW, "1" to NoticeEvent.UPDATED, "2" to NoticeEvent.NEW), pending.map { it.noticeId to it.event })
+        assertEquals(
+            listOf("1" to NoticeEvent.NEW, "1" to NoticeEvent.UPDATED, "2" to NoticeEvent.NEW),
+            pending.map {
+                it.noticeId to
+                    it.event
+            },
+        )
         assertEquals("글 1", pending.first().notice?.title)
         assertEquals(t0, pending.first().createdAt)
         assertEquals(3, db.read { outbox.count(it) })

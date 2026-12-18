@@ -10,7 +10,12 @@ class DatabaseTest {
     private val path = dir.resolve("notice.db")
 
     private fun Database.scalar(sql: String): String = read { conn ->
-        conn.createStatement().use { it.executeQuery(sql).use { rs -> rs.next(); rs.getString(1) } }
+        conn.createStatement().use {
+            it.executeQuery(sql).use { rs ->
+                rs.next()
+                rs.getString(1)
+            }
+        }
     }
 
     @Test
@@ -25,7 +30,12 @@ class DatabaseTest {
                 }
             }
         }
-        assertEquals(listOf("boards", "daily_stats", "keywords", "meta", "notices", "outbox"), tables.filterNot { it.startsWith("sqlite_") })
+        assertEquals(
+            listOf("boards", "daily_stats", "keywords", "meta", "notices", "outbox"),
+            tables.filterNot {
+                it.startsWith("sqlite_")
+            },
+        )
     }
 
     @Test
@@ -61,7 +71,9 @@ class DatabaseTest {
 
     @Test
     fun `코드보다 새 스키마의 DB는 열지 않는다`() {
-        Database.open(path).transaction { it.createStatement().use { st -> st.execute("PRAGMA user_version = ${Database.SCHEMA_VERSION + 1}") } }
+        Database.open(path).transaction {
+            it.createStatement().use { st -> st.execute("PRAGMA user_version = ${Database.SCHEMA_VERSION + 1}") }
+        }
         assertFailsWith<IllegalStateException> { Database.open(path) }
     }
 }

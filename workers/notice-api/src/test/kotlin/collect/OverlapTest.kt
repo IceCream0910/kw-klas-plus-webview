@@ -9,8 +9,13 @@ import kotlin.test.assertNull
 
 class OverlapTest {
     private val aicon = Board(
-        boardId = "aicon", name = "인공지능융합대학", kind = BoardKind.COLLEGE, type = BoardType.TYPE_B,
-        url = "https://aicon.kw.ac.kr/administration/notice.php", topic = "notice-aicon", siteType = "",
+        boardId = "aicon",
+        name = "인공지능융합대학",
+        kind = BoardKind.COLLEGE,
+        type = BoardType.TYPE_B,
+        url = "https://aicon.kw.ac.kr/administration/notice.php",
+        topic = "notice-aicon",
+        siteType = "",
         excludeIdsFrom = listOf("ce", "cs"),
     )
     private val stored = mapOf("ce" to setOf("3596", "3571"), "cs" to setOf("3599"), "law" to setOf("1"))

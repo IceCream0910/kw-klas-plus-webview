@@ -24,15 +24,14 @@ interface HttpFetcher {
     suspend fun get(url: String, charset: String): FetchResult
 }
 
-fun createHttpClient(engine: HttpClientEngine = Java.create(), timeout: Duration = 20.seconds): HttpClient =
-    HttpClient(engine) {
-        expectSuccess = false
-        followRedirects = true
-        install(HttpTimeout) {
-            requestTimeoutMillis = timeout.inWholeMilliseconds
-            connectTimeoutMillis = timeout.inWholeMilliseconds
-        }
+fun createHttpClient(engine: HttpClientEngine = Java.create(), timeout: Duration = 20.seconds): HttpClient = HttpClient(engine) {
+    expectSuccess = false
+    followRedirects = true
+    install(HttpTimeout) {
+        requestTimeoutMillis = timeout.inWholeMilliseconds
+        connectTimeoutMillis = timeout.inWholeMilliseconds
     }
+}
 
 class KtorFetcher(
     private val client: HttpClient,
@@ -46,6 +45,7 @@ class KtorFetcher(
             if (attempt > 0) sleeper.sleep(retryDelay)
             when (val result = attempt(url, charset)) {
                 is FetchResult.Success -> return result
+
                 is FetchResult.Failure -> {
                     last = result
                     if (result.status != null && result.status < 500) return result

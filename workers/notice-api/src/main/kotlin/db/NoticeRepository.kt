@@ -29,8 +29,9 @@ data class ProvidedFields(val author: Boolean, val modifiedAt: Boolean, val hasA
 data class NoticePage(val items: List<StoredNotice>, val next: Cursor?)
 
 data class Cursor(val pinned: Int, val sortDate: String, val postedAt: String, val boardId: String, val noticeId: String) {
-    fun encode(): String =
-        Base64.getUrlEncoder().withoutPadding().encodeToString(listOf(pinned, sortDate, postedAt, boardId, noticeId).joinToString(SEPARATOR).toByteArray())
+    fun encode(): String = Base64.getUrlEncoder().withoutPadding().encodeToString(
+        listOf(pinned, sortDate, postedAt, boardId, noticeId).joinToString(SEPARATOR).toByteArray(),
+    )
 
     companion object {
         private const val SEPARATOR = "\u001f"
@@ -145,7 +146,9 @@ class NoticeRepository {
             st.executeUpdate()
         }
         conn.createStatement().use {
-            it.executeUpdate("DELETE FROM outbox WHERE NOT EXISTS (SELECT 1 FROM notices n WHERE n.board_id = outbox.board_id AND n.notice_id = outbox.notice_id)")
+            it.executeUpdate(
+                "DELETE FROM outbox WHERE NOT EXISTS (SELECT 1 FROM notices n WHERE n.board_id = outbox.board_id AND n.notice_id = outbox.notice_id)",
+            )
         }
         return removed
     }

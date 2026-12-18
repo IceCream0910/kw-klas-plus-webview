@@ -50,8 +50,12 @@ class OutboxRepository(private val notices: NoticeRepository = NoticeRepository(
         return rows.map { it.copy(notice = stored[it.boardId to it.noticeId]?.notice) }
     }
 
-    fun count(conn: Connection): Int =
-        conn.createStatement().use { st -> st.executeQuery("SELECT count(*) FROM outbox").use { it.next(); it.getInt(1) } }
+    fun count(conn: Connection): Int = conn.createStatement().use { st ->
+        st.executeQuery("SELECT count(*) FROM outbox").use {
+            it.next()
+            it.getInt(1)
+        }
+    }
 
     fun remove(conn: Connection, ids: List<Long>) {
         if (ids.isEmpty()) return
@@ -63,7 +67,9 @@ class OutboxRepository(private val notices: NoticeRepository = NoticeRepository(
 
     fun recordFailure(conn: Connection, ids: List<Long>, error: String) {
         if (ids.isEmpty()) return
-        conn.prepareStatement("UPDATE outbox SET attempts = attempts + 1, last_error = ? WHERE id IN (${placeholders(ids.size)})").use { st ->
+        conn.prepareStatement(
+            "UPDATE outbox SET attempts = attempts + 1, last_error = ? WHERE id IN (${placeholders(ids.size)})",
+        ).use { st ->
             st.bind(listOf(error) + ids)
             st.executeUpdate()
         }
