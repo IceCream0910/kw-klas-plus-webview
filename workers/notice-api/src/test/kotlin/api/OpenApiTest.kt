@@ -64,9 +64,9 @@ class OpenApiTest {
         assertTrue(errors.isEmpty(), "$url ${response.status.value}: $errors")
     }
 
-    private suspend fun ApplicationTestBuilder.assertPostMatches(path: String, body: String) {
+    private suspend fun ApplicationTestBuilder.assertPostMatches(path: String, body: String, type: ContentType = ContentType.Application.Json) {
         val response = client.post(path) {
-            contentType(ContentType.Application.Json)
+            contentType(type)
             setBody(body)
         }
         val errors = mutableListOf<String>()
@@ -108,6 +108,8 @@ class OpenApiTest {
         assertPostMatches("/v1/keywords", """{"keyword": "수강신청"}""")
         assertPostMatches("/v1/keywords", """{"keyword": "가"}""")
         assertPostMatches("/v1/keywords", """{"keyword": "장학"}""")
+        assertPostMatches("/v1/keywords", """{"keyword": "수강신청", "pad": "${"x".repeat(2048)}"}""")
+        assertPostMatches("/v1/keywords", """{"keyword": "수강신청"}""", ContentType.Text.Plain)
     }
 
     @Test

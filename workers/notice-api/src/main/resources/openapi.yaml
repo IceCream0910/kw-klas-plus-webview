@@ -102,6 +102,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "413":
+          description: 본문이 1024바이트를 넘음
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "415":
+          description: Content-Type이 application/json이 아님
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "503":
           description: 등록 키워드 수가 상한에 닿아 새 키워드를 받지 않음. 이미 있던 키워드는 다시 등록할 수 있음
           content:

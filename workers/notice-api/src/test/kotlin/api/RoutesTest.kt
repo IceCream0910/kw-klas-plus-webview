@@ -7,6 +7,9 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import io.ktor.http.content.OutgoingContent
+import io.ktor.utils.io.ByteWriteChannel
+import io.ktor.utils.io.writeFully
 import keyword.Keywords
 import board.Notice
 import db.NoticeRepository
@@ -269,6 +272,34 @@ class RoutesTest {
         assertEquals(HttpStatusCode.OK, register("""{"keyword": "수강신청"}""").status)
         assertEquals(HttpStatusCode.ServiceUnavailable, register("""{"keyword": "장학"}""").status)
         assertEquals(HttpStatusCode.OK, register("""{"keyword": "수강신청"}""").status)
+    }
+
+    @Test
+    fun `키워드 등록 본문이 1KiB를 넘으면 413으로 거부하고 등록하지 않는다`() = api {
+        val padded = """{"keyword": "수강신청", "pad": "${"x".repeat(Keywords.MAX_BODY_BYTES)}"}"""
+        val response = register(padded)
+        assertEquals(HttpStatusCode.PayloadTooLarge, response.status)
+        assertTrue(response.json().jsonObject.str("error")!!.isNotEmpty())
+        val chunked = client.post("/v1/keywords") {
+            contentType(ContentType.Application.Json)
+            setBody(object : OutgoingContent.WriteChannelContent() {
+                override val contentType = ContentType.Application.Json
+                override suspend fun writeTo(channel: ByteWriteChannel) = channel.writeFully(padded.toByteArray())
+            })
+        }
+        assertEquals(HttpStatusCode.PayloadTooLarge, chunked.status)
+        assertEquals(emptyList<String>(), db.read { KeywordRepository().all(it) })
+    }
+
+    @Test
+    fun `키워드 등록 본문이 JSON이 아니면 415로 거부한다`() = api {
+        val response = client.post("/v1/keywords") {
+            contentType(ContentType.Text.Plain)
+            setBody("""{"keyword": "수강신청"}""")
+        }
+        assertEquals(HttpStatusCode.UnsupportedMediaType, response.status)
+        assertTrue(response.json().jsonObject.str("error")!!.isNotEmpty())
+        assertEquals(emptyList<String>(), db.read { KeywordRepository().all(it) })
     }
 
     @Test

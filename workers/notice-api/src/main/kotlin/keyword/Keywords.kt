@@ -9,6 +9,9 @@ object Keywords {
     const val MAX_LENGTH = 20
     const val MAX_INPUT_LENGTH = 100
 
+    // 등록 요청 본문 상한. 키워드 100자(UTF-8로 최대 400바이트)와 JSON 틀을 담고도 남는다.
+    const val MAX_BODY_BYTES = 1024
+
     // 등록 키워드 전체 상한. 넘으면 새 키워드만 거부한다.
     const val LIMIT = 10_000
 
@@ -30,7 +33,11 @@ object Keywords {
         return key
     }
 
-    fun matches(title: String, keyword: String): Boolean = keyword in fold(title)
+    // 키워드가 많아도 제목은 한 번만 정규화한다.
+    fun matching(title: String, keywords: List<String>): List<String> {
+        val folded = fold(title)
+        return keywords.filter { it in folded }
+    }
 
     // FCM 토픽 이름에 한글을 쓸 수 없어 정규화한 키워드의 SHA-256 앞 16바이트를 쓴다.
     fun topicPrefix(keyword: String): String {

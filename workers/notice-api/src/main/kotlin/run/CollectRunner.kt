@@ -114,7 +114,7 @@ class CollectRunner(
                 val registered = if (fresh.isEmpty()) emptyList() else keywordStore.all(conn)
                 fresh.forEach { notice ->
                     val title = TitleCleaner.clean(notice.title)
-                    registered.filter { Keywords.matches(title, it) }.forEach {
+                    Keywords.matching(title, registered).forEach {
                         outbox.add(conn, board.boardId, notice.id, NoticeEvent.NEW, now, keyword = it)
                         keywordCount++
                     }

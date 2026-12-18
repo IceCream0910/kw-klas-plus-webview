@@ -2,7 +2,6 @@ package keyword
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -32,9 +31,18 @@ class KeywordsTest {
 
     @Test
     fun `제목은 띄어쓰기와 대소문자를 무시하고 부분 일치로 맞춘다`() {
-        assertTrue(Keywords.matches("2027학년도 1학기 수강 신청 안내", "수강신청"))
-        assertTrue(Keywords.matches("TOEIC 특강 모집", "toeic"))
-        assertFalse(Keywords.matches("장학생 선발 안내", "수강신청"))
+        assertEquals(listOf("수강신청"), Keywords.matching("2027학년도 1학기 수강 신청 안내", listOf("수강신청")))
+        assertEquals(listOf("toeic"), Keywords.matching("TOEIC 특강 모집", listOf("toeic")))
+        assertEquals(emptyList(), Keywords.matching("장학생 선발 안내", listOf("수강신청")))
+    }
+
+    @Test
+    fun `제목 하나를 여러 키워드와 맞추면 들어 있는 키워드만 돌려준다`() {
+        assertEquals(
+            listOf("수강신청", "toeic"),
+            Keywords.matching("2027학년도 TOEIC 우수자 수강 신청 안내", listOf("수강신청", "장학", "toeic")),
+        )
+        assertEquals(emptyList(), Keywords.matching("장학생 선발 안내", listOf("수강신청")))
     }
 
     @Test

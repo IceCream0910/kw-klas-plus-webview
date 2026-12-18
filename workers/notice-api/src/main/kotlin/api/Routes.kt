@@ -23,7 +23,12 @@ import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.cors.routing.CORS
 import io.ktor.server.plugins.swagger.swaggerUI
 import io.ktor.server.response.header
-import io.ktor.server.request.receiveText
+import io.ktor.http.ContentType
+import io.ktor.server.request.contentLength
+import io.ktor.server.request.contentType
+import io.ktor.server.request.receiveChannel
+import io.ktor.utils.io.readRemaining
+import kotlinx.io.readByteArray
 import io.ktor.server.response.respond
 import io.ktor.server.routing.RoutingCall
 import io.ktor.server.routing.get
@@ -111,10 +116,26 @@ fun Application.noticeApi(context: ApiContext) {
     }
 }
 
+// Content-Length가 없거나 거짓인 요청도 상한까지만 읽는다. 넘으면 null.
+private suspend fun RoutingCall.readBoundedBody(limit: Int): ByteArray? {
+    if ((request.contentLength() ?: 0) > limit) return null
+    val bytes = receiveChannel().readRemaining(limit + 1L).readByteArray()
+    return bytes.takeIf { it.size <= limit }
+}
+
 // 키워드와 요청자를 함께 남기지 않도록 이 경로는 로그를 쓰지 않는다.
 private suspend fun RoutingCall.registerKeyword(context: ApiContext) {
     response.header(HttpHeaders.CacheControl, "no-store")
-    val raw = runCatching { (Json.parseToJsonElement(receiveText()) as? JsonObject)?.get("keyword")?.jsonPrimitive?.takeIf { it.isString }?.content }
+    if (!request.contentType().match(ContentType.Application.Json)) {
+        respond(HttpStatusCode.UnsupportedMediaType, ErrorResponse("Content-Type은 application/json이어야 합니다"))
+        return
+    }
+    val bytes = readBoundedBody(Keywords.MAX_BODY_BYTES)
+    if (bytes == null) {
+        respond(HttpStatusCode.PayloadTooLarge, ErrorResponse("본문은 ${Keywords.MAX_BODY_BYTES}바이트를 넘을 수 없습니다"))
+        return
+    }
+    val raw = runCatching { (Json.parseToJsonElement(bytes.decodeToString()) as? JsonObject)?.get("keyword")?.jsonPrimitive?.takeIf { it.isString }?.content }
         .getOrNull()
     val keyword = raw?.let(Keywords::normalize)
     if (keyword == null) {
