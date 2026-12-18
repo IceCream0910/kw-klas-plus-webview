@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import KlasNativeBridge from '../../lib/core/klasNativeBridge';
+import { isNativeFeatureCompatible } from '../../lib/core/nativeApp';
 import { getInAppRedirect, isPublicRoute } from '../../lib/core/publicRoutes';
 
 interface NativeAccessGateProps {
@@ -15,7 +16,7 @@ export default function NativeAccessGate({ children, onNativeReady }: NativeAcce
   const publicPage = isPublicRoute(router.pathname);
   const bridgeAvailable = hydrated && KlasNativeBridge.isAvailable();
   const redirect = hydrated
-    ? getInAppRedirect(router.pathname, bridgeAvailable)
+    ? getInAppRedirect(router.pathname, bridgeAvailable, bridgeAvailable && isNativeFeatureCompatible('klasApi'))
     : null;
   const allowed = publicPage || (hydrated && redirect === null);
 

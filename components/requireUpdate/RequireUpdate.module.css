@@ -1,0 +1,46 @@
+.page {
+    display: grid;
+    min-height: 100vh;
+    min-height: 100dvh;
+    place-items: center;
+    padding-block: max(32px, env(safe-area-inset-top)) max(32px, env(safe-area-inset-bottom));
+}
+
+.content {
+    width: min(100%, 360px);
+    text-align: center;
+}
+
+.icon {
+    display: block;
+    margin: 0 auto 24px;
+    border-radius: 16px;
+}
+
+.content h1 {
+    font-size: 24px;
+    line-height: 1.35;
+}
+
+.content p {
+    margin: 12px 0 28px;
+    color: var(--text-color-transparent);
+    line-height: 1.55;
+    word-break: keep-all;
+    text-wrap: balance;
+}
+
+.links {
+    display: grid;
+    gap: 8px;
+}
+
+.links a {
+    display: block;
+    padding: 14px 16px;
+    border-radius: 15px;
+    background: var(--button-background);
+    color: var(--button-text);
+    font-weight: 700;
+    text-decoration: none;
+}
