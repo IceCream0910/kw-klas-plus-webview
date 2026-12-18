@@ -2,8 +2,8 @@
 
 Native 이슈: https://github.com/IceCream0910/kw-klas-plus/issues/113
 
-기준 Native: `5533dffc4b6b906641ef41c5de4b36a0779a606b` + #113 변경.
-기준 웹: `9c64dec7bcb8fc5739209aac03270680ff438d13`.
+최초 구현 기준 Native: `5533dffc4b6b906641ef41c5de4b36a0779a606b` + #113 변경.
+최초 구현 기준 웹: `9c64dec7bcb8fc5739209aac03270680ff438d13`.
 
 Native·웹 변경을 함께 배포해야 한다. 기존 로그인 화면에 학번 `0000000000`, 비밀번호 `KlasplusDemo!123`을 입력한다. 일반 사용자용 진입 버튼은 추가하지 않는다.
 

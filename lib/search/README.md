@@ -2,7 +2,7 @@
 
 검색 제출 및 1.5초 입력 대기는 `/api/search`의 POST 한 번으로 묶는다. 서버는 과목×게시판 및 학교 공지를 최대 3개씩 병렬 조회하며, 완료된 소스부터 NDJSON으로 전달한다. 웹은 각 소스 결과를 즉시 병합한다. 서버는 고정된 KLAS·학교 경로만 사용하고, 인증된 응답은 공용 캐시나 로그에 남기지 않는다. 연결 종료는 진행 중 조회와 대기 작업을 취소한다. 웹의 60초 캐시 및 진행 중 요청 공유로 이미 확보한 소스는 요청에서 제외한다. 더 보기는 선택한 소스·페이지에만 적용한다.
 
-Header는 Android 33·iOS 1 이상에서 통합 검색 버튼을 표시하고, 그 이전의 Agent 지원 버전에서는 기존 `/agent` 진입 버튼을 표시한다.
+검색 버튼 자체의 최소 버전은 Android 33·iOS 1이다. 인앱 화면 접근에는 Native KLAS API 최소 버전인 Android 34·iOS 2가 적용된다.
 
 학교 공지 검색의 기본 조건은 `searchKey=1`(제목)이다. 학교 서버의 제목+내용 검색은 HTML 본문 수신이 느리므로 기본 요청에서 사용하지 않는다. crawler API에서 `searchKey=3`을 명시하면 제목+내용 검색을 사용할 수 있다. 카테고리와 페이지는 두 검색 조건 모두 유지한다.
 
@@ -22,6 +22,6 @@ IndexedDB는 현재 scope/학기의 허용된 목록 필드만 저장한다. 조
 
 검색 응답의 게시판 메타데이터는 누적하지만 일반 게시판 화면의 조회 연동은 아직 없다. 학습 결과는 기존 종류별 목록으로 이동한다. 실제 KLAS `ALL` 검색 필드·제목 필드, 로그인된 원본 이동, Android/iOS 키보드·뒤로가기·복귀는 실기기 검증이 필요하다.
 
-기준 WebView `ec5ee370cd96441a73064bd4e8a9c305e2bcbe39`, Native `dd6f4f5873e1c0fbe7dbde2cfa8836dbc7725958` 위의 검색 변경을 함께 배포한다. 구 Native의 Agent 진입과 구 웹의 기존 계약은 유지한다. 롤백은 검색 변경을 되돌리며 검색 전용 DB 이외의 저장소를 지우지 않는다.
+검색 기능을 롤백할 때는 검색 관련 변경을 되돌린다. 저장소 정리가 필요한 경우 검색 전용 DB만 대상으로 한다.
 
-초기 구현 검증: `node --test tests/search.test.cjs tests/security.test.cjs tests/deadline-notifications.test.cjs` (24개 통과), `npx tsc --noEmit --incremental false --pretty false` 통과. 이후 사용자 요청으로 테스트·브라우저 검증을 중단했다. 최종 스트리밍·IME·공유 입력·컨텍스트 변경은 재검증하지 않았다. 전체 Webpack 빌드는 기존 `components/common/Skeleton.js`의 `SkeletonLayouts` 중복 export로 실패한다.
+검색 및 요청 검증은 `node --test tests/search*.test.cjs tests/security.test.cjs`로 실행한다. WebView 타입은 `npm run typecheck`로 확인한다.
