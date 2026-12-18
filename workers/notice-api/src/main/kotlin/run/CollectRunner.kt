@@ -29,6 +29,7 @@ import java.time.Instant
 import keyword.Keywords
 import kotlin.time.toJavaDuration
 import push.MessageBuilder
+import push.PushMessage
 import push.PushResult
 import push.PushSender
 import push.QuietHours
@@ -232,34 +233,41 @@ class CollectRunner(
     private suspend fun sendOutbox(): Int {
         var sent = 0
         val failedTopics = mutableSetOf<String>()
-        for (entry in db.read { outbox.pending(it) }) {
-            val board = config.boards.firstOrNull { it.boardId == entry.boardId }
-            val notice = entry.notice
+        val groups = db.read { outbox.pending(it) }.groupBy { Triple(it.boardId, it.noticeId, it.event) }.values
+        for (entries in groups) {
+            val first = entries.first()
+            val board = config.boards.firstOrNull { it.boardId == first.boardId }
+            val notice = first.notice
             val category: KwCategory? = notice?.category?.let { board?.categoryByName(it) }
             if (board == null || notice == null || (board.kind == BoardKind.MAIN && category == null)) {
-                db.transaction { outbox.remove(it, listOf(entry.id)) }
+                db.transaction { outbox.remove(it, entries.map { e -> e.id }) }
                 continue
             }
-            val message = entry.keyword?.let { builder.buildKeyword(board, category, notice, it) }
-                ?: builder.build(board, category, notice, entry.event)
-            if (message.topic in failedTopics) continue
-            when (val result = sender.send(message)) {
-                PushResult.Sent -> {
-                    db.transaction { conn ->
-                        outbox.remove(conn, listOf(entry.id))
-                        if (entry.keyword != null) stats.recordKeywordSent(conn, board.boardId, 1) else stats.recordSent(conn, board.boardId, entry.event, 1)
+            // 게시판 토픽을 먼저 두고 키워드 토픽을 이어 붙여 다섯 개씩 나눈다. 묶음마다 메시지 하나다.
+            val chunks = entries.sortedWith(compareBy(nullsFirst()) { it.keyword }).chunked(PushMessage.MAX_CONDITION_TOPICS)
+            for (chunk in chunks) {
+                val ids = chunk.map { it.id }
+                val message = builder.build(board, category, notice, first.event, chunk.map { it.keyword })
+                if (message.topics.any { it in failedTopics }) continue
+                when (val result = sender.send(message)) {
+                    PushResult.Sent -> {
+                        db.transaction { conn ->
+                            outbox.remove(conn, ids)
+                            if (chunk.any { it.keyword == null }) stats.recordSent(conn, board.boardId, first.event, 1)
+                            chunk.count { it.keyword != null }.takeIf { it > 0 }?.let { stats.recordKeywordSent(conn, board.boardId, it) }
+                        }
+                        sent++
                     }
-                    sent++
-                }
-                is PushResult.Permanent -> {
-                    alerter.warn("${message.topic} 발송 실패(다시 보내지 않음): ${result.reason} ${notice.title} ${notice.url}")
-                    db.transaction { outbox.remove(it, listOf(entry.id)) }
-                }
-                is PushResult.Transient -> {
-                    // 같은 토픽은 이번 실행에서 더 보내지 않고 다음 실행에서 함께 다시 보낸다.
-                    failedTopics += message.topic
-                    alerter.warn("${message.topic} 발송 실패(다음 실행에서 다시 보냄): ${result.reason}")
-                    db.transaction { outbox.recordFailure(it, listOf(entry.id), result.reason) }
+                    is PushResult.Permanent -> {
+                        alerter.warn("${message.target} 발송 실패(다시 보내지 않음): ${result.reason} ${notice.title} ${notice.url}")
+                        db.transaction { outbox.remove(it, ids) }
+                    }
+                    is PushResult.Transient -> {
+                        // 같은 토픽은 이번 실행에서 더 보내지 않고 다음 실행에서 함께 다시 보낸다. 성공한 묶음은 이미 지웠으므로 다시 보내지 않는다.
+                        failedTopics += message.topics
+                        alerter.warn("${message.target} 발송 실패(다음 실행에서 다시 보냄): ${result.reason}")
+                        db.transaction { outbox.recordFailure(it, ids, result.reason) }
+                    }
                 }
             }
         }

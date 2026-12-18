@@ -155,7 +155,7 @@ class CollectRunnerTest {
         forget("ce", "3596")
         run()
         val message = sender.sent.single()
-        assertEquals("notice-kw-general", message.topic)
+        assertEquals("notice-kw-general", message.target)
         assertEquals("일반 새 공지", message.title)
         assertEquals("2027학년도 1학기 '글로벌 사회봉사' 교과목 참여 학생 사전 모집", message.body)
         assertTrue("53845" in stored("kw") && "3596" in stored("ce"))
@@ -190,7 +190,7 @@ class CollectRunnerTest {
         clock.now = kst(2026, 12, 5, 12, 0)
         forget("ce", "3596")
         run()
-        assertEquals(listOf("notice-ce"), sender.sent.map { it.topic })
+        assertEquals(listOf("notice-ce"), sender.sent.map { it.target })
         assertTrue("3596" !in stored("aicon"))
     }
 
@@ -199,7 +199,7 @@ class CollectRunnerTest {
         baseline()
         forget("aicon", "3616")
         run()
-        assertEquals("notice-aicon", sender.sent.single().topic)
+        assertEquals("notice-aicon", sender.sent.single().target)
         assertEquals("인공지능융합대학 새 공지", sender.sent.single().title)
     }
 
@@ -238,8 +238,8 @@ class CollectRunnerTest {
         forget("kw", "53845", "53839", "53841")
         run()
         assertEquals(3, sender.sent.size)
-        assertEquals(setOf("53845", "53839"), sender.sent.filter { it.topic == "notice-kw-general" }.map { it.data["noticeId"] }.toSet())
-        assertEquals("학사 새 공지", sender.sent.single { it.topic == "notice-kw-academic" }.title)
+        assertEquals(setOf("53845", "53839"), sender.sent.filter { it.target == "notice-kw-general" }.map { it.data["noticeId"] }.toSet())
+        assertEquals("학사 새 공지", sender.sent.single { it.target == "notice-kw-academic" }.title)
         assertEquals(3, db.read { stats.snapshot(it) }.sentNew)
     }
 
@@ -255,7 +255,7 @@ class CollectRunnerTest {
         logs.clear()
         run()
         val message = sender.sent.single()
-        assertEquals("notice-kw-student-updated", message.topic)
+        assertEquals("notice-kw-student-updated", message.target)
         assertEquals("학생 공지 수정", message.title)
         assertEquals("updated", message.data["event"])
         assertEquals(LocalDate.of(2026, 12, 7), storedNotice("kw", "52442").modifiedAt)
@@ -289,9 +289,9 @@ class CollectRunnerTest {
         baseline()
         forget("kw", "53845")
         forget("aicon", "3616")
-        sender.resultFor = { if (it.topic == "notice-aicon") PushResult.Transient("UNAVAILABLE") else PushResult.Sent }
+        sender.resultFor = { if (it.target == "notice-aicon") PushResult.Transient("UNAVAILABLE") else PushResult.Sent }
         run()
-        assertEquals(listOf("notice-kw-general"), sender.sent.map { it.topic })
+        assertEquals(listOf("notice-kw-general"), sender.sent.map { it.target })
         val left = pending().single()
         assertEquals("3616", left.noticeId)
         assertEquals(1, left.attempts)
@@ -299,7 +299,7 @@ class CollectRunnerTest {
 
         sender.resultFor = { PushResult.Sent }
         run()
-        assertEquals(listOf("notice-kw-general", "notice-aicon"), sender.sent.map { it.topic })
+        assertEquals(listOf("notice-kw-general", "notice-aicon"), sender.sent.map { it.target })
         assertEquals(emptyList(), pending())
     }
 
@@ -549,22 +549,55 @@ class CollectRunnerTest {
         db.transaction { conn -> words.forEach { keywords.register(conn, it, at, limit = 10) } }
 
     @Test
-    fun `키워드가 제목에 있는 새 글은 게시판 토픽과 그 게시판의 키워드 토픽으로 보낸다`() {
+    fun `키워드가 제목에 있는 새 글은 게시판 토픽과 키워드 토픽을 OR 조건 하나로 보낸다`() {
         baseline()
         register("글로벌사회봉사", "장학생", "수강신청")
         forget("kw", "53845")
         forget("ce", "3596")
         run()
-        assertEquals(
-            listOf("notice-kw-general", Keywords.topic("글로벌사회봉사", "kw")),
-            sender.sent.map { it.topic },
-        )
-        assertEquals("글로벌사회봉사", sender.sent.last().data["keyword"])
-        assertEquals(sender.sent.first().collapseKey, sender.sent.last().collapseKey)
+        val q = Keywords.topic("글로벌사회봉사", "kw")
+        assertEquals(listOf("'notice-kw-general' in topics || '$q' in topics"), sender.sent.map { it.target })
+        assertEquals("일반 새 공지", sender.sent.single().title)
         assertEquals(emptyList(), pending())
         val snapshot = db.read { stats.snapshot(it) }
         assertEquals(1, snapshot.sentNew)
         assertEquals(1, snapshot.sentKeyword)
+    }
+
+    private val fiveKeywords = arrayOf("글로벌사회봉사", "2027학년도", "1학기", "교과목", "사전모집")
+
+    @Test
+    fun `토픽이 다섯 개를 넘으면 다섯 개씩 나눠 보낸다`() {
+        baseline()
+        register(*fiveKeywords)
+        forget("kw", "53845")
+        run()
+        val topics = listOf("1학기", "2027학년도", "교과목", "글로벌사회봉사").map { Keywords.topic(it, "kw") }
+        assertEquals(
+            listOf(listOf("notice-kw-general") + topics, listOf(Keywords.topic("사전모집", "kw"))),
+            sender.sent.map { it.topics },
+        )
+        assertEquals(1, sender.sent.map { it.collapseKey }.distinct().size)
+        assertEquals(5, db.read { stats.snapshot(it) }.sentKeyword)
+    }
+
+    @Test
+    fun `나눠 보낸 묶음 중 실패한 묶음만 다음 실행에서 다시 보낸다`() {
+        baseline()
+        register(*fiveKeywords)
+        forget("kw", "53845")
+        val last = Keywords.topic("사전모집", "kw")
+        sender.resultFor = { if (last in it.topics) PushResult.Transient("UNAVAILABLE") else PushResult.Sent }
+        run()
+        assertEquals(1, sender.sent.size)
+        assertEquals(listOf("사전모집"), pending().map { it.keyword })
+
+        sender.sent.clear()
+        sender.resultFor = { PushResult.Sent }
+        clock.now = clock.now.plusSeconds(60)
+        run()
+        assertEquals(listOf(listOf(last)), sender.sent.map { it.topics })
+        assertEquals(emptyList(), pending())
     }
 
     @Test
@@ -575,7 +608,7 @@ class CollectRunnerTest {
 
         setStored("kw", "52442") { it.copy(modifiedAt = LocalDate.of(2026, 12, 1)) }
         run()
-        assertEquals(listOf("notice-kw-student-updated"), sender.sent.map { it.topic })
+        assertEquals(listOf("notice-kw-student-updated"), sender.sent.map { it.target })
     }
 
     @Test

@@ -12,7 +12,7 @@ interface PushSender {
 
 class DryRunPushSender(private val log: (String) -> Unit = ::println) : PushSender {
     override suspend fun send(message: PushMessage): PushResult {
-        log("[DRY_RUN] ${message.topic} | ${message.title} | ${message.body} | ${message.data["url"]}")
+        log("[DRY_RUN] ${message.target} | ${message.title} | ${message.body} | ${message.data["url"]}")
         return PushResult.Sent
     }
 }

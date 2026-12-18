@@ -42,26 +42,6 @@ class FcmPushSender(private val messaging: FirebaseMessaging) : PushSender {
         }
     }
 
-    private fun PushMessage.toFcm(now: Instant): Message =
-        Message.builder()
-            .setTopic(topic)
-            .setNotification(Notification.builder().setTitle(title).setBody(body).build())
-            .putAllData(data)
-            .setAndroidConfig(
-                AndroidConfig.builder()
-                    .setTtl(ttl.toMillis())
-                    .setNotification(AndroidNotification.builder().setChannelId(androidChannelId).setTag(collapseKey).build())
-                    .build(),
-            )
-            .setApnsConfig(
-                ApnsConfig.builder()
-                    .putHeader("apns-expiration", now.plus(ttl).epochSecond.toString())
-                    .apply { collapseKey?.let { putHeader("apns-collapse-id", it) } }
-                    .setAps(Aps.builder().setThreadId(threadId).build())
-                    .build(),
-            )
-            .build()
-
     companion object {
         fun create(credentialsPath: Path): FcmPushSender {
             val credentials = Files.newInputStream(credentialsPath).use { GoogleCredentials.fromStream(it) }
@@ -70,3 +50,23 @@ class FcmPushSender(private val messaging: FirebaseMessaging) : PushSender {
         }
     }
 }
+
+internal fun PushMessage.toFcm(now: Instant): Message =
+    Message.builder()
+        .apply { condition?.let { setCondition(it) } ?: setTopic(topics.single()) }
+        .setNotification(Notification.builder().setTitle(title).setBody(body).build())
+        .putAllData(data)
+        .setAndroidConfig(
+            AndroidConfig.builder()
+                .setTtl(ttl.toMillis())
+                .setNotification(AndroidNotification.builder().setChannelId(androidChannelId).setTag(collapseKey).build())
+                .build(),
+        )
+        .setApnsConfig(
+            ApnsConfig.builder()
+                .putHeader("apns-expiration", now.plus(ttl).epochSecond.toString())
+                .apply { collapseKey?.let { putHeader("apns-collapse-id", it) } }
+                .setAps(Aps.builder().setThreadId(threadId).build())
+                .build(),
+        )
+        .build()

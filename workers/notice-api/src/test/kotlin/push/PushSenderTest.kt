@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 
 class PushSenderTest {
     private val message = PushMessage(
-        topic = "notice-ce",
+        topics = listOf("notice-ce"),
         title = "컴퓨터정보공학부 새 공지",
         body = "장학생 추천 안내",
         data = mapOf("url" to "https://ce.kw.ac.kr/1"),
@@ -21,6 +21,20 @@ class PushSenderTest {
         assertEquals(PushResult.Sent, DryRunPushSender { logs += it }.send(message))
         val line = logs.single()
         assertTrue(line.startsWith("[DRY_RUN] notice-ce") && "https://ce.kw.ac.kr/1" in line, line)
+    }
+
+    private fun com.google.firebase.messaging.Message.field(name: String): Any? =
+        javaClass.getDeclaredField(name).apply { isAccessible = true }.get(this)
+
+    @Test
+    fun `토픽이 하나면 FCM 메시지에 토픽을, 여럿이면 OR 조건을 넣는다`() {
+        val now = java.time.Instant.parse("2026-12-18T00:00:00Z")
+        val single = message.toFcm(now)
+        assertEquals("notice-ce", single.field("topic"))
+        assertEquals(null, single.field("condition"))
+        val multi = message.copy(topics = listOf("notice-ce", "notice-q-abc-ce")).toFcm(now)
+        assertEquals(null, multi.field("topic"))
+        assertEquals("'notice-ce' in topics || 'notice-q-abc-ce' in topics", multi.field("condition"))
     }
 
     @Test

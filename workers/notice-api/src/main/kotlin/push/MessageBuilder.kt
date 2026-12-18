@@ -9,13 +9,22 @@ import java.security.MessageDigest
 import keyword.Keywords
 
 class MessageBuilder(private val maxTitleLength: Int = 100) {
-    fun build(board: Board, category: KwCategory?, notice: Notice, event: NoticeEvent): PushMessage {
+    // keywords의 null은 게시판·카테고리 토픽, 나머지는 그 게시판의 키워드 토픽이다.
+    fun build(
+        board: Board,
+        category: KwCategory?,
+        notice: Notice,
+        event: NoticeEvent,
+        keywords: List<String?> = listOf(null),
+    ): PushMessage {
         val label = category?.name ?: board.name
         val baseTopic = category?.topic ?: requireNotNull(board.topic) { "${board.boardId}: 토픽이 없습니다" }
         val title = TitleCleaner.truncate(TitleCleaner.clean(notice.title), maxTitleLength)
         val topic = if (event == NoticeEvent.UPDATED) updatedTopic(baseTopic) else baseTopic
+        require(event == NoticeEvent.NEW || keywords == listOf(null)) { "키워드 알림은 새 글에만 보냅니다" }
         return PushMessage(
-            topic = topic,
+            topics = keywords.map { keyword -> keyword?.let { Keywords.topic(it, board.boardId) } ?: topic },
+            threadId = topic,
             title = if (event == NoticeEvent.UPDATED) "$label 공지 수정" else "$label 새 공지",
             body = title,
             data = mapOf(
@@ -30,18 +39,6 @@ class MessageBuilder(private val maxTitleLength: Int = 100) {
             ),
             androidChannelId = if (event == NoticeEvent.UPDATED) PushMessage.ANDROID_UPDATED_CHANNEL_ID else PushMessage.ANDROID_CHANNEL_ID,
             collapseKey = collapseKey(board.boardId, notice.id, event),
-        )
-    }
-
-    // 게시판 알림과 같은 묶음 키를 써서, 게시판과 키워드를 함께 구독한 기기에도 알림이 하나만 남게 한다.
-    fun buildKeyword(board: Board, category: KwCategory?, notice: Notice, keyword: String): PushMessage {
-        val base = build(board, category, notice, NoticeEvent.NEW)
-        val topic = Keywords.topic(keyword, board.boardId)
-        return base.copy(
-            topic = topic,
-            threadId = topic,
-            title = "\"$keyword\" 키워드 공지",
-            data = base.data + ("keyword" to keyword),
         )
     }
 

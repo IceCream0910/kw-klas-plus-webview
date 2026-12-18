@@ -7,6 +7,7 @@ import java.io.File
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -26,7 +27,7 @@ class MessageBuilderTest {
     fun `새 글은 게시판 이름과 글 제목을 보내고 탭하면 그 글을 연다`() {
         val url = "https://ce.kw.ac.kr/department_office/lecture.php?admin_mode=read&no=3596&site_type=2"
         val message = builder.build(ce, null, notice("ce", "3596", "★[공지] 2027년도 장학생 추천 안내", url), NoticeEvent.NEW)
-        assertEquals("notice-ce", message.topic)
+        assertEquals("notice-ce", message.target)
         assertEquals("컴퓨터정보공학부 새 공지", message.title)
         assertEquals("2027년도 장학생 추천 안내", message.body)
         assertEquals(
@@ -51,7 +52,7 @@ class MessageBuilderTest {
     fun `전체 공지 새 글은 카테고리 이름과 토픽을 쓴다`() {
         val url = "https://www.kw.ac.kr/ko/life/notice.jsp?BoardMode=view&DUID=1"
         val message = builder.build(kw, academic, notice("kw", "1", "수강신청 안내", url, category = "학사"), NoticeEvent.NEW)
-        assertEquals("notice-kw-academic", message.topic)
+        assertEquals("notice-kw-academic", message.target)
         assertEquals("학사 새 공지", message.title)
         assertEquals("academic", message.data["category"])
         assertEquals(url, message.data["url"])
@@ -62,7 +63,7 @@ class MessageBuilderTest {
     fun `수정 알림은 수정 토픽과 수정 채널로 보낸다`() {
         val url = "https://www.kw.ac.kr/ko/life/notice.jsp?BoardMode=view&DUID=1"
         val message = builder.build(kw, academic, notice("kw", "1", "수강신청 안내", url, category = "학사"), NoticeEvent.UPDATED)
-        assertEquals("notice-kw-academic-updated", message.topic)
+        assertEquals("notice-kw-academic-updated", message.target)
         assertEquals("학사 공지 수정", message.title)
         assertEquals("수강신청 안내", message.body)
         assertEquals("updated", message.data["event"])
@@ -82,20 +83,34 @@ class MessageBuilderTest {
     }
 
     @Test
-    fun `키워드 알림은 그 게시판의 키워드 토픽으로 보내고 게시판 알림과 같은 묶음 키를 쓴다`() {
+    fun `새 글은 게시판 토픽과 맞는 키워드 토픽을 OR 조건 하나로 보내고 제목은 게시판 기준으로 통일한다`() {
         val url = "https://www.kw.ac.kr/ko/life/notice.jsp?BoardMode=view&DUID=1"
         val notice = notice("kw", "1", "2027학년도 1학기 수강 신청 안내", url, category = "학사")
-        val message = builder.buildKeyword(kw, academic, notice, "수강신청")
-        assertEquals(keyword.Keywords.topic("수강신청", "kw"), message.topic)
-        assertEquals("\"수강신청\" 키워드 공지", message.title)
-        assertEquals("2027학년도 1학기 수강 신청 안내", message.body)
-        assertEquals("수강신청", message.data["keyword"])
-        assertEquals("new", message.data["event"])
-        assertEquals("academic", message.data["category"])
-        assertEquals("notice", message.androidChannelId)
-        assertEquals(message.topic, message.threadId)
-        assertEquals(builder.build(kw, academic, notice, NoticeEvent.NEW).collapseKey, message.collapseKey)
-        assertEquals(keyword.Keywords.topic("수강신청", "ce"), builder.buildKeyword(ce, null, notice("ce", "2", "수강신청", "https://ce.kw.ac.kr/2"), "수강신청").topic)
+        val plain = builder.build(kw, academic, notice, NoticeEvent.NEW)
+        val message = builder.build(kw, academic, notice, NoticeEvent.NEW, listOf(null, "수강신청", "학기"))
+        val q1 = keyword.Keywords.topic("수강신청", "kw")
+        val q2 = keyword.Keywords.topic("학기", "kw")
+        assertEquals(listOf("notice-kw-academic", q1, q2), message.topics)
+        assertEquals("'notice-kw-academic' in topics || '$q1' in topics || '$q2' in topics", message.target)
+        assertEquals("학사 새 공지", message.title)
+        assertEquals(plain.data, message.data)
+        assertEquals(false, "keyword" in message.data)
+        assertEquals("notice-kw-academic", message.threadId)
+        assertEquals(plain.collapseKey, message.collapseKey)
+    }
+
+    @Test
+    fun `키워드 토픽 하나만 남으면 조건 없이 그 토픽으로 보내고 스레드는 게시판 토픽을 쓴다`() {
+        val message = builder.build(ce, null, notice("ce", "2", "수강신청", "https://ce.kw.ac.kr/2"), NoticeEvent.NEW, listOf("수강신청"))
+        assertEquals(keyword.Keywords.topic("수강신청", "ce"), message.target)
+        assertEquals("notice-ce", message.threadId)
+    }
+
+    @Test
+    fun `한 메시지에 토픽을 다섯 개보다 많이 담지 않는다`() {
+        val notice = notice("ce", "2", "수강신청", "https://ce.kw.ac.kr/2")
+        assertEquals(5, PushMessage.MAX_CONDITION_TOPICS)
+        assertFailsWith<IllegalArgumentException> { builder.build(ce, null, notice, NoticeEvent.NEW, listOf(null, "a1", "a2", "a3", "a4", "a5")) }
     }
 
     @Test
