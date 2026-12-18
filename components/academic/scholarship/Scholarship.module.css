@@ -1,0 +1,42 @@
+:global(.janghak-page) .record {
+    padding: 16px;
+    border-radius: 12px;
+    background-color: var(--card-background);
+    display: flex;
+    align-items: center;
+}
+
+:global(.janghak-page) .term {
+    font-size: 13px;
+    opacity: 0.8;
+}
+
+:global(.janghak-page) .loading {
+    display: flex;
+    align-items: center;
+    background: var(--background);
+}
+
+:global(.janghak-page) .empty {
+    display: grid;
+    align-content: center;
+    min-height: 65dvh;
+}
+
+:global(.janghak-page) .guide {
+    background: var(--button-background);
+    color: var(--button-text);
+    width: fit-content;
+    margin: 0 auto;
+    display: block;
+    font-size: 14px;
+    margin-top: 15px;
+    padding: 10px 15px;
+}
+
+:global(.janghak-page) .list {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    padding: 25px 0;
+}
