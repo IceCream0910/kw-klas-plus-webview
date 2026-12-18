@@ -19,7 +19,12 @@
     "agent:deploy": "npm run deploy --workspace @klas-plus/agent-api",
     "agent:typecheck": "npm run typecheck --workspace @klas-plus/agent-api",
     "doctor": "npx react-doctor@latest",
-    "test:notifications": "node --test tests/deadline-notifications.test.cjs"
+    "test:notifications": "node --test tests/deadline-notifications.test.cjs",
+    "build:service-worker": "tsc -p service-worker/tsconfig.json",
+    "prebuild": "npm run build:service-worker",
+    "predev": "npm run build:service-worker",
+    "prebuild:analyze": "npm run build:service-worker",
+    "typecheck": "tsc --noEmit --incremental false"
   },
   "dependencies": {
     "@egjs/react-flicking": "^4.14.0",
@@ -59,7 +64,12 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
+    "@types/pulltorefreshjs": "^0.1.7",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "19.2.3",
+    "@types/react-big-calendar": "^1.16.3",
+    "@types/react-dom": "19.2.3",
+    "@types/turndown": "^5.0.6",
     "typescript": "5.5.2",
     "wrangler": "^4.172.1",
     "yarn-audit-fix": "^11.0.4"

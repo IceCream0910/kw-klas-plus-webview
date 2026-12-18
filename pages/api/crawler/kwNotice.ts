@@ -1,6 +1,7 @@
+import type { NextApiRequest, NextApiResponse } from 'next';
 import { parse } from 'node-html-parser';
 
-export default async function handler(req, res) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (req.method === 'OPTIONS') {
         return res.status(200).end();
     }
@@ -31,7 +32,7 @@ export default async function handler(req, res) {
 }
 
 
-export async function getKWNoticeList(srCategoryId, query, page, searchKey = '1', signal) {
+export async function getKWNoticeList(srCategoryId: string, query: string, page: number, searchKey = '1', signal?: AbortSignal) {
     try {
         const url = new URL('https://www.kw.ac.kr/ko/life/notice.jsp');
         url.searchParams.set('srCategoryId', srCategoryId);
@@ -59,20 +60,20 @@ export async function getKWNoticeList(srCategoryId, query, page, searchKey = '1'
                 const number = notice.querySelector('span.no')?.text.trim();
                 const category = notice.querySelector('strong.category')?.text.trim();
                 const linkElement = notice.querySelector('div.board-text a');
-                const title = linkElement?.text.replace(category, '').trim();
+                const title = linkElement?.text.replace(category!, '').trim();
                 const link = linkElement?.getAttribute('href');
                 const hasAttachment = notice.querySelector('span.ico-file') !== null;
                 const infoText = notice.querySelector('p.info')?.text.trim();
                 const [views, createdDate, modifiedDate, author] = infoText ? infoText.split('|').map(item => item.trim()) : [];
 
-                let canonicalLink = null;
+                let canonicalLink: string | null = null;
                 if (link) {
                     const target = new URL(link, 'https://www.kw.ac.kr');
                     const documentId = target.searchParams.get('DUID');
                     if (target.origin === 'https://www.kw.ac.kr' && /^\d+$/.test(documentId || '')) canonicalLink = `https://www.kw.ac.kr/ko/life/notice.jsp?BoardMode=view&DUID=${documentId}`;
                 }
                 return {
-                    number: parseInt(number),
+                    number: parseInt(number!),
                     category,
                     title,
                     link: canonicalLink,
@@ -84,7 +85,7 @@ export async function getKWNoticeList(srCategoryId, query, page, searchKey = '1'
                 };
             });
             const more = root.querySelectorAll('.paging a[href]').some(anchor => {
-                const target = new URL(anchor.getAttribute('href'), 'https://www.kw.ac.kr');
+                const target = new URL(anchor.getAttribute('href')!, 'https://www.kw.ac.kr');
                 return Number(target.searchParams.get('tpage')) > page + 1;
             });
             return { items: noticeList, more };

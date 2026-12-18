@@ -1,6 +1,11 @@
+interface SitemapLink { t: string; l: string }
+interface SitemapCategory extends SitemapLink { subs?: SitemapLink[] }
+interface SitemapSection { cat?: SitemapCategory[]; ls?: SitemapLink[] }
+
+import type { NextApiRequest, NextApiResponse } from 'next';
 import { parse } from 'node-html-parser';
 
-export default async function handler(req, res) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (req.method === 'OPTIONS') {
         return res.status(200).end();
     }
@@ -22,7 +27,7 @@ export default async function handler(req, res) {
     }
 }
 
-function getFullUrl(href) {
+function getFullUrl(href: string | undefined) {
     if (!href) return null;
     if (href.startsWith('http')) {
         return href;
@@ -42,7 +47,7 @@ async function getKwSitemap() {
         const root = parse(html);
         const sitemapBoxes = root.querySelectorAll('.sitemap-box');
 
-        const sections = [];
+        const sections: SitemapSection[] = [];
 
         sitemapBoxes.forEach(sectionElement => {
             const titleElement = sectionElement.querySelector('h3');
@@ -52,8 +57,8 @@ async function getKwSitemap() {
             const sitemapBlock = sectionElement.querySelector('.sitemap-block');
             const ul = sitemapBlock?.querySelector('ul');
 
-            const categories = [];
-            const links = [];
+            const categories: SitemapCategory[] = [];
+            const links: SitemapLink[] = [];
 
             if (ul) {
                 ul.querySelectorAll('li').forEach(li => {
@@ -69,7 +74,7 @@ async function getKwSitemap() {
 
                         if (!categoryTitle || !categoryLink) return;
 
-                        const subLinks = [];
+                        const subLinks: SitemapLink[] = [];
                         dl.querySelectorAll('dd a').forEach(ddA => {
                             const subTitle = ddA.text.trim();
                             const subHref = ddA.getAttribute('href');

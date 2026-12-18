@@ -1,17 +1,23 @@
+import type { NextApiRequest, NextApiResponse } from 'next';
 import { parse } from 'node-html-parser';
 
-function setCorsHeaders(req, res) {
-    const origin = req.headers.origin;
-    if (allowedOrigins.includes(origin)) {
-        res.setHeader('Access-Control-Allow-Origin', origin);
-    }
-
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-    res.setHeader('Access-Control-Allow-Credentials', 'true');
+interface CafeteriaDay {
+    day?: string;
+    date?: string;
 }
 
-export default async function handler(req, res) {
+interface CafeteriaMeal extends CafeteriaDay {
+    menu?: string;
+}
+
+interface CafeteriaRestaurant {
+    name: string;
+    price?: string;
+    time?: string;
+    weeklyMenu: CafeteriaMeal[];
+}
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (req.method === 'OPTIONS') {
         return res.status(200).end();
     }
@@ -47,7 +53,7 @@ async function getHaksik() {
 
         if (table) {
             const headers = table.querySelectorAll('thead th');
-            const days = [];
+            const days: CafeteriaDay[] = [];
 
             headers.forEach((header, index) => {
                 if (index === 0) return;
@@ -58,15 +64,15 @@ async function getHaksik() {
             });
 
             const menuRows = table.querySelectorAll('tbody tr');
-            const restaurants = [];
+            const restaurants: CafeteriaRestaurant[] = [];
 
             menuRows.forEach(row => {
-                const restaurantInfo = row.querySelector('td');
+                const restaurantInfo = row.querySelector('td')!;
                 const restaurantName = restaurantInfo.querySelector('.dietTitle')?.text.trim();
                 const price = restaurantInfo.querySelector('.dietPrice')?.text.trim();
                 const time = restaurantInfo.querySelector('.dietTime')?.text.trim();
 
-                const weeklyMenu = [];
+                const weeklyMenu: CafeteriaMeal[] = [];
 
                 const menuCells = row.querySelectorAll('td');
                 for (let i = 1; i < menuCells.length; i++) {
@@ -79,7 +85,7 @@ async function getHaksik() {
                 }
 
                 restaurants.push({
-                    name: restaurantName.replace("광운대 함지마루", "").trim(),
+                    name: restaurantName!.replace("광운대 함지마루", "").trim(),
                     price,
                     time,
                     weeklyMenu

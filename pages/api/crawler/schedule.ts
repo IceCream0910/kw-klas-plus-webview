@@ -1,6 +1,9 @@
+interface ScheduleItem { date: string; event: string }
+
+import type { NextApiRequest, NextApiResponse } from 'next';
 import { parse } from 'node-html-parser';
 
-export default async function handler(req, res) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (req.method === 'OPTIONS') {
         return res.status(200).end();
     }
@@ -35,12 +38,12 @@ async function getAcademicSchedule() {
         const year = yearTitle?.text?.match(/\d{4}/)?.[0] || '';
 
         const monthBoxes = root.querySelectorAll('.month_box');
-        const schedule = [];
+        const schedule: { month: string; items: ScheduleItem[] }[] = [];
 
         monthBoxes.forEach(monthBox => {
             const month = monthBox.querySelector('.month span')?.text.trim() ?? '';
 
-            const items = [];
+            const items: ScheduleItem[] = [];
             const lis = monthBox.querySelectorAll('.list ul li');
             lis.forEach(li => {
                 const dateText = li.querySelector('strong')?.text.trim() ?? '';

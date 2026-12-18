@@ -1,14 +1,12 @@
 import { parse } from 'node-html-parser';
 import TurndownService from 'turndown';
 
-export function officialPageMarkdown(html, url) {
+export function officialPageMarkdown(html: string, url: string): string {
     const root = parse(html);
 
     let targetElement = root.querySelector('div.contents-wrap-in');
 
     if (!targetElement) {
-        const htmlLowerCase = html.toLowerCase();
-        const hasContentsWrapIn = htmlLowerCase.includes('contents-wrap-in');
         const alternatives = [
             '.contents-wrap-in',
             'div[class*="contents-wrap-in"]',
@@ -24,9 +22,7 @@ export function officialPageMarkdown(html, url) {
 
         for (const selector of alternatives) {
             targetElement = root.querySelector(selector);
-            if (targetElement) {
-        break;
-            }
+            if (targetElement) break;
         }
     }
 
@@ -77,15 +73,11 @@ export function officialPageMarkdown(html, url) {
         .replace(/^\s+|\s+$/g, '')
         .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, text, linkUrl) => {
             try {
-        const fetchedUrlOrigin = new URL(url).origin;
-        const linkUrlObj = new URL(linkUrl);
-        if (linkUrlObj.origin === fetchedUrlOrigin && (linkUrl.startsWith('#') || linkUrlObj.pathname === new URL(url).pathname)) {
-            return text;
-        }
-            } catch (e) {
-        if (linkUrl.startsWith('#') || linkUrl.startsWith('/')) {
-            return text;
-        }
+                const source = new URL(url);
+                const link = new URL(linkUrl);
+                if (link.origin === source.origin && link.pathname === source.pathname) return text;
+            } catch {
+                if (linkUrl.startsWith('#') || linkUrl.startsWith('/')) return text;
             }
             return match;
         });
