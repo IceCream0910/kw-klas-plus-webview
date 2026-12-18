@@ -24,7 +24,8 @@ class PageWalker {
         return collected.mergeDuplicates()
     }
 
-    // 수정일 순 게시판은 수정되어 위로 올라온 옛 글 아래에도 새 글이 있을 수 있어, 수정일까지 같은 아는 글에서만 멈춘다.
+    // 수정일 순 게시판은 수정일이 날짜 단위라 같은 날짜 안의 순서를 믿을 수 없다.
+    // 그래서 페이지의 일반 글이 모두 수정일까지 같은 아는 글일 때만 멈춘다.
     private fun reachedKnown(
         board: Board,
         normal: List<Notice>,
@@ -34,9 +35,7 @@ class PageWalker {
         if (normal.isEmpty()) return false
         if (normal.any { it.id in excluded }) return true
         val known = stored(normal.map { it.id })
-        return normal.any { notice ->
-            val before = known[notice.id] ?: return@any false
-            !board.isSortedByModified || before.modifiedAt == notice.modifiedAt
-        }
+        if (!board.isSortedByModified) return normal.any { it.id in known }
+        return normal.all { notice -> known[notice.id]?.modifiedAt?.let { it == notice.modifiedAt } ?: false }
     }
 }

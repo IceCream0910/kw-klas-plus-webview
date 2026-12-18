@@ -103,10 +103,36 @@ class PageWalkerTest {
             2 to listOf(n("new", boardId = "kw", modified = today.minusDays(1)), n("u", boardId = "kw", modified = old)),
             3 to listOf(n("older", boardId = "kw", modified = old)),
         )
-        val stored = edited.map { it.copy(modifiedAt = old) } + n("u", boardId = "kw", modified = old) + n("p1", boardId = "kw", modified = old)
+        val stored = edited.map { it.copy(modifiedAt = old) } + n("u", boardId = "kw", modified = old) + n("p1", boardId = "kw", modified = old) +
+            n("older", boardId = "kw", modified = old)
         val (ids, requested) = walk(kwPages, stored, kw)
-        assertEquals(listOf(1, 2), requested)
+        assertEquals(listOf(1, 2, 3), requested)
         assertEquals(true, "new" in ids)
+    }
+
+    @Test
+    fun `수정일 순 게시판은 오늘 이미 본 글이 있어도 같은 날짜의 새 글이 다음 페이지로 밀렸으면 읽는다`() {
+        val seenToday = n("y", boardId = "kw", modified = today)
+        val editedToday = (1..9).map { n("e$it", boardId = "kw", modified = today) }
+        val old = today.minusDays(40)
+        val kwPages = mapOf(
+            1 to listOf(seenToday) + editedToday,
+            2 to listOf(n("x", boardId = "kw", modified = today), n("u", boardId = "kw", modified = old)),
+            3 to listOf(n("v", boardId = "kw", modified = old)),
+        )
+        val stored = listOf(seenToday, n("u", boardId = "kw", modified = old), n("v", boardId = "kw", modified = old)) +
+            editedToday.map { it.copy(modifiedAt = old) }
+        val (ids, requested) = walk(kwPages, stored, kw)
+        assertEquals(true, "x" in ids)
+        assertEquals(listOf(1, 2, 3), requested)
+    }
+
+    @Test
+    fun `수정일 순 게시판은 페이지의 일반 글이 모두 수정일까지 같은 아는 글이면 멈춘다`() {
+        val old = today.minusDays(40)
+        val page1 = listOf(n("p1", pinned = true, boardId = "kw", modified = old), n("a", boardId = "kw", modified = today), n("b", boardId = "kw", modified = old))
+        val kwPages = mapOf(1 to page1, 2 to listOf(n("c", boardId = "kw", modified = old)))
+        assertEquals(listOf(1), walk(kwPages, page1, kw).second)
     }
 
     @Test
