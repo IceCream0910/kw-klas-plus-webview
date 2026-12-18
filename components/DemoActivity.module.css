@@ -1,0 +1,12 @@
+:global(.card).card {
+    padding: 20px;
+}
+
+.card .video {
+    background: #15202f;
+}
+
+.card .answer {
+    width: 100%;
+    box-sizing: border-box;
+}

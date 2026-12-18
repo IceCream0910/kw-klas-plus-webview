@@ -1,0 +1,17 @@
+:global(.profile-menu-button) .badge {
+    background: var(--button-background);
+    padding: 3px 5px;
+    border-radius: 10px;
+    font-size: 12px;
+    position: relative;
+    left: 5px;
+    top: -1px;
+    opacity: 0.8;
+}
+
+:global(.profile-menu-button) .favorite {
+    float: right;
+    width: 20px;
+    height: fit-content;
+    padding: 0;
+}

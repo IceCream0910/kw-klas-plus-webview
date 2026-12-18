@@ -1,0 +1,62 @@
+.logo {
+    border-radius: 50%;
+    margin-left: -5px;
+}
+
+.welcome .content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px;
+}
+
+.welcome .emoji {
+    font-size: 60px;
+}
+
+.welcome .title {
+    margin: 0;
+    font-size: 24px;
+    line-height: 1.35;
+    font-weight: 800;
+}
+
+.welcome .description {
+    margin-bottom: 0;
+    opacity: 0.78;
+    line-height: 1.2;
+    font-size: 14px;
+}
+
+.welcome .planButton {
+    width: 90%;
+    transform: translateX(-50%);
+    background: var(--card-background);
+    padding: 14px 16px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.welcome .actionIcon {
+    font-size: 18px;
+}
+
+.welcome .guideButton {
+    width: 90%;
+    transform: translateX(-50%);
+    background: var(--button-background);
+    color: var(--button-text);
+    padding: 14px 16px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}

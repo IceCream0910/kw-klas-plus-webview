@@ -1,0 +1,39 @@
+:global(.card).card {
+    padding-bottom: 20px;
+}
+
+.card .heading {
+    display: flex;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.card .name {
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.card .contacts {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.card .contact {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.card .icon {
+    opacity: 0.7;
+}
+
+.card .link {
+    font-size: 14.4px;
+    text-decoration: underline;
+}
+
+.card .contactText {
+    font-size: 14.4px;
+}

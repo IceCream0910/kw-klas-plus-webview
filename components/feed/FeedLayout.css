@@ -1,0 +1,121 @@
+.feed-status-sample {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  min-block-size: 128px;
+}
+
+.feed-deadline-filter {
+  min-height: 28px;
+  margin-bottom: 15px;
+  padding-inline: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.feed-deadline-grid--sample {
+  display: grid;
+  gap: 12px;
+}
+
+.feed-deadline-sample-lines {
+  display: grid;
+  grid-template-rows: 25px repeat(2, 28px);
+  align-items: center;
+}
+
+.feed-deadline-grid--sample > :nth-child(n + 2) {
+  display: none;
+}
+
+@media (min-width: 600px) {
+  .feed-deadline-grid--sample > :nth-child(2) {
+    display: block;
+  }
+}
+
+@media (min-width: 960px) {
+  .feed-deadline-grid--sample > :nth-child(3) {
+    display: block;
+  }
+}
+
+#remaining-deadline {
+  display: grid;
+  align-items: start;
+  grid-gap: 12px;
+  flex-wrap: wrap;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+}
+
+#qr_btn {
+  background-color: var(--card-background);
+  color: var(--text-color);
+  border: 1px solid var(--card-border);
+}
+
+@media (max-width: 768px) {
+  #remaining-deadline {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    grid-gap: 10px;
+  }
+}
+
+.will-remain {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.feed-bottom-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .app-shell--balanced .app-header-inner {
+    max-width: var(--page-balanced);
+  }
+
+  .app-shell--reading .app-header-inner {
+    max-width: var(--page-reading);
+  }
+
+  .feed-bottom-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "lecture notices"
+      "cafeteria advisor"
+      "cafeteria advisor";
+    align-items: start;
+    gap: 20px;
+  }
+}
+
+.area-lecture {
+  grid-area: lecture;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.area-cafeteria {
+  grid-area: cafeteria;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.area-notices {
+  grid-area: notices;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.area-advisor {
+  grid-area: advisor;
+  width: 100%;
+  box-sizing: border-box;
+}

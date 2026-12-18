@@ -13,7 +13,7 @@ test('search blocks pull gestures and pending refresh callbacks, then restores n
         './core/constants': { PULL_TO_REFRESH_CONFIG: {} },
         './core/klasNativeBridge': { reload: () => { reloads++; } },
     };
-    const code = ts.transpileModule(fs.readFileSync(path.join(__dirname, '../lib/pullToRefreshUtils.js'), 'utf8'), {
+    const code = ts.transpileModule(fs.readFileSync(path.join(__dirname, '../lib/pullToRefreshUtils.ts'), 'utf8'), {
         compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true, target: ts.ScriptTarget.ES2022 },
     }).outputText;
     const module = { exports: {} };

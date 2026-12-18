@@ -22,7 +22,7 @@ function source(relative, overrides = {}, cache = new Map()) {
   const localRequire = name => {
     if (!name.startsWith('.')) return nativeRequire(name);
     const base = path.resolve(path.dirname(filename), name);
-    const resolved = [base, `${base}.ts`, `${base}.js`].find(file => fs.existsSync(file) && fs.statSync(file).isFile());
+    const resolved = [base, `${base}.ts`, `${base}.tsx`, `${base}.js`].find(file => fs.existsSync(file) && fs.statSync(file).isFile());
     return source(path.relative(repo, resolved), overrides, cache);
   };
   new Function('require', 'module', 'exports', code)(localRequire, module, module.exports);
@@ -100,9 +100,9 @@ function openAIResponse(id, callId) {
 
 test('client transport sends the current turn only; Worker links it and a reset starts without context', async t => {
   const env = environment(t);
-  const { streamAgent } = source('lib/agentStream.js', {
-    [path.join(repo, 'lib/agentConfig.js')]: { AGENT_API_URL: 'https://agent.example' },
-    [path.join(repo, 'lib/core/demoSession.js')]: { isDemoSession: () => false }
+  const { streamAgent } = source('lib/agentStream.ts', {
+    [path.join(repo, 'lib/agentConfig.ts')]: { AGENT_API_URL: 'https://agent.example' },
+    [path.join(repo, 'lib/core/demoSession.ts')]: { isDemoSession: () => false }
   });
   const sent = [];
   const model = [];
@@ -154,7 +154,7 @@ function apiResponse() {
 
 test('both public API handlers reject alternate SSRF representations before fetching', async t => {
   const proxy = source('pages/api/proxy.ts').default;
-  const crawler = source('pages/api/crawler/turndown.js').default;
+  const crawler = source('pages/api/crawler/turndown.ts').default;
   let calls = 0;
   t.mock.method(globalThis, 'fetch', async () => { calls++; throw new Error('must not fetch'); });
   for (const url of ['http://klas.kw.ac.kr/std/test.do', 'https://127.0.0.1/', 'https://[::1]/',
@@ -172,7 +172,7 @@ test('both public API handlers reject alternate SSRF representations before fetc
 
 test('university POST and page conversion remain usable; redirects are never followed', async t => {
   const proxy = source('pages/api/proxy.ts').default;
-  const crawler = source('pages/api/crawler/turndown.js').default;
+  const crawler = source('pages/api/crawler/turndown.ts').default;
   const calls = [];
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     calls.push({ url, options });
@@ -204,7 +204,7 @@ test('university POST and page conversion remain usable; redirects are never fol
 });
 
 test('board sanitizer removes active/malformed HTML and retains formatted/image-only content', () => {
-  const { sanitizeBoardHtml } = source('lib/board/sanitizeBoardHtml.js');
+  const { sanitizeBoardHtml } = source('lib/board/sanitizeBoardHtml.ts');
   const dom = new JSDOM('');
   const payload = '<p style="background:url(https://evil.test)">Text<img src="/photo" onerror="window.Android.openPage(\'x\')"></p>'
     + '<svg onload="alert(1)"><a xlink:href="javascript:alert(1)">X</a></svg><math><mtext><img src=x onerror=alert(1)></mtext></math>'

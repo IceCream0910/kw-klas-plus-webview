@@ -1,0 +1,80 @@
+.live :global(.timetable) {
+  display: grid;
+  grid-template-columns: 20px repeat(5, 1fr);
+  gap: 1px;
+  margin-bottom: 20px;
+  background-color: var(--bg-color);
+}
+
+.live :global(.timetable > div) {
+  text-align: left;
+  background-color: var(--cell-border);
+}
+
+.live :global(.timetable .class) {
+  position: absolute;
+  z-index: 2;
+}
+
+.live :global(.timetable .class.native-color) {
+  background-color: var(--class-light-background);
+  color: var(--class-light-text);
+}
+
+.live :global(.header) {
+  font-weight: bold;
+  text-align: center !important;
+  height: 30px;
+}
+
+.live :global(.time) {
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  font-size: 10px;
+}
+
+.live :global(.class) {
+  cursor: pointer;
+  font-size: 0.8em;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  border-radius: 10px;
+  padding: 5px;
+  position: absolute;
+  width: 100%;
+  transition: all 0.3s;
+  overflow: hidden;
+}
+
+.live :global(.class:active) {
+  transform: scale(0.95);
+}
+
+.live :global(.weekend-classes) {
+  padding: 15px;
+}
+
+.live :global(.weekend-class) {
+  background-color: var(--bg-color);
+  padding: 10px 15px;
+  margin-bottom: 10px;
+  border-radius: 15px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.live :global(.weekend-class:active) {
+  transform: scale(0.98);
+}
+
+@media (prefers-color-scheme: dark) {
+  .live :global(.timetable .class.native-color) {
+    background-color: var(--class-dark-background);
+    color: var(--class-dark-text);
+  }
+}

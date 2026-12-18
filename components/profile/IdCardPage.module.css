@@ -1,0 +1,160 @@
+.page .header {
+    display: flex;
+    align-items: center;
+    padding: 20px 5px 10px 5px;
+}
+
+.page .title {
+    margin: 0;
+}
+
+.page .close {
+    background: var(--card-background);
+    border: none;
+    border-radius: 50%;
+    width: 56px;
+    height: 56px;
+    box-sizing: border-box;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+}
+
+.page .closeIcon {
+    font-size: 20px;
+}
+
+.page .details {
+    position: relative;
+    overflow: hidden;
+    padding: 10px;
+}
+
+.page .identity {
+    display: flex;
+    gap: 20px;
+    align-items: start;
+}
+
+.page .photoFrame {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.page .photoFlip {
+    width: 100px;
+    height: 130px;
+    transform-style: preserve-3d;
+    perspective: 1000px;
+    cursor: pointer;
+}
+
+.page .photoFront {
+    position: absolute;
+    backface-visibility: hidden;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    background: #f0f0f0;
+}
+
+.page .photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.page .photoBack {
+    position: absolute;
+    backface-visibility: hidden;
+    border-radius: 16px;
+    background: var(--background);
+    display: flex;
+    align-items: center;
+    transform: rotateY(180deg);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.page .placeholderIcon {
+    font-size: 40px;
+    opacity: 0.3;
+}
+
+.page .photoToggle {
+    position: absolute;
+    background: var(--background);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    z-index: 10;
+}
+
+.page .photoToggleIcon {
+    font-size: 14px;
+    opacity: 0.7;
+}
+
+.page .student {
+    flex: 1;
+    padding-top: 5px;
+}
+
+.page .studentName {
+    font-size: 24px;
+    font-weight: 800;
+    margin-bottom: 4px;
+}
+
+.page .studentNumber {
+    font-size: 16px;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+    font-weight: 800;
+}
+
+.page .studentDetails {
+    font-size: 13px;
+    line-height: 1.5;
+    opacity: 0.8;
+}
+
+.page .qrAction {
+    background: var(--background);
+    border-radius: 16px;
+    width: 100%;
+    border: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    transition: transform 0.1s active;
+}
+
+.page .qrLabel {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.page .qrChip {
+    background: var(--card-background);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.page .qrIcon {
+    font-size: 16px;
+}
+
+.page .qrTitle {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.page .chevron {
+    opacity: 0.4;
+}

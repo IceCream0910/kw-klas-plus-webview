@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { APP_STORES, detectStorePlatform } from '../lib/landing/stores.mjs';
+import { loadTypeScript } from './load-typescript.mjs';
+
+const { APP_STORES, detectStorePlatform } = await loadTypeScript(new URL('../lib/landing/stores.ts', import.meta.url));
 
 const cases = [
   ['Android phone', 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36', 5, 'android'],

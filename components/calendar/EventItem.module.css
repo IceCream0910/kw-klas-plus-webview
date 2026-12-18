@@ -1,0 +1,29 @@
+.event {
+    padding: 12px;
+    margin-bottom: 8px;
+    background-color: var(--card-background);
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+}
+
+.event .heading {
+    display: flex;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.event .title {
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.event .time {
+    font-size: 12px;
+    opacity: 0.85;
+}
+
+.event .subject {
+    font-size: 12px;
+    opacity: 0.85;
+    margin-top: 2px;
+}

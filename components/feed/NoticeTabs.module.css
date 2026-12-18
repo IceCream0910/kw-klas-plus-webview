@@ -1,0 +1,15 @@
+.tabs {
+    display: flex;
+    position: absolute;
+    background: var(--background);
+    border-radius: 15px;
+    overflow: hidden;
+    padding: 5px;
+}
+
+.tabs .tab {
+    padding: 6px 18px;
+    border-radius: 10px;
+    font-size: 12px;
+    transition: background 0.2s;
+}

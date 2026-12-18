@@ -1,0 +1,95 @@
+.container {
+    padding: 20px;
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.title {
+    margin: 0;
+    font-size: 18px;
+}
+
+.presets {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.presetDot {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.presetCustomLabel {
+    color: #fff;
+    font-size: 12px;
+    text-shadow: 0 0 2px rgba(0,0,0,0.5);
+}
+
+.canvasContainer {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+}
+
+.resultContainer {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 15px;
+    background-color: var(--card-background);
+    border-radius: 12px;
+}
+
+.colorPreview {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1px solid var(--card-border);
+}
+
+.hexText {
+    font-size: 16px;
+    font-weight: bold;
+    font-family: monospace;
+}
+
+:global(.bottom-sheet-footer) .cancelBtn {
+    background-color: var(--card-background);
+    color: var(--text-color);
+}
+
+:global(.bottom-sheet-footer) .applyBtn {
+    background-color: var(--button-background);
+    color: var(--button-text);
+    font-weight: bold;
+}
+
+.canvasContainer :global(.react-colorful) {
+    width: 100%;
+    height: 240px;
+}
+
+.canvasContainer :global(.react-colorful__pointer) {
+    width: 24px;
+    height: 24px;
+}
+
+.canvasContainer :global(.react-colorful__hue) {
+    height: 24px;
+    border-radius: 12px;
+    margin-top: 20px;
+}
+
+.canvasContainer :global(.react-colorful__saturation) {
+    border-radius: 12px;
+    border-bottom: none;
+}

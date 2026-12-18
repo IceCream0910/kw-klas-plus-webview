@@ -1,0 +1,42 @@
+@media (prefers-reduced-motion: no-preference) {
+  .window {
+    display: inline-block;
+    /* Clipping without changing overflow preserves the digit's text baseline. */
+    clip-path: inset(0);
+    font-variant-numeric: tabular-nums;
+  }
+  .digit {
+    position: relative;
+    display: block;
+    animation: roll 650ms cubic-bezier(0.28, 0.55, 0.28, 1) backwards;
+  }
+  .previous {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    white-space: pre;
+    pointer-events: none;
+    user-select: none;
+  }
+  .previous::before {
+    content: attr(data-values);
+  }
+  @keyframes roll {
+    from {
+      transform: translateY(300%);
+      filter: blur(0.1em);
+      opacity: 0;
+    }
+    35% {
+      filter: blur(0.055em);
+      opacity: 1;
+    }
+    to {
+      transform: translateY(0);
+      filter: blur(0);
+    }
+  }
+}
+span.number, .number span {
+  font-size: inherit;
+}

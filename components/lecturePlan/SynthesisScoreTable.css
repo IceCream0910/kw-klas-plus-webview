@@ -1,0 +1,59 @@
+.table-container {
+  overflow-x: auto;
+}
+
+#synthesis-score-table {
+  max-width: 100%;
+  border-radius: 15px;
+  overflow: hidden;
+  border-collapse: collapse;
+  box-sizing: border-box;
+}
+
+
+#synthesis-score-table th,
+#synthesis-score-table td {
+  border: 1px solid var(--card-background);
+  padding: 8px;
+  text-align: center;
+}
+
+#synthesis-score-table th {
+  background-color: var(--card-background);
+}
+
+#synthesis-score-table tr:nth-child(even) {
+  background-color: var(--card-background);
+}
+
+
+@media (max-width: 768px) {
+
+  #synthesis-score-table th,
+  #synthesis-score-table td {
+    font-size: 14px;
+  }
+}
+
+
+#synthesis-score-table th:first-child,
+#synthesis-score-table td:first-child {
+  text-align: left;
+}
+
+
+#synthesis-score-table tr:first-child th:first-child {
+  border-top-left-radius: 15px;
+}
+
+#synthesis-score-table tr:first-child th:last-child {
+  border-top-right-radius: 15px;
+}
+
+#synthesis-score-table tr:last-child td:first-child {
+  border-bottom-left-radius: 15px;
+}
+
+#synthesis-score-table tr:last-child td:last-child {
+  border-bottom-right-radius: 15px;
+}

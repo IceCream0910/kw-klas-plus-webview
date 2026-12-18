@@ -1,0 +1,76 @@
+.calendarContainer {
+    height: 75dvh;
+}
+
+.calendar {
+    height: 100%;
+    margin-left: -10px;
+    margin-right: -10px;
+}
+
+.eventItem {
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px;
+    cursor: pointer;
+}
+
+.eventColor {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    margin-right: 10px;
+}
+
+@keyframes calendarSkeleton {
+    0% { background-color: transparent; margin: 1px 2px; }
+    50% { background-color: var(--card-border); opacity: .5; margin: 1px 2px; }
+    100% { background-color: transparent; margin: 1px 2px; }
+}
+
+.skeletonLoading {
+    animation: calendarSkeleton 1.5s infinite ease-in-out;
+    pointer-events: none !important;
+}
+
+:global(.calendar-actions) :is(.dateButton, .spacedDateButton) {
+    float: right;
+    border: 1px solid var(--card-background);
+    width: fit-content;
+    font-size: 14px;
+    margin-top: -5px;
+    border-radius: 20px;
+    padding: 10px 15px;
+}
+
+:global(.calendar-actions) .spacedDateButton {
+    margin-right: 10px;
+}
+
+:global(.bottom-sheet) .dayHeading {
+    margin: 0;
+}
+
+.eventList {
+    overflow-y: auto;
+}
+
+.eventTime {
+    opacity: 0.6;
+}
+
+:global(.bottom-sheet) .emptyDay {
+    margin: 20px 0;
+}
+
+:global(.bottom-sheet) .addEvent {
+    background: var(--card-background);
+    width: 100%;
+    min-height: 52px;
+    padding: 15px 20px;
+    font-size: 15px;
+    text-align: center;
+    border-radius: 15px;
+    border: none;
+    font-weight: bold;
+}

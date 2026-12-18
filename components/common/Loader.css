@@ -1,0 +1,41 @@
+.shimmering {
+  color: var(--text-color-transparent);
+  background: linear-gradient(120deg, rgba(255, 255, 255, 0) 40%, #aaaaaa 50%, rgba(255, 255, 255, 0) 60%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-background-size: 200% 100%;
+  background-size: 200% 100%;
+  -webkit-animation: shine 1.5s linear infinite;
+  animation: shine 1.5s linear infinite;
+}
+
+@keyframes shine {
+  0% {
+    -webkit-background-position: 100%;
+    background-position: 100%;
+  }
+
+  100% {
+    -webkit-background-position: -100%;
+    background-position: -100%;
+  }
+}
+
+.spinner {
+  border: 3px solid rgba(0, 0, 0, 0.1);
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border-left-color: var(--button-background);
+  animation: spin 1s ease infinite;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
+}

@@ -1,0 +1,57 @@
+.app-shell {
+  width: 100%;
+  max-width: var(--page-wide);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding-left: max(var(--page-gutter), env(safe-area-inset-left));
+  padding-right: max(var(--page-gutter), env(safe-area-inset-right));
+  box-sizing: border-box;
+}
+
+.app-shell--balanced {
+  max-width: var(--page-balanced);
+}
+
+.app-shell--reading {
+  max-width: var(--page-reading);
+}
+
+.app-shell--modal {
+  max-width: var(--page-modal);
+  padding: 0;
+}
+
+.app-shell--legacy-edge {
+  max-width: none;
+  padding: 1rem;
+  padding-top: calc(1rem + env(safe-area-inset-top));
+}
+
+.app-shell--agent {
+  padding-top: 0;
+}
+
+.app-shell--flush {
+  max-width: none;
+  padding: 0;
+}
+
+.app-shell--with-bottom-nav {
+  max-width: none;
+  padding-inline: 0;
+  padding-bottom: max(0px, env(safe-area-inset-bottom));
+}
+
+.app-shell main,
+.app-shell section,
+.app-shell article,
+.app-shell div {
+  min-width: 0;
+}
+
+.app-shell img,
+.app-shell video,
+.app-shell canvas,
+.board-content iframe {
+  max-width: 100%;
+}

@@ -21,13 +21,13 @@ const passthrough = ({ children }) => children;
 const motion = Object.fromEntries(['article', 'aside', 'button', 'div', 'h1', 'span'].map(tag => [
     tag, ({ initial, animate, exit, variants, transition, ...props }) => React.createElement(tag, props)
 ]));
-const AgentComposer = load('components/agent/AgentComposer.js', {
+const AgentComposer = load('components/agent/AgentComposer.tsx', {
     './AgentComposer.module.css': {}, '@reacticons/ionicons': () => null, './SearchContextCard': () => null,
     'border-beam': { BorderBeam: passthrough }, 'framer-motion': { useReducedMotion: () => true }
 }).default;
-const promptPool = load('lib/agentConfig.js').STARTER_PROMPTS;
+const promptPool = load('lib/agentConfig.ts').STARTER_PROMPTS;
 function loadExperience(stream) {
-    return load('components/agent/AgentExperience.js', {
+    return load('components/agent/AgentExperience.tsx', {
         '../../lib/core/nativeApp': { hasKlasSession: () => false, isNativeFeatureCompatible: () => false },
         '../../lib/core/klasNativeBridge': {}, '../../lib/search/agentContext': { agentSearchContext: value => value },
         '../../lib/search/session': { getSearchSession: () => '' }, 'next/head': () => null,
@@ -38,7 +38,7 @@ function loadExperience(stream) {
         '../../lib/agentStream': {
             fetchConversation: async () => ({ messages: [] }), fetchConversations: async () => ({ conversations: [] }), ...stream
         },
-        '../../styles/Agent.module.css': {}
+        './Agent.module.css': {}
     }).default;
 }
 

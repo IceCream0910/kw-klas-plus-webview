@@ -1,0 +1,48 @@
+.page {
+    margin: -15px;
+    flex-direction: column;
+}
+
+.page .slides {
+    max-width: 400px;
+    height: calc(70dvh - 35px);
+    padding-top: 30px;
+}
+
+.page .fade {
+    position: absolute;
+    background: linear-gradient(to bottom, transparent, var(--background));
+    z-index: 50;
+}
+
+.page .caption {
+    position: absolute;
+    padding: 20px;
+    padding-bottom: 100px;
+    padding-top: 0;
+    z-index: 99999;
+    box-sizing: border-box;
+}
+
+.page .title {
+    margin: 0 0 10px 0;
+}
+
+.page .description {
+    margin: 0 0 10px 0;
+    font-size: 16px;
+    opacity: 0.7;
+}
+
+.page .note {
+    margin: 0 0 10px 0;
+    font-size: 12px;
+    opacity: 0.4;
+    margin-top: 10px;
+}
+
+.page .slideImage {
+    width: 100%;
+    object-fit: cover;
+    object-position: top;
+}

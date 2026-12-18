@@ -1,0 +1,118 @@
+.form {
+    padding: 20px;
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+}
+
+.form .titleInput {
+    width: 100%;
+    background: none;
+    font-size: 22px;
+    font-weight: bold;
+    padding: 0;
+    border-radius: 0;
+}
+
+.form .input {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 10px;
+    border: 1px solid var(--card-border);
+    border-radius: 15px;
+}
+
+.colorInput {
+    width: 30px;
+    height: 30px;
+    padding: 5px;
+    background: none;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 1px solid var(--card-border);
+    box-sizing: border-box;
+}
+
+.form .deleteButton {
+    background: none;
+    color: var(--red);
+    text-align: right;
+    float: right;
+    width: 50px;
+}
+
+.form .primaryButton {
+    background-color: var(--button-background);
+    color: var(--button-text);
+}
+
+.timeSelector {
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 10px;
+}
+
+.timeSelectorHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    border-bottom: 1px solid var(--card-border);
+}
+
+.dateTimeInputs {
+    display: flex;
+    align-items: center;
+    padding: 10px;
+}
+
+.dateTimeInput {
+    flex: 1;
+    text-align: center;
+    cursor: pointer;
+}
+
+.dateTimeSeparator {
+    margin: 0 10px;
+}
+
+.form .dateTimeEditor {
+    width: 100%;
+    padding: 5px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+
+.formScroll {
+    overflow: scroll;
+}
+
+.formHeader {
+    display: flex;
+    align-items: center;
+}
+
+.formTitleGroup {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.form .formTitle {
+    font-size: 22px;
+    margin: 0;
+}
+
+.deleteIcon {
+    position: relative;
+    top: 2px;
+}
+
+.formError {
+    color: var(--red);
+    font-size: 12px;
+    margin-top: 4px;
+}
+
+.timeSelectorHeader .allDaySwitch {
+    margin-left: auto;
+}

@@ -1,0 +1,21 @@
+:root.timetable-theme {
+  --bg-color: #f5e8e8;
+  --text-color: #000000;
+  --header-bg: #f0f0f0;
+  --cell-border: #fff8f7;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root.timetable-theme {
+    --bg-color: #3a3434;
+    --text-color: #ffffff;
+    --header-bg: #1e1e1e;
+    --cell-border: #211e1e;
+  }
+}
+
+:root.timetable-theme body {
+  margin: 0;
+  padding: 0;
+  color: var(--text-color);
+}

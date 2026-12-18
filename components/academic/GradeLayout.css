@@ -1,0 +1,22 @@
+.grade-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  border-radius: 15px;
+}
+
+.grade-summary,
+.ranking-card-stats,
+.grade-card-stats {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.grade-summary>*,
+.ranking-card-stats>*,
+.grade-card-stats>* {
+  min-width: 0;
+}

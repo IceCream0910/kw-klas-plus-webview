@@ -1,0 +1,25 @@
+.page {
+    padding: 5px;
+}
+
+.page .cardTitle {
+    display: flex;
+    align-items: center;
+}
+
+:global(.card).cafeteriaCard {
+    padding-bottom: 0.1em;
+}
+
+.page .errorNote {
+    margin-bottom: 20px;
+    margin-top: -5px;
+    font-size: 15px;
+    opacity: 0.5;
+}
+
+:global(.card).noticesCard {
+    padding-bottom: 20px;
+    position: relative;
+    height: 100%;
+}

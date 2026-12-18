@@ -1,0 +1,26 @@
+.empty {
+    margin-bottom: 20px;
+    margin-top: -5px;
+    font-size: 15px;
+    opacity: 0.5;
+}
+
+.announcement {
+    margin-top: 0;
+    font-size: 12px;
+    opacity: 0.6;
+}
+
+div .details {
+    font-size: 13px;
+    opacity: 0.4;
+}
+
+div .dish {
+    opacity: 0.6;
+}
+
+.divider {
+    opacity: 0.3;
+    margin: 10px 0 20px 0;
+}

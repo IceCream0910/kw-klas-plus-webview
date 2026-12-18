@@ -1,0 +1,33 @@
+.home-tab-transition {
+  position: relative;
+  z-index: 0;
+}
+
+.home-tab-pages {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+}
+
+.home-tab-page {
+  background: var(--background);
+}
+
+.home-tab-content,
+.home-tab-header {
+  width: min(100%, var(--page-wide));
+  margin-inline: auto;
+  padding-left: max(var(--page-gutter), env(safe-area-inset-left));
+  padding-right: max(var(--page-gutter), env(safe-area-inset-right));
+}
+
+.home-tab-header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1000;
+  pointer-events: none;
+}
+
+html:has(.home-tab-transition) {
+  scrollbar-gutter: stable;
+}

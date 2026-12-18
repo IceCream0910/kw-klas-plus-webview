@@ -1,0 +1,68 @@
+.app-bottom-nav {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  padding: 0;
+  z-index: 500;
+  pointer-events: none;
+}
+
+.app-bottom-nav-inner {
+  position: relative;
+  z-index: 1001;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  width: 100%;
+  margin: 0 auto;
+  padding: 10px max(var(--page-gutter), env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(var(--page-gutter), env(safe-area-inset-left));
+  background: linear-gradient(to top, var(--background) 0%, transparent 100%);
+  pointer-events: auto;
+}
+
+.bottom-nav-tab-button {
+  flex: 1 1 0;
+  width: auto !important;
+  max-width: 100px;
+  min-width: 0;
+}
+
+.bottom-nav-tab-button.app-nav-tab {
+    width: 100px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 0 8px;
+    border-radius: 14px;
+    transition: transform 0.1s ease-out;
+    background-color: transparent;
+    color: var(--text-color-transparent);
+}
+
+.bottom-nav-tab-button.app-nav-tab:active {
+    transform: scale(1.05, 0.85) !important;
+}
+
+.app-nav-tab[aria-current="page"] {
+    background-color: var(--card-background);
+    color: var(--text-color);
+}
+
+.app-nav-icon {
+    font-size: 22px;
+    color: var(--text-color-transparent);
+}
+
+.app-nav-tab[aria-current="page"] .app-nav-icon {
+    color: var(--red);
+}
+
+.app-nav-label {
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.app-nav-tab[aria-current="page"] .app-nav-label {
+    font-weight: 700;
+}

@@ -19,7 +19,7 @@ function source(relative, overrides = {}, cache = new Map()) {
   const localRequire = name => {
     if (!name.startsWith('.')) return nativeRequire(name);
     const base = path.resolve(path.dirname(filename), name);
-    const resolved = [base, `${base}.ts`, `${base}.js`].find(file => fs.existsSync(file) && fs.statSync(file).isFile());
+    const resolved = [base, `${base}.ts`, `${base}.tsx`, `${base}.js`].find(file => fs.existsSync(file) && fs.statSync(file).isFile());
     return source(path.relative(repo, resolved), overrides, cache);
   };
   new Function('require', 'module', 'exports', code)(localRequire, module, module.exports);
@@ -42,7 +42,7 @@ function bridge(value, fail) {
         async cancelKlasApi() {},
     } };
 }
-function client(mock) { return source('lib/core/klas.ts', { [path.join(repo, 'lib/core/klasNativeBridge.js')]: { __esModule: true, ...mock } }).KLAS; }
+function client(mock) { return source('lib/core/klas.ts', { [path.join(repo, 'lib/core/klasNativeBridge.ts')]: { __esModule: true, ...mock } }).KLAS; }
 
 test('demo sessions require native transport and never use the legacy proxy', async t => {
     app(t, 'browser');
@@ -61,7 +61,7 @@ test('demo sessions require native transport and never use the legacy proxy', as
 test('demo AI and conversation actions never contact the Agent service', async t => {
     app(t, 'iOSApp_v3'); window.__klasDemoSession = { version: 1 };
     t.mock.method(globalThis, 'fetch', async () => { throw new Error('unexpected Agent network'); });
-    const agent = source('lib/agentStream.js');
+    const agent = source('lib/agentStream.ts');
     const events = [];
     await agent.streamAgent({}, { onEvent: (type, data) => events.push([type, data]) });
     assert.equal(events[0][0], 'content.delta');
@@ -79,7 +79,7 @@ test('demo public data uses local fixtures and unknown server APIs cannot proxy 
     let calls = 0;
     window.fetch = async () => { calls++; throw new Error('unexpected school proxy'); };
     const nativeCalls = [];
-    source('lib/core/demoSession.js', { [path.join(repo, 'lib/klas/nativeTransport.js')]: {
+    source('lib/core/demoSession.ts', { [path.join(repo, 'lib/klas/nativeTransport.ts')]: {
         nativeKlasRequest: async (endpoint, body) => {
             nativeCalls.push([endpoint, body]);
             if (endpoint.endsWith('PublicCafeteria.do')) return { restaurants: [{ name: '함지마루' }] };
@@ -144,11 +144,11 @@ test('AbortSignal cancels native work and ignores a late response', async t => {
     const pending = client(mock)(endpoint, '', {}, { signal: controller.signal });
     controller.abort(); await assert.rejects(pending, { name: 'AbortError' });
     resolve({ responseId: 'late', chunkCount: 1 }); await new Promise(done => setImmediate(done));
-    assert.ok(cancelled > 0); assert.equal(chunks, 0);
+    assert.equal(cancelled, 1); assert.equal(chunks, 0);
 });
 
 test('lecture-plan aggregation retains partial keys; notices retain page order and bound concurrency', async () => {
-    const { aggregateLecturePlan, aggregateLectureNotices } = source('lib/klas/aggregates.js');
+    const { aggregateLecturePlan, aggregateLectureNotices } = source('lib/klas/aggregates.ts');
     const plan = await aggregateLecturePlan(async (url, token, body) => {
         assert.equal(body.selectSubj, 'course'); if (url.endsWith('/LectreAstnt.do')) throw new Error('unavailable'); return { value: null };
     }, '', 'course');
@@ -166,9 +166,9 @@ test('supported aggregate services and board search make no internal KLAS API ca
     const request = async url => { urls.push(url); return url.includes('BoardStdList') ? { list: [], page: { totalPages: 1 } } : { list: [], page: { totalPages: 1 } }; };
     const overrides = { [path.join(repo, 'lib/core/klas.ts')]: { KLAS: request } };
     t.mock.method(globalThis, 'fetch', async () => { throw new Error('internal API called'); });
-    const services = source('lib/klas/services.js', overrides);
+    const services = source('lib/klas/services.ts', overrides);
     await services.loadLecturePlan('', 'course'); await services.loadLectureNotices('', true);
-    const { nativeSearchBatch } = source('lib/klas/search.js', overrides); const results = [];
+    const { nativeSearchBatch } = source('lib/klas/search.ts', overrides); const results = [];
     await nativeSearchBatch({ term: '2026,2', keyword: 'exam', sources: [{ id: 'course/notice', kind: 'notice', courseId: 'course', courseName: 'Course', page: 0 }] }, new AbortController().signal, result => results.push(result));
     assert.ok(urls.length >= 11); assert.equal(results[0].status, 'success');
     assert.ok(urls.every(url => new URL(url).hostname === 'klas.kw.ac.kr'));
@@ -180,7 +180,7 @@ test('legacy server core refuses redirects without forwarding SESSION to another
         count++; assert.equal(options.redirect, 'manual'); assert.equal(new URL(url).hostname, 'klas.kw.ac.kr');
         return new Response(null, { status: 302, headers: { Location: 'https://evil.test/' } });
     });
-    const { serverKLAS } = source('lib/server/klas.js');
+    const { serverKLAS } = source('lib/server/klas.ts');
     await assert.rejects(serverKLAS(endpoint, 'legacy-token', {}), { code: 'AUTH_ACTION_REQUIRED' });
     assert.equal(count, 1);
     await assert.rejects(serverKLAS('https://evil.test/', 'legacy-token', {})); assert.equal(count, 1);
@@ -189,12 +189,12 @@ test('legacy server core refuses redirects without forwarding SESSION to another
 
 test('new KLAS page reads use native GET operation without an internal crawler request', async t => {
     app(t, 'iOSApp_v2'); const html = '<main><h2>학사 정보</h2><script>secret()</script></main>';
-    const mock = bridge(html); const overrides = { [path.join(repo, 'lib/core/klasNativeBridge.js')]: { __esModule: true, ...mock } };
+    const mock = bridge(html); const overrides = { [path.join(repo, 'lib/core/klasNativeBridge.ts')]: { __esModule: true, ...mock } };
     t.mock.method(globalThis, 'fetch', async () => { throw new Error('internal crawler called'); });
     const { KLAS_PAGE } = source('lib/core/klas.ts', overrides);
     const value = await KLAS_PAGE('https://klas.kw.ac.kr/new/page.do?term=2026');
     assert.equal(value, html); assert.equal(mock.calls[0][1], 'page:/new/page.do?term=2026');
-    const { officialPageMarkdown } = source('lib/klas/pageContent.js');
+    const { officialPageMarkdown } = source('lib/klas/pageContent.ts');
     const markdown = officialPageMarkdown(value, 'https://klas.kw.ac.kr/new/page.do?term=2026');
     assert.ok(markdown.includes('학사 정보')); assert.ok(!markdown.includes('secret'));
     await assert.rejects(KLAS_PAGE('https://evil.test/')); assert.equal(mock.calls.length, 1);
@@ -203,7 +203,7 @@ test('new KLAS page reads use native GET operation without an internal crawler r
 test('old aggregate services retain their original API routes', async t => {
     app(t, 'AndroidApp_v33'); const calls = [];
     t.mock.method(globalThis, 'fetch', async (url, options) => { calls.push(url); assert.equal(JSON.parse(options.body).token, 'old-token'); return Response.json({ success: true, data: {}, notices: [] }); });
-    const services = source('lib/klas/services.js');
+    const services = source('lib/klas/services.ts');
     await services.loadLecturePlan('old-token', 'course'); await services.loadLectureNotices('old-token', true);
     assert.deepEqual(calls, ['/api/lecturePlan', '/api/lectureNotice']);
 });
@@ -218,12 +218,12 @@ test('profile hooks load without a token in native mode and still wait for it on
             globalThis.window = dom.window; globalThis.document = dom.window.document; globalThis.IS_REACT_ACT_ENVIRONMENT = true;
             const tokens = [];
             const overrides = {
-                [path.join(repo, 'lib/core/klasNativeBridge.js')]: { __esModule: true, default: { completePageLoad() {} } },
+                [path.join(repo, 'lib/core/klasNativeBridge.ts')]: { __esModule: true, default: { completePageLoad() {} } },
                 [path.join(repo, 'lib/core/klas.ts')]: { KLAS: async (url, token) => { tokens.push(token); return url.includes('SungjukInfo') ? [] : { kname: 'Fixture' }; } },
-                [path.join(repo, 'lib/grade/calculateGPA.js')]: { __esModule: true, default: async () => [], calculateGPA: async () => [] },
+                [path.join(repo, 'lib/grade/calculateGPA.ts')]: { __esModule: true, default: () => [], calculateGPA: () => [] },
             };
-            const { useProfileData } = source('lib/profile/useProfileData.js', overrides);
-            function Probe() { const value = useProfileData(); return React.createElement('span', null, value.data?.kname || 'waiting'); }
+            const { useProfileData } = source('lib/profile/useProfileData.ts', overrides);
+            function Probe() { const value = useProfileData(); return React.createElement('span', null, value.profile?.data?.kname || 'waiting'); }
             const root = createRoot(document.getElementById('root'));
             try {
                 await React.act(async () => { root.render(React.createElement(Probe)); });
@@ -244,7 +244,7 @@ test('Android secondary WebViews use injected build identity for API only', asyn
     const mock = bridge({ rows: [] });
     t.mock.method(globalThis, 'fetch', async () => { throw new Error('proxy called'); });
     assert.deepEqual(await client(mock)(endpoint, '', {}), { rows: [] });
-    const { isNativeFeatureCompatible } = source('lib/core/nativeApp.js');
+    const { isNativeFeatureCompatible } = source('lib/core/nativeApp.ts');
     assert.equal(isNativeFeatureCompatible('klasApi'), true);
     assert.equal(isNativeFeatureCompatible('header'), false);
 });
@@ -255,7 +255,7 @@ test('Android secondary WebViews use injected build identity for API only', asyn
     const url = 'https://klas.kw.ac.kr/new/feature.do?q=%ED%95%99%EC%82%AC';
     assert.deepEqual(await client(mock)(url, '', {}), { ok: true });
     assert.equal(mock.calls[0][1], '/new/feature.do?q=%ED%95%99%EC%82%AC');
-    const { serverKLAS } = source('lib/server/klas.js');
+    const { serverKLAS } = source('lib/server/klas.ts');
     t.mock.method(globalThis, 'fetch', async (target, options) => {
         assert.equal(target, url); assert.equal(options.redirect, 'manual');
         return Response.json({ ok: true });
@@ -275,13 +275,13 @@ test('new POST endpoint bridge failures report unknown outcome without retry', a
 
 test('web demo actions are delegated to native without local routing', t => {
     app(t, 'iOSApp_v3'); window.__klasDemoSession = { version: 1 };
-    const { demoBridgeInvocation } = source('lib/core/demoSession.js');
+    const { demoBridgeInvocation } = source('lib/core/demoSession.ts');
     for (const method of ['evaluteKLASScript', 'openOnlineLecture', 'openLibraryQRSettingsModal', 'setAppLockEnabled']) assert.equal(demoBridgeInvocation(method, []), null);
 });
 
 
 test('lecture plan partial optional responses stay renderable and a missing core plan is rejected', () => {
-    const { normalizeLecturePlan } = source('lib/lecturePlan/normalizeLecturePlan.js');
+    const { normalizeLecturePlan } = source('lib/lecturePlan/normalizeLecturePlan.ts');
     assert.equal(normalizeLecturePlan({}), null);
     assert.equal(normalizeLecturePlan({ lecturePlan: [] }), null);
     const plan = { gwamokKname: '프로그래밍', summary: '개요' };
@@ -290,4 +290,60 @@ test('lecture plan partial optional responses stay renderable and a missing core
     assert.deepEqual(result.lectureAssistant, []);
     assert.deepEqual(result.lectureTeam, []);
     assert.deepEqual(result.lectureStdCrtNum, {});
+});
+
+test('board pagination loads once and ignores stale list and attachment responses', async t => {
+    const React = require('react');
+    const { createRoot } = require('react-dom/client');
+    const { JSDOM } = require('jsdom');
+    const dom = new JSDOM('<div id="root"></div>');
+    const oldDocument = globalThis.document;
+    const oldAct = globalThis.IS_REACT_ACT_ENVIRONMENT;
+    t.after(async () => {
+        await React.act(async () => root.unmount());
+        dom.window.close();
+        globalThis.document = oldDocument;
+        globalThis.IS_REACT_ACT_ENVIRONMENT = oldAct;
+    });
+    app(t, 'AndroidApp_v34');
+    globalThis.window = dom.window;
+    globalThis.document = dom.window.document;
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    const root = createRoot(document.getElementById('root'));
+    const requests = [];
+    const hooks = source('lib/useBoardData.ts', {
+        [path.join(repo, 'lib/core/klas.ts')]: {
+            KLAS: (url, token, body, { signal }) => new Promise(resolve => {
+                requests.push({ body, signal, resolve });
+            }),
+        },
+    });
+    const context = { path: 'notice', subj: 'course', yearHakgi: '2026,2', token: null };
+    function List({ page }) {
+        return hooks.useBoardList(context, page).list?.[0]?.title ?? 'loading';
+    }
+    function Detail({ id }) {
+        const { data, attachment } = hooks.useBoardDetail(context, id, 'master');
+        return attachment?.[0]?.fileName ?? data?.board?.title ?? 'loading';
+    }
+    const render = (component, props) => React.act(async () => root.render(React.createElement(component, props)));
+    const respond = (index, result) => React.act(async () => requests[index].resolve(result));
+
+    await render(List, { page: 0 });
+    assert.equal(requests.length, 1);
+    await render(List, { page: 1 });
+    assert.equal(requests[0].signal.aborted, true);
+    assert.equal(requests[1].body.currentPage, 1);
+    await respond(1, { list: [{ title: 'new' }], page: { totalPages: 2 } });
+    await respond(0, { list: [{ title: 'old' }], page: { totalPages: 2 } });
+    assert.equal(document.body.textContent, 'new');
+
+    await render(Detail, { id: 'one' });
+    await respond(2, { board: { title: 'one', atchFileId: 'file' } });
+    assert.equal(requests[3].body.attachId, 'file');
+    await render(Detail, { id: 'two' });
+    assert.equal(requests[3].signal.aborted, true);
+    await respond(4, { board: { title: 'two' } });
+    await respond(3, [{ fileName: 'stale' }]);
+    assert.equal(document.body.textContent, 'two');
 });

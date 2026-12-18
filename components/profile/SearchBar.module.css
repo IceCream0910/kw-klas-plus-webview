@@ -1,0 +1,16 @@
+.search {
+    display: flex;
+    align-items: center;
+    padding: 10px 0;
+    gap: 10px;
+}
+
+.icon {
+    position: relative;
+    left: 10px;
+    top: 30px;
+}
+
+input.input {
+    padding-left: 35px;
+}

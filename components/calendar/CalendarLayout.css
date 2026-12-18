@@ -1,0 +1,113 @@
+.rbc-row-content {
+  z-index: unset !important;
+}
+
+/* Calendar */
+input[type="datetime-local"] {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+}
+
+.rbc-month-view {
+  border: none !important;
+}
+
+.rbc-header {
+  border: none !important;
+  margin-bottom: 10px;
+}
+
+.rbc-day-bg {
+  border-radius: 10px;
+  border: none !important;
+}
+
+.rbc-day-bg.rbc-off-range-bg {
+  background: none;
+}
+
+.rbc-date-cell.rbc-off-range {
+  opacity: .5;
+}
+
+.rbc-day-bg.rbc-today {
+  background-color: var(--card-background);
+}
+
+.rbc-date-cell.rbc-now button {
+  font-weight: bold !important;
+}
+
+.rbc-month-row {
+  border: none !important;
+}
+
+.rbc-date-cell {
+  padding-right: 0 !important;
+}
+
+.rbc-button-link {
+  text-align: center !important;
+}
+
+.rbc-show-more {
+  background: none !important;
+  color: var(--text-color) !important;
+  opacity: .6;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  max-width: 8em;
+}
+
+.rbc-event {
+  font-size: 12px;
+}
+
+.calendar-toolbar,
+.calendar-toolbar h2 {
+  min-width: 0;
+}
+
+.calendar-toolbar {
+  display: flow-root;
+}
+
+.home-tab-header > .calendar-toolbar {
+  margin-inline: 5px;
+  pointer-events: auto;
+}
+
+/* 앱 헤더와 같이 iPadOS 26 상단 탭 바 줄에 맞추고 창 제어 버튼을 피한다. 값이 없으면 기존 배치와 같다 */
+.calendar-toolbar h2 {
+  min-height: var(--klas-top-bar-height, auto);
+  margin: var(--klas-top-bar-top, 20px) 0 20px;
+  padding-left: max(0px, calc(var(--klas-window-controls-inset-left, 0px) - max(var(--page-gutter), env(safe-area-inset-left)) - 5px));
+}
+
+.calendar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.calendar-actions button {
+  flex: 0 0 auto;
+  width: fit-content !important;
+  margin: 0 !important;
+  white-space: nowrap;
+}
+
+.calendar-page .rbc-calendar {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.upper-sheet [data-rsbs-backdrop],
+.upper-sheet [data-rsbs-overlay],
+.upper-sheet [data-rsbs-root]:after {
+  z-index: 99999 !important;
+}

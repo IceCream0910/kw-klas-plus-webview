@@ -13,15 +13,16 @@ function source(relative, overrides = {}) {
     new Function('require', 'module', 'exports', code)(name => {
         if (name in overrides) return overrides[name];
         if (name.startsWith('.')) {
-            const resolved = path.resolve(path.dirname(filename), name + (path.extname(name) ? '' : '.js'));
+            const base = path.resolve(path.dirname(filename), name);
+            const resolved = [base, `${base}.ts`, `${base}.tsx`, `${base}.js`].find(candidate => fs.existsSync(candidate) && fs.statSync(candidate).isFile());
             return source(path.relative(path.resolve(__dirname, '..'), resolved));
         }
         return require(name);
     }, module, module.exports);
     return module.exports;
 }
-const { KlasNativeBridgeAdapter } = source('lib/core/klasNativeBridge.js');
-const settings = source('lib/core/deadlineNotificationSettings.js', { './klasNativeBridge': {} });
+const { KlasNativeBridgeAdapter } = source('lib/core/klasNativeBridge.ts');
+const settings = source('lib/core/deadlineNotificationSettings.ts', { './klasNativeBridge': {} });
 const methods = ['getNotificationCapabilities', 'openDeadlineNotificationSettings', 'getDeadlineNotificationState', 'setDeadlineNotificationsEnabled'];
 const off = { enabled: false, pending: false, ready: true, permission: 'denied', status: 'IDLE' };
 function environment(native, legacy = {}) { global.window = { KlasNativeBridgeNative: native, Android: legacy, setTimeout, clearTimeout }; }
@@ -59,9 +60,9 @@ async function render(api, action) {
     const { JSDOM } = require('jsdom');
     const dom = new JSDOM('<div id="root"></div>', { url: 'https://klasplus.yuntae.in/settings' });
     global.window = dom.window; global.document = dom.window.document; global.IS_REACT_ACT_ENVIRONMENT = true;
-    const Component = source('components/settings/SettingsDeadlineNotificationSection.js', {
+    const Component = source('components/settings/SettingsDeadlineNotificationSection.tsx', {
         '../../lib/core/deadlineNotificationSettings': api, 'react-hot-toast': { error: () => {} },
-        '../common/ToggleSwitch': source('components/common/ToggleSwitch.js', {
+        '../common/ToggleSwitch': source('components/common/ToggleSwitch.tsx', {
             '../../lib/core/klasNativeBridge': { isAvailable: () => false }
         })
     }).default;

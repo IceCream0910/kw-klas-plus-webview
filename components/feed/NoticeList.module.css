@@ -1,0 +1,16 @@
+.empty {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+    opacity: .5;
+}
+
+:global(.notice-item) .metadata {
+    opacity: 0.6;
+    font-size: 12px;
+}
+
+:global(.notice-item) .divider {
+    opacity: 0.3;
+}

@@ -1,0 +1,99 @@
+.chat-input-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 1rem;
+  padding-top: 40px;
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  box-sizing: border-box;
+  background: linear-gradient(to top, var(--background) 80%, transparent 100%);
+}
+
+.chat-input-container button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  background-color: var(--button-background);
+  color: var(--button-text);
+  border-radius: 20px;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+
+.chat-input-container input {
+  width: 100%;
+  border-radius: 20px;
+  padding: 0.5rem 1rem;
+  height: 50px;
+}
+
+.recommend-badge {
+  width: fit-content !important;
+  background-color: var(--card-background);
+  opacity: 0.9;
+  font-size: 14px;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 12px 4px 4px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.recommend-badge span {
+  width: 25px;
+  height: 25px;
+  font-size: 13px;
+  background: var(--background);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 50%;
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+  gap: 10px;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.message p {
+  margin: 0;
+}
+
+.message .me {
+  align-self: flex-end;
+  background-color: var(--card-background);
+  border-radius: 15px;
+  padding: 10px 15px;
+  max-width: 80%;
+}
+
+.message.loading {
+  border: none;
+  background-color: var(--card-background);
+  border-radius: 10px;
+  width: fit-content;
+}
+
+.messages-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  height: calc(100dvh - 190px);
+}
+
+.message a {
+  color: var(--text-color);
+}

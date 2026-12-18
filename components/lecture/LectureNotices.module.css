@@ -1,0 +1,48 @@
+:global(.card).emptyCard {
+    padding-bottom: 30px;
+}
+
+.emptyCard .emptyMessage {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+    margin-top: 10px;
+    opacity: .3;
+}
+
+.emptyCard .emptyIcon {
+    margin-bottom: 5px;
+}
+
+:global(.card).noticeCard {
+    padding-bottom: 20px;
+}
+
+.noticeCard .timestamp {
+    opacity: 0.6;
+    font-size: 12px;
+}
+
+.noticeCard .placeholder {
+    margin-bottom: 15px;
+}
+
+.noticeCard .moreActions {
+    margin-top: 20px;
+}
+
+.noticeCard .moreButton {
+    width: 100%;
+    padding: 10px 0 0 0;
+    text-align: center;
+    opacity: .7;
+    border: none;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.noticeCard .moreIcon {
+    position: relative;
+    top: 2px;
+}

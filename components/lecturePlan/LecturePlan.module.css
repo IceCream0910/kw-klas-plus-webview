@@ -1,0 +1,124 @@
+.details .line {
+    font-size: 15px;
+}
+
+.details .secondary {
+    opacity: .7;
+}
+
+.details .value {
+    margin-left: 5px;
+    opacity: .7;
+}
+
+.details .icon {
+    position: relative;
+    top: 2px;
+    color: #ff7661;
+}
+
+:global(.card).instructors {
+    padding-bottom: 20px;
+}
+
+.instructors .instructorRow {
+    display: flex;
+    align-items: center;
+}
+
+.instructors .instructorIdentity {
+    display: flex;
+    flex-direction: column;
+}
+
+.instructors .instructorRole {
+    opacity: 0.7;
+    margin-top: 5px;
+}
+
+.instructors .instructorContacts {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.instructors .instructorDivider {
+    opacity: 0.1;
+}
+
+:global(.notice-item) .smallNote {
+    opacity: 0.6;
+    font-size: 13px;
+}
+
+.divider {
+    opacity: 0.3;
+}
+
+:global(.notice-item) .note {
+    opacity: 0.6;
+    font-size: 15px;
+}
+
+.result {
+    display: flex;
+    flex-direction: column;
+}
+
+.resultTitle {
+    font-weight: bold;
+}
+
+.resultDescription {
+    opacity: 0.6;
+    font-size: 15px;
+}
+
+:global(.notice-item) .smallNote .makeup {
+    color: var(--red);
+    font-size: 13px;
+}
+
+.page .textCard {
+    padding: 5px 15px;
+}
+
+.page .description {
+    opacity: 0.6;
+    font-size: 15px;
+}
+
+.page .sectionCard {
+    padding-bottom: 20px;
+}
+
+.page .additionalInfo {
+    opacity: 0.6;
+    font-size: 14px;
+}
+
+.page .scheduleNote {
+    opacity: 0.6;
+    font-size: 13px;
+}
+
+.page .resultsCard {
+    padding: 20px 15px;
+}
+
+.page .resultsList {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.page .badge {
+    background: var(--button-background);
+    padding: 3px 5px;
+    border-radius: 10px;
+    font-size: 12px;
+    position: relative;
+    left: 5px;
+    top: -1px;
+    opacity: 0.8;
+}

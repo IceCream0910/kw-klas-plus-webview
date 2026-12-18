@@ -1,0 +1,106 @@
+/* Vaul Bottom Sheet Styles */
+body[data-scroll-locked],
+html[data-scroll-locked] {
+  padding-top: 0 !important;
+  margin-top: 0 !important;
+}
+
+[data-vaul-handle] {
+  width: 48px !important;
+  height: 6px !important;
+  background-color: var(--vaul-handle-bg) !important;
+  margin: 4px auto 4px auto !important;
+}
+
+.vaul-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(1px);
+  z-index: 9999;
+}
+
+.vaul-content {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  max-height: min(96%, calc(100dvh - env(safe-area-inset-top) - 12px));
+  background-color: var(--background);
+  border-radius: 25px 25px 0 0;
+  box-shadow: 0 -10px 25px rgba(0, 0, 0, 0.15);
+  padding: 10px 0 0 0;
+  z-index: 10000;
+  outline: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.vaul-close {
+  position: absolute;
+  top: 25px;
+  right: 25px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 35px;
+  height: 35px;
+  padding: 0;
+  font-size: 18px;
+  border-radius: 50%;
+  background-color: var(--card-background);
+  cursor: pointer;
+}
+
+/* For nested upper sheet */
+.upper-sheet-overlay {
+  z-index: 100000 !important;
+}
+
+.vaul-content.upper-sheet {
+  z-index: 100001 !important;
+}
+
+.bottom-sheet {
+  padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) {
+  .vaul-content {
+    left: 0;
+    right: 0;
+    width: min(calc(100% - (var(--page-gutter) * 2)), var(--page-modal));
+    margin-inline: auto;
+  }
+}
+
+.bottom-sheet div::-webkit-scrollbar {
+  display: none;
+}
+
+.bottom-sheet-footer {
+  display: flex;
+  justify-content: space-between;
+  background-color: var(--background);
+  gap: 10px;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  padding: 20px max(20px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  box-sizing: border-box;
+}
+
+.bottom-sheet-footer button {
+  width: 100%;
+  min-height: 52px;
+  padding: 15px 20px;
+  font-size: 15px;
+  text-align: center;
+  border-radius: 10px;
+  background-color: var(--card-background);
+  cursor: pointer;
+  transition: all 0.3s;
+}

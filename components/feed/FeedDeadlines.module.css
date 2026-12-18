@@ -1,0 +1,45 @@
+.togglePreview {
+    transform: scale(0.8);
+}
+
+:global(.card).courseCard {
+    padding-bottom: 15px;
+}
+
+:global(.card).completeCard {
+    padding-bottom: 30px;
+}
+
+.completeCard .completeMessage {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+    margin-top: 10px;
+    opacity: .3;
+}
+
+.completeCard .completeIcon {
+    font-size: 50px;
+    margin-bottom: 5px;
+}
+
+.courseCard .courseHeader {
+    display: flex;
+    margin: -5px -5px 0 0;
+}
+
+.courseCard .courseName {
+    font-size: 15px;
+}
+
+.courseCard .courseAction {
+    position: relative;
+}
+
+.courseCard .courseButton {
+    width: fit-content;
+    background: var(--background);
+    font-size: 12px;
+    padding: 8px 10px;
+}

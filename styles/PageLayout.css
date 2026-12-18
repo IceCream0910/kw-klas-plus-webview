@@ -1,0 +1,207 @@
+.page-action-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 9999;
+  padding: 10px max(var(--page-gutter), env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(var(--page-gutter), env(safe-area-inset-left));
+  background: linear-gradient(to top, var(--background) 0%, transparent 100%);
+}
+
+.page-action-bar-inner {
+  position: relative;
+  z-index: 1001;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  width: min(100%, calc(var(--page-balanced) - (var(--page-gutter) * 2)));
+  margin: 0 auto;
+}
+
+.page-action-bar-inner button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 52px;
+  padding: 15px 20px;
+  font-size: 15px;
+}
+
+.page-action-reserve {
+  height: calc(90px + env(safe-area-inset-bottom));
+}
+
+.page-action-bar button {
+  min-width: 0;
+  text-align: center;
+}
+
+.grid-state {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  min-width: 0;
+}
+
+.search-result-grid .grid-state {
+  gap: 0;
+}
+
+.ranking-card-grid> :only-child,
+.grade-card-grid> :only-child {
+  grid-column: 1 / -1;
+}
+
+.settings-page {
+  width: min(100%, 840px);
+  margin-inline: auto;
+}
+
+.page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+
+.page-heading>button {
+  float: none !important;
+  flex: 0 1 auto;
+  width: fit-content !important;
+  max-width: 100%;
+  margin: 0 0 0 auto !important;
+  white-space: nowrap;
+}
+
+.page-heading--section {
+  cursor: pointer;
+}
+
+.janghak-list,
+.ranking-card-grid,
+.grade-card-grid {
+  min-width: 0;
+}
+
+@media (min-width: 600px) {
+
+  #remaining-deadline,
+  .deadline-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .janghak-list,
+  .ranking-card-grid,
+  .grade-card-grid,
+  .search-result-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+    align-items: start;
+  }
+
+  .janghak-list>*,
+  .ranking-card-grid>*,
+  .grade-card-grid>*,
+  .search-result-grid>* {
+    min-width: 0;
+    margin-top: 0 !important;
+  }
+
+  .search-result-grid>* {
+    margin-bottom: 0 !important;
+  }
+
+  .profile-menu-section>.profile-menu-button {
+    width: calc(50% - 5px);
+    display: inline-flex;
+    vertical-align: top;
+    margin-right: 10px;
+  }
+
+  .profile-menu-section>.profile-menu-button:nth-of-type(even) {
+    margin-right: 0;
+  }
+
+  .search-plan-term-row,
+  .search-plan-filter-row {
+    flex-wrap: wrap;
+  }
+
+  .search-plan-term-row>*,
+  .search-plan-filter-row>* {
+    flex: 1 1 180px;
+    min-width: 0;
+  }
+
+  .lecture-home-quick-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  .grade-summary,
+  .ranking-card-stats,
+  .grade-card-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 960px) {
+
+  #remaining-deadline,
+  .deadline-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .janghak-list,
+  .search-result-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .lecture-home-quick-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+
+  .calendar-toolbar h2 {
+    flex-wrap: nowrap;
+  }
+}
+
+@media (max-width: 599px) {
+  .page-heading>button {
+    font-size: 13px !important;
+    padding: 8px 11px !important;
+  }
+
+  .search-plan-term-row,
+  .search-plan-filter-row {
+    flex-wrap: wrap;
+  }
+
+  .search-plan-term-row>*,
+  .search-plan-filter-row>* {
+    flex: 1 1 calc(50% - 5px);
+    min-width: 0;
+  }
+
+  .search-plan-filter-row>* {
+    flex-basis: 100%;
+  }
+
+  .calendar-toolbar h2 {
+    row-gap: 8px;
+  }
+
+  .calendar-toolbar h2>button {
+    margin-left: 0 !important;
+  }
+
+  .calendar-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .board-view-page .board-content {
+    font-size: 15px;
+  }
+}

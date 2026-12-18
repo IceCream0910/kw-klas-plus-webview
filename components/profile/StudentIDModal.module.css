@@ -1,0 +1,492 @@
+.sampleCode {
+    transition: opacity 0.3s;
+}
+
+.overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 1100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.overlay .card {
+    width: 90%;
+    max-width: 340px;
+    background: var(--background);
+    border-radius: 24px;
+    padding: 24px;
+    box-sizing: border-box;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.overlay .cardBody {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+}
+
+.overlay .header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 16px;
+    z-index: 1;
+    position: relative;
+}
+
+.overlay .title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+}
+
+.overlay .headerActions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.overlay .close {
+    background: var(--notice-hover);
+    border: none;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    padding: 0;
+}
+
+.overlay .actionIcon {
+    font-size: 18px;
+}
+
+.overlay .identity {
+    z-index: 2;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+.overlay .identityRow {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.overlay .photoFrame {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.overlay .photoFlip {
+    width: 90px;
+    height: 120px;
+    transform-style: preserve-3d;
+    perspective: 1000px;
+    cursor: pointer;
+}
+
+.overlay .photoFront {
+    position: absolute;
+    backface-visibility: hidden;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    background: #f0f0f0;
+}
+
+.overlay .photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.overlay .photoBack {
+    position: absolute;
+    backface-visibility: hidden;
+    border-radius: 12px;
+    background: var(--background);
+    display: flex;
+    align-items: center;
+    transform: rotateY(180deg);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.overlay .placeholderIcon {
+    font-size: 30px;
+    opacity: 0.3;
+}
+
+.overlay .photoToggle {
+    position: absolute;
+    background: var(--background);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+    z-index: 10;
+}
+
+.overlay .photoToggleIcon {
+    font-size: 12px;
+    opacity: 0.7;
+}
+
+.overlay .student {
+    flex: 1;
+}
+
+.overlay .studentName {
+    font-size: 20px;
+    margin-bottom: 2px;
+}
+
+.overlay .studentNumber {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+    opacity: 0.6;
+}
+
+.overlay .studentDetails {
+    font-size: 12px;
+    line-height: 1.4;
+    opacity: 0.8;
+}
+
+.overlay .enrollment {
+    opacity: 0.6;
+    font-size: 11px;
+    margin-top: 2px;
+}
+
+.overlay .codeSection {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin-top: 10px;
+    margin-bottom: 10px;
+}
+
+.overlay .libraryAction {
+    background: var(--card-background);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    color: var(--text-color);
+    transition: transform 0.1s ease, background-color 0.2s;
+}
+
+.overlay .libraryActionLabel {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.overlay .libraryActionChip {
+    background: var(--notice-hover);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.overlay .libraryActionTitle {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.overlay .chevron {
+    opacity: 0.4;
+}
+
+.overlay .qrFrame {
+    margin: 0 auto;
+    border-radius: 24px;
+    padding: 16px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.overlay .codeSurface {
+    transition: filter 0.3s, opacity 0.3s;
+    display: flex;
+    align-items: center;
+}
+
+.overlay .qrImage {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.overlay .loadingSpinner {
+    position: absolute;
+}
+
+.overlay .pending {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px;
+    z-index: 3;
+}
+
+.overlay .pendingSpinner {
+    margin-bottom: 10px;
+}
+
+.overlay .pendingLabel {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.overlay .codeNotice {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px;
+    z-index: 2;
+}
+
+.overlay .codeBadge {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    margin-bottom: 6px;
+}
+
+.overlay .codeNote {
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.overlay .codeSettings {
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    width: auto;
+    display: inline-block;
+    text-align: center;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+    margin-bottom: 8px;
+}
+
+.overlay .codeLink {
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    width: auto;
+    display: inline-block;
+    text-align: center;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+}
+
+.overlay .codeHint {
+    font-size: 11px;
+    font-weight: 600;
+    margin-top: 10px;
+    text-align: center;
+}
+
+.overlay .codeActions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+    color: var(--text-secondary);
+    opacity: 0.85;
+}
+
+.overlay .refresh {
+    background: none;
+    border: none;
+    padding: 4px 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    border-radius: 50%;
+    width: fit-content;
+    height: 28px;
+    font-size: 13px;
+}
+
+.overlay .codeActionIcon {
+    font-size: 16px;
+    margin-right: 5px;
+}
+
+.overlay .codeSeparator {
+    opacity: 0.3;
+    font-size: 10px;
+    margin-left: 3px;
+}
+
+.overlay .settings {
+    background: none;
+    border: none;
+    padding: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    width: fit-content;
+    height: 28px;
+    font-size: 13px;
+}
+
+.overlay .timer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+    color: var(--text-secondary);
+    opacity: 0.85;
+    font-size: 13px;
+}
+
+.overlay .timerIcon {
+    font-size: 16px;
+}
+
+.overlay .cardTouch {
+    transition: box-shadow 0.4s ease-out;
+    box-shadow: 0px 0px 0px rgba(0,0,0,0);
+}
+.overlay .cardShadow {
+    box-shadow: 0px 15px 45px rgba(0,0,0,0.3) !important;
+}
+
+.overlay .watermark {
+    position: absolute;
+    bottom: -30px;
+    right: -30px;
+    width: 180px;
+    height: 180px;
+    background-image: url('https://i.imgur.com/7H10dVS.png');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: bottom right;
+    opacity: 0.04;
+    pointer-events: none;
+    z-index: 0;
+}
+@media (prefers-color-scheme: dark) {
+    .overlay .watermark {
+        filter: grayscale(100%) brightness(1000%);
+        opacity: 0.015;
+    }
+}
+@keyframes hologramShift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+.overlay .tabCapsule {
+    display: flex;
+    position: relative;
+    background: var(--card-background);
+    border-radius: 14px;
+    padding: 4px;
+    margin-bottom: 20px;
+    border: 1px solid var(--card-border);
+}
+.overlay .tabIndicator {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: calc(50% - 4px);
+    height: calc(100% - 8px);
+    background: var(--background);
+    border-radius: 10px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.overlay .tabButton {
+    flex: 1;
+    text-align: center;
+    padding: 8px 0;
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: 10px;
+    background: transparent;
+    border: none;
+    color: var(--text-color);
+    opacity: 0.6;
+    z-index: 1;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s active;
+    display: inline-block;
+    width: auto;
+}
+.overlay .tabButton.active {
+    opacity: 1;
+}
+.overlay .tabButton:active {
+    transform: scale(0.98);
+    background-color: transparent !important;
+}
+.overlay .badgeButton:active {
+    transform: scale(0.96);
+}
+.overlay .spinnerIcon {
+    border: 3px solid rgba(0, 0, 0, 0.1);
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border-left-color: var(--button-text, #c70000);
+    animation: spin 1s ease infinite;
+}
+.overlay .toolbarButton {
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s;
+}
+.overlay .toolbarButton:active {
+    transform: scale(0.92);
+}
+.overlay .toolbarButton.spinning {
+    animation: spin 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.overlay .qrButton {
+    transition: transform 0.1s ease, background-color 0.2s;
+}
+.overlay .qrButton:active {
+    transform: scale(0.98);
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}

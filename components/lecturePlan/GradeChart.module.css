@@ -1,0 +1,9 @@
+.chart {
+    position: relative;
+}
+
+:global(.card) .legend,
+.legend {
+    font-size: 14px;
+    line-height: 1.2;
+}

@@ -19,13 +19,13 @@ async function render(props, action) {
     const dom = new JSDOM('<div id="__next"><div id="root"></div></div>', { url: 'https://klasplus.yuntae.in/feed' });
     global.window = dom.window; global.document = dom.window.document; global.IS_REACT_ACT_ENVIRONMENT = true;
     dom.window.scrollTo = () => {};
-    const Overlay = load('components/search/SearchOverlay.js', {
+    const Overlay = load('components/search/SearchOverlay.tsx', {
         './SearchOverlay.module.css': {}, '@reacticons/ionicons': () => null,
-        '../../lib/search/presentation': load('lib/search/presentation.js'),
-        '../../lib/search/queryParser': load('lib/search/queryParser.js'),
+        '../../lib/search/presentation': load('lib/search/presentation.ts'),
+        '../../lib/search/queryParser': load('lib/search/queryParser.ts'),
         'border-beam': { BorderBeam: ({ children }) => React.createElement('div', null, children) },
         'framer-motion': { useReducedMotion: () => true },
-        '../agent/AgentComposer': load('components/agent/AgentComposer.js', {
+        '../agent/AgentComposer': load('components/agent/AgentComposer.tsx', {
             './AgentComposer.module.css': {}, '@reacticons/ionicons': () => null,
             './SearchContextCard': () => null,
             'border-beam': { BorderBeam: ({ children }) => React.createElement('div', null, children) },

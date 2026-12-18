@@ -1,0 +1,187 @@
+:global(.card).quickAction {
+    display: flex;
+    padding: 15px;
+    font-size: 16px;
+}
+
+.quickAction .count {
+    opacity: .7;
+}
+
+.quickAction .attention {
+    color: var(--red);
+}
+
+:global(.lecture-home-heading) .headerPlaceholder {
+    height: 30px;
+    margin-bottom: 10px;
+}
+
+:global(.lecture-home-page) .roomLink {
+    text-decoration: underline;
+}
+
+:global(.lecture-home-page) .noticeLink {
+    float: right;
+    width: fit-content;
+    margin-top: -5px;
+}
+
+:global(.lecture-home-page) .activityCard {
+    padding-bottom: 20px;
+}
+
+:global(.lecture-home-page) .activityMeta {
+    opacity: 0.6;
+    font-size: 12px;
+}
+
+:global(.lecture-home-page) .activityDivider {
+    opacity: 0.3;
+}
+
+:global(.lecture-home-page) .emptyActivityCard {
+    padding-bottom: 20px;
+    padding-top: 10px;
+}
+
+:global(.lecture-home-page) .quickGrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-gap: 10px;
+}
+
+:global(.lecture-home-page) .attendanceCard {
+    padding-bottom: 10px;
+}
+
+:global(.lecture-home-page) .attendanceSummary {
+    margin-bottom: 25px;
+}
+
+:global(.lecture-home-page) .attendanceRateRow {
+    display: flex;
+    align-items: flex-start;
+    margin-bottom: 12px;
+}
+
+:global(.lecture-home-page) .attendanceRateLabel {
+    opacity: 0.7;
+    font-size: 13px;
+}
+
+:global(.lecture-home-page) .attendanceRate {
+    margin: 5px 0 0 0;
+    font-size: 28px;
+    color: #7099ff;
+}
+
+:global(.lecture-home-page) .progressTrack {
+    background: var(--card-border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 12px;
+}
+
+:global(.lecture-home-page) .progressFill {
+    transform-origin: left;
+    transition: transform 0.5s ease-out;
+}
+
+:global(.lecture-home-page) .attendanceHint {
+    opacity: .7;
+}
+
+:global(.lecture-home-page) .attendanceToggleRow {
+    display: flex;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+:global(.lecture-home-page) .attendanceToggle {
+    background: transparent;
+    border: none;
+    padding: 0;
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    color: var(--text-color);
+    font-size: 14px;
+    opacity: 0.7;
+}
+
+:global(.lecture-home-page) .toggleIcon {
+    position: relative;
+}
+
+:global(.lecture-home-page) .attendanceLegend {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+:global(.lecture-home-page) .attendanceLegendItem {
+    font-size: 12px;
+}
+
+:global(.lecture-home-page) .attendanceDot {
+    margin-bottom: 4px;
+    font-size: 14px;
+}
+
+:global(.lecture-home-page) .attendanceLegendLabel {
+    opacity: 0.7;
+}
+
+:global(.lecture-home-page) .attendanceWeek {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 13px;
+}
+
+:global(.lecture-home-page) .weekLabel {
+    font-weight: 500;
+    min-width: 50px;
+}
+
+:global(.lecture-home-page) .attendanceDays {
+    display: flex;
+    gap: 8px;
+}
+
+:global(.lecture-home-page) .attendanceDay {
+    display: flex;
+    align-items: center;
+    border-radius: 15px;
+    font-size: 12px;
+}
+
+:global(.lecture-home-page) .attendanceIcon {
+    font-size: 14px;
+}
+
+:global(.lecture-home-page) .activityIcon {
+    position: relative;
+    top: 2px;
+    margin-right: 3px;
+}
+
+:global(.page-action-bar) .planAction {
+    background: var(--button-background);
+    padding: 15px 20px;
+    border-radius: 15px;
+    font-size: 15px;
+}
+
+:global(.page-action-bar) .attendanceAction {
+    background: var(--card-background);
+    color: var(--text-color);
+    padding: 15px 20px;
+    border-radius: 15px;
+    font-size: 15px;
+}

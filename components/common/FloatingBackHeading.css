@@ -1,0 +1,63 @@
+.floating-back-context,
+.floating-back-heading-backdrop {
+  display: none;
+}
+
+.floating-back-heading--top-margin {
+  margin-block-start: 20px;
+}
+
+html[data-klas-floating-back] body {
+  overflow-x: clip;
+}
+
+html[data-klas-floating-back] .floating-back-heading {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: 52px;
+  margin-block-start: 0 !important;
+  margin-inline: calc(-1 * var(--page-gutter));
+  padding: 4px var(--page-gutter) 4px 72px;
+  overflow-wrap: anywhere;
+}
+
+html[data-klas-floating-back] .floating-back-heading-backdrop {
+  --backdrop-fade: 24px;
+
+  display: block;
+  position: absolute;
+  inset: 0 0 calc(-1 * var(--backdrop-fade));
+  z-index: -1;
+  pointer-events: none;
+}
+
+html[data-klas-floating-back] .floating-back-heading-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    to bottom,
+    var(--background) 8px,
+    var(--background-transparent) calc(100% - var(--backdrop-fade)),
+    transparent 100%
+  );
+  background: linear-gradient(
+    to bottom,
+    var(--background) 8px,
+    color-mix(in srgb, var(--background) 64%, transparent) calc(100% - var(--backdrop-fade)),
+    transparent 100%
+  );
+}
+
+html[data-klas-floating-back] .floating-back-spacer {
+  display: none;
+}
+
+html[data-klas-floating-back] .floating-back-no-top-padding {
+  padding-block-start: 0;
+}

@@ -1,5 +1,24 @@
-export default function handleCalculateGPA(scoreData: any[]): Object {
-    const semesters: any[] = [];
+interface KlasGradeRow {
+    gwamokKname: string;
+    codeName1: string;
+    hakjumNum: string;
+    getGrade: string;
+    hakgwa?: string;
+    certname?: string;
+    retakeOpt?: string;
+    retakeGetGrade?: string | null;
+    [key: string]: unknown;
+}
+
+export interface KlasSemesterGrades {
+    thisYear: string;
+    hakgi: string;
+    hakgiOrder: string;
+    sungjukList: KlasGradeRow[];
+}
+
+export default function handleCalculateGPA(scoreData: readonly KlasSemesterGrades[]): Semester[] {
+    const semesters: Semester[] = [];
 
     // 평점 계산을 위한 데이터 생성
     for (let i = scoreData.length - 1; i >= 0; i--) {
@@ -10,9 +29,9 @@ export default function handleCalculateGPA(scoreData: any[]): Object {
             subjects: scoreData[i].sungjukList,
             lectures: scoreData[i].sungjukList.map((value) => ({
                 name: value.gwamokKname,
-                classification: value.codeName1.trim(),
-                credit: parseInt(value.hakjumNum, 10),
-                grade: value.getGrade.trim().split(' ')[0],
+                classification: value.codeName1.trim() as Classification,
+                credit: parseFloat(value.hakjumNum),
+                grade: value.getGrade.trim().split(' ')[0] as Grade,
             })),
         });
     }
@@ -28,7 +47,7 @@ export interface Semester {
     semester: number;
     hakgiOrder: string;
     lectures: Lecture[];
-    subjects: any[];
+    subjects: KlasGradeRow[];
 }
 
 export interface Lecture {
@@ -44,7 +63,7 @@ export interface SynthesisGPA {
     majorGPA: GPA;
     nonMajorGPA: GPA;
     averageGPA: GPA;
-    subjects: any[];
+    subjects: KlasGradeRow[];
 }
 
 export interface GPA {
@@ -76,15 +95,15 @@ export const gradeToScore = (grade: Grade): number => {
 
 export const floorFixed = (number: number, decimalPlace = 2): string => {
     const pow10 = 10 ** decimalPlace;
-    return (Math.floor(number * pow10) / pow10).toFixed(decimalPlace);
+    return (Math.floor((number + Number.EPSILON * Math.abs(number)) * pow10) / pow10).toFixed(decimalPlace);
 };
 
 export const calculateGPA = (semesters: Semester[]): SynthesisGPA[] => {
     const synthesisGPAs: SynthesisGPA[] = [];
     const averageScoreDatas: number[] = Array(13).fill(0);
 
-    const pushToSynthesisGPAs = (name: string, scoreDatas: number[], subjects: any[]): void => {
-        const stringScoreDatas = scoreDatas.map((value, index) => value ? (index === 0 ? value.toString() : floorFixed(value)) : '-');
+    const pushToSynthesisGPAs = (name: string, scoreDatas: number[], subjects: KlasGradeRow[]): void => {
+        const stringScoreDatas = scoreDatas.map((value, index) => value || (index > 0 && index % 2 === 1 && scoreDatas[index + 1] > 0) ? (index === 0 ? value.toString() : floorFixed(value)) : '-');
 
         synthesisGPAs.push({
             name,
@@ -108,8 +127,9 @@ export const calculateGPA = (semesters: Semester[]): SynthesisGPA[] => {
     for (const semester of semesters) {
         // 계절 학기의 경우 계산에서 제외
         if (semester.semester > 2) {
-            averageScoreDatas[0] += semester.lectures.reduce((previous, current) => previous + (checkPass(current.grade) ? current.credit : 0), 0);
-            pushToSynthesisGPAs(`${semester.year}학년도 ${semester.hakgiOrder}`, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], semester.subjects);
+            const earned = semester.lectures.reduce((previous, current) => previous + (checkPass(current.grade) ? current.credit : 0), 0);
+            averageScoreDatas[0] += earned;
+            pushToSynthesisGPAs(`${semester.year}학년도 ${semester.hakgiOrder}`, [earned, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], semester.subjects);
             continue;
         }
 

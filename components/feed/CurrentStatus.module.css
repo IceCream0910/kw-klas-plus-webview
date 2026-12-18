@@ -1,0 +1,16 @@
+:global(#current_status) .primary {
+    background-color: var(--button-background);
+    color: var(--button-text);
+    width: fit-content;
+    padding: 10px 15px;
+    font-size: 15px;
+}
+
+:global(#current_status) .checkIn {
+    background-color: var(--card-background);
+    color: var(--text-color);
+    margin-left: 10px;
+    width: fit-content;
+    padding: 10px 15px;
+    font-size: 15px;
+}

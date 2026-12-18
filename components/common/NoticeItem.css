@@ -1,0 +1,11 @@
+.notice-item {
+  transition: transform .5s ease;
+  -o-transition: transform .5s ease;
+  border-radius: 5px;
+}
+
+.notice-item:active {
+  transform: scale(0.97);
+  -o-transform: scale(0.97);
+  background-color: var(--notice-hover);
+}

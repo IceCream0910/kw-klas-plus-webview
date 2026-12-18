@@ -1,0 +1,154 @@
+* {
+  font-family: "Wanted Sans Variable", "Wanted Sans", -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif;
+  font-display: swap;
+  -ms-user-select: none;
+  -moz-user-select: -moz-none;
+  -webkit-user-select: none;
+  -khtml-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#__next {
+  min-height: 100%;
+}
+
+html {
+  background-color: var(--background);
+}
+
+body {
+  padding: 0;
+  margin: 0;
+  color: var(--text-color);
+  background-color: var(--background);
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+}
+
+.tossface {
+  font-family: Tossface;
+  font-display: swap;
+}
+
+button {
+  padding: 10px;
+  outline: none;
+  border: none;
+  width: 100%;
+  text-align: left;
+  font-size: 16px;
+  border-radius: 15px;
+  background: transparent;
+  color: var(--text-color);
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+button:active {
+  background-color: var(--card-background);
+  transform: scale(0.98);
+}
+
+button.unclikable:active {
+  background-color: inherit;
+  transform: none;
+}
+
+
+button.icon {
+  width: fit-content;
+  padding: 0;
+  font-size: 22px;
+}
+
+button .tossface {
+  margin-right: 0.5rem;
+}
+
+button[disabled] {
+  cursor: not-allowed;
+  opacity: .6;
+}
+
+input {
+  padding: 10px;
+  outline: none;
+  border: none;
+  width: 100%;
+  font-size: 16px;
+  border-radius: 15px;
+  background-color: var(--card-background);
+  color: var(--text-color);
+  box-sizing: border-box;
+}
+
+select {
+  padding: 10px;
+  outline: none;
+  border: none;
+  width: 100%;
+  font-size: 16px;
+  border-radius: 15px;
+  background-color: var(--card-background);
+  color: var(--text-color);
+  box-sizing: border-box;
+}
+
+h4,
+h3,
+h6 {
+  color: var(--text-color);
+}
+
+h4 {
+  margin: 0;
+  font-size: 1.2rem;
+  margin-bottom: 10px;
+}
+
+h6 {
+  margin: 0;
+  font-size: 1rem;
+  margin-bottom: 5px;
+}
+
+hr {
+  border: none;
+  height: 1px;
+  opacity: 0.2;
+  color: var(--text-color);
+  background-color: var(--text-color);
+}
+
+li {
+  user-select: none;
+  list-style: none;
+  min-height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}

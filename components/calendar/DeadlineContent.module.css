@@ -1,0 +1,15 @@
+.complete {
+    color: var(--green);
+}
+
+.deadline {
+    margin-bottom: 5px;
+}
+
+.time {
+    font-size: 20px;
+}
+
+.arrow {
+    width: 15px;
+}

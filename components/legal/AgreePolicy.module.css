@@ -1,0 +1,19 @@
+.description {
+    opacity: 0.5;
+    font-size: 14px;
+}
+
+.chevron {
+    position: relative;
+    top: 2px;
+}
+
+:global(.bottom-sheet).actions {
+    padding: 0;
+    margin-bottom: 0;
+}
+
+.actions .agree {
+    background: var(--button-background);
+    height: 50px;
+}

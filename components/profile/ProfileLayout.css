@@ -1,0 +1,116 @@
+.profile-card {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: center;
+  padding: 1rem;
+  border-radius: 15px;
+  background-color: var(--card-background);
+}
+
+.profile-card h3 {
+  margin-bottom: 0.5rem;
+}
+
+.profile-card-section {
+  width: 100%;
+}
+
+.profile-favorites-content {
+  display: flow-root;
+}
+
+.profile-card-identity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20px;
+  align-items: center;
+  width: 100%;
+  padding: 0;
+  text-align: start;
+}
+
+.profile-card-identity > svg {
+  font-size: 20px;
+}
+
+.profile-card-identity-fields {
+  min-width: 0;
+  padding-top: 5px;
+  overflow-wrap: anywhere;
+}
+
+.profile-card-name,
+.profile-card-student,
+.profile-card-enrollment {
+  display: flex;
+  align-items: center;
+  min-height: 1.25em;
+  line-height: 1.25;
+}
+
+.profile-card-name {
+  margin-bottom: 5px;
+  font-size: 18px;
+}
+
+.profile-card-student {
+  flex-wrap: wrap;
+  gap: 0 5px;
+  font-size: 14px;
+}
+
+.profile-card-enrollment {
+  color: var(--text-color-transparent);
+  font-size: 12px;
+}
+
+.profile-card .profile-card-grades {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  padding-top: 15px;
+  text-align: center;
+}
+
+.profile-card-grades > div > span {
+  display: block;
+  opacity: .8;
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.profile-card-grades h3 {
+  display: grid;
+  place-items: center;
+  min-height: 1.25em;
+  line-height: 1.25;
+}
+
+.menu-item-draggable:active {
+  background-color: var(--card-background);
+  font-weight: bold;
+}
+
+.profile-menu-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.profile-menu-button>span:nth-child(2) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.profile-menu-button>span[role="button"] {
+  float: none !important;
+  flex: 0 0 20px;
+  margin-left: auto;
+}
+
+.profile-menu-heading {
+  margin-top: 30px;
+  margin-left: 10px;
+  margin-bottom: 10px;
+}

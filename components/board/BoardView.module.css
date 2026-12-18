@@ -171,3 +171,16 @@
         color: var(--file-color-dark);
     }
 }
+
+button.listItem {
+    padding-left: 0;
+}
+
+.listTitle {
+    word-break: break-all;
+}
+
+.listMeta {
+    opacity: 0.5;
+    font-size: 14px;
+}

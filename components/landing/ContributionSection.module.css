@@ -1,0 +1,8 @@
+/* IonIcon sets these properties on its outer span. */
+.icon {
+    display: flex !important;
+    width: 26px !important;
+    height: 26px !important;
+    flex-shrink: 0;
+    line-height: 0 !important;
+}

@@ -1,0 +1,71 @@
+.card {
+  position: relative;
+  background-color: var(--card-background);
+  border-radius: 20px;
+  padding: 20px 15px;
+  grid-row-end: span 1;
+  grid-column-end: span 1;
+  transition: transform .5s ease;
+  -o-transition: transform .5s ease;
+  width: 100%;
+  border-radius: 20px;
+  box-sizing: border-box;
+  padding-bottom: clamp(12px, 3vw, 20px);
+}
+
+.card:active {
+  transform: scale(0.98);
+  -o-transform: scale(0.98);
+}
+
+.card.non-anim {
+  transform: none;
+  -o-transform: none;
+}
+
+.card-title {
+  font-size: 14px;
+  opacity: 0.6;
+  margin: 0 0px 25px 5px !important;
+}
+
+.card-content {
+  margin: 5px;
+}
+
+.card span {
+  font-size: 0.9rem;
+}
+
+.card.green {
+  border: 1px solid rgb(0, 190, 102);
+}
+
+.card.blue {
+  border: 1px solid rgb(46, 118, 252);
+}
+
+.card.red {
+  border: 1px solid rgb(255, 122, 122);
+}
+
+.card.yellow {
+  border: 1px solid #ffae00;
+}
+
+.card>div {
+  line-height: 1.15;
+}
+
+.card.card-component-root {
+    border-radius: 15px;
+}
+
+.card-component-title {
+    display: flex;
+    justify-content: space-between;
+}
+
+.card-component-title > span:first-child {
+    width: 100%;
+}

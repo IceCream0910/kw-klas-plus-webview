@@ -15,7 +15,7 @@ function loadCore(name, dependencies = {}) {
 }
 
 test('system tab bar applies only to iOS build 3 and later', () => {
-  const { isNativeFeatureCompatible } = loadCore('nativeApp.js');
+  const { isNativeFeatureCompatible } = loadCore('nativeApp.ts');
   assert.equal(isNativeFeatureCompatible('systemTabBar', { platform: 'ios', version: 2 }), false);
   assert.equal(isNativeFeatureCompatible('systemTabBar', { platform: 'ios', version: 3 }), true);
   assert.equal(isNativeFeatureCompatible('systemTabBar', { platform: 'android', version: 99 }), false);
@@ -24,8 +24,8 @@ test('system tab bar applies only to iOS build 3 and later', () => {
 
 
 test('floating back reserves the header only for a supported iOS document', () => {
-  const { installFloatingBack } = loadCore('floatingBack.js', {
-    './nativeApp': loadCore('nativeApp.js')
+  const { installFloatingBack } = loadCore('floatingBack.ts', {
+    './nativeApp': loadCore('nativeApp.ts')
   });
 
   function open(userAgent, route, expectedRoute = route, mainFrame = true, width = '1040px') {

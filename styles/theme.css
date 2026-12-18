@@ -1,0 +1,60 @@
+:root {
+  --background: #fff8f7;
+  --background-transparent: rgba(255, 248, 247, 0.3);
+  --text-color: #000000;
+  --text-color-transparent: rgba(0, 0, 0, 0.45);
+  --card-background: #f5e8e87b;
+  --card-border: #e0e0e0;
+  --button-background: #ffd2d2;
+  --button-text: #c70000;
+  --button-hover: #5f170d;
+  --notice-hover: #e6e6e6;
+  --green: rgb(10, 169, 10);
+  --red: rgb(233, 93, 93);
+  --orange: rgb(232, 138, 30);
+  --blue: rgb(86, 136, 255);
+  --skeleton-base: rgba(0, 0, 0, 0.06);
+  --skeleton-mid: rgba(0, 0, 0, 0.12);
+  --skeleton-highlight: rgba(0, 0, 0, 0.18);
+  --vaul-handle-bg: lab(84.9837% .601262 -2.17986);
+  --page-gutter: 16px;
+  --page-wide: 1280px;
+  --page-balanced: 1040px;
+  --page-reading: 880px;
+  --page-modal: 720px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #211e1e;
+    --background-transparent: rgba(33, 30, 30, 0.3);
+    --text-color: rgb(224, 224, 224);
+    --text-color-transparent: rgba(224, 244, 244, 0.45);
+    --card-background: #3a343478;
+    --card-border: #464646;
+    --button-background: #72333c;
+    --button-text: #eee;
+    --button-hover: #5f170d;
+    --notice-hover: #2c2c2c;
+    --green: #9bd69b;
+    --red: rgb(255, 161, 161);
+    --orange: rgb(255, 205, 111);
+    --blue: rgb(34, 83, 172);
+    --skeleton-base: rgba(255, 255, 255, 0.07);
+    --skeleton-mid: rgba(255, 255, 255, 0.14);
+    --skeleton-highlight: rgba(255, 255, 255, 0.25);
+    --vaul-handle-bg: lab(26.8019% 1.35387 -4.68303);
+  }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --page-gutter: 24px;
+  }
+}
+
+@media (min-width: 1200px) {
+  :root {
+    --page-gutter: 32px;
+  }
+}

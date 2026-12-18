@@ -1,0 +1,39 @@
+.board-content {
+  background-color: var(--background);
+  color: var(--text-color);
+  max-width: 100dvw;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.board-content * {
+  -webkit-user-select: text;
+  user-select: text;
+  color: var(--text-color) !important;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+.board-content {
+  min-width: 0;
+  overflow-x: auto;
+  overflow-wrap: anywhere;
+}
+
+.board-content img,
+.board-content video,
+.board-content iframe {
+  height: auto;
+  max-width: 100% !important;
+}
+
+.board-content pre,
+.board-content code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.board-content table {
+  width: max-content;
+  min-width: 100%;
+}

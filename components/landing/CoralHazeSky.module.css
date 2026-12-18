@@ -1,0 +1,25 @@
+.sky {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    width: 100%;
+    aspect-ratio: 1766 / 2048;
+    background: linear-gradient(180deg, #FFEDE8, #FFC2B0, #F28C9C, #D96C8F);
+}
+
+.canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.grain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-size: 256px 256px;
+    image-rendering: pixelated;
+    mix-blend-mode: overlay;
+}

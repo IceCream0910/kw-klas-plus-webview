@@ -1,0 +1,22 @@
+:global(.settings-page) .heading {
+    margin: 10px;
+}
+
+:global(.settings-page) .separator {
+    margin: 0 10px;
+    opacity: 0.1;
+}
+
+:global(.settings-page) .note {
+    font-size: 14px;
+    opacity: 0.5;
+    margin: 5px;
+}
+
+.close {
+    position: absolute;
+}
+
+.sheet {
+    overflow: hidden;
+}
