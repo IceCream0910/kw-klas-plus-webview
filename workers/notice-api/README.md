@@ -15,10 +15,13 @@ API 명세는 [`src/main/resources/openapi.yaml`](src/main/resources/openapi.yam
 ## 빌드와 테스트
 
 ```sh
-./gradlew build    # 컴파일과 테스트
-./gradlew test     # 테스트만
-./gradlew run      # 로컬 실행
+./gradlew build           # 컴파일, 포맷 검사, 테스트
+./gradlew spotlessApply   # ktlint 포맷 적용
+./gradlew test            # 테스트만
+./gradlew run             # 로컬 실행
 ```
+
+포맷 규칙은 `.editorconfig`에 있습니다. Gradle 데몬이 이 파일을 캐시하므로 바꾼 뒤에는 `./gradlew --stop`으로 데몬을 내리고 다시 실행합니다.
 
 ## 설정
 

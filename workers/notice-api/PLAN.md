@@ -91,6 +91,7 @@ config/boards.json      게시판 설정 (+ 게시판별 조회 주기)
 | 푸시 | Firebase Admin SDK (Java) | 기존과 같음 |
 | 테스트 | kotlin-test, 저장한 HTML fixture, Ktor `testApplication` | |
 | 빌드 | Gradle (Kotlin DSL) | |
+| 포맷 | Spotless 8.12.0 + ktlint 1.8.0 (`intellij_idea`, 140자) | 규칙은 `.editorconfig`. `check`에 `spotlessCheck`가 걸려 있어 CI에서 포맷이 어긋나면 실패합니다(2026-12-18 결정) |
 
 조사 기준(2026-12-13): `english`를 제외한 게시판은 UTF-8입니다. `english`는 `<meta charset=utf-8>`을 선언하지만 실제로는 CP949로 보내므로 `boards.json`에 `"charset": "x-windows-949"`를 둡니다. 그래서 `Fetcher`는 HTTP 헤더나 `<meta>`가 아니라 게시판 설정의 `charset`으로 디코딩하고, 파서는 디코딩된 문자열을 받습니다. `archi`, `elcomm`은 게시판 표 밖의 주석·메뉴에만 CP949 바이트가 섞여 있어 UTF-8로 읽습니다. `chemng`을 제외한 게시판은 인증서 체인이 정상입니다. 컨테이너 JRE를 jlink로 줄일 때는 `x-windows-949`가 들어 있는 `jdk.charsets` 모듈을 넣습니다.
 
