@@ -19,14 +19,23 @@ import java.nio.file.Path
 import java.time.Instant
 
 object FcmErrors {
-    private val transientCodes = setOf(MessagingErrorCode.UNAVAILABLE, MessagingErrorCode.INTERNAL, MessagingErrorCode.QUOTA_EXCEEDED)
+    // 인증·설정 오류(서비스 계정 키, APNs 인증서, 프로젝트 불일치)는 메시지가 아니라 서버 설정 문제라 모든 발송에 걸린다.
+    // 영구 오류로 보면 고칠 때까지 쌓인 알림을 모두 지우게 되므로 대기열에 남긴다.
+    private val transientCodes = setOf(
+        MessagingErrorCode.UNAVAILABLE,
+        MessagingErrorCode.INTERNAL,
+        MessagingErrorCode.QUOTA_EXCEEDED,
+        MessagingErrorCode.SENDER_ID_MISMATCH,
+        MessagingErrorCode.THIRD_PARTY_AUTH_ERROR,
+    )
+    private val transientStatuses = setOf(401, 403, 429)
 
     fun classify(code: MessagingErrorCode?, httpStatus: Int?): PushResult {
         val reason = listOfNotNull(code?.name, httpStatus?.let { "HTTP $it" }).joinToString(" ").ifEmpty { "알 수 없는 오류" }
         val transient = when {
             code != null -> code in transientCodes
             httpStatus == null -> true
-            else -> httpStatus == 429 || httpStatus >= 500
+            else -> httpStatus in transientStatuses || httpStatus >= 500
         }
         return if (transient) PushResult.Transient(reason) else PushResult.Permanent(reason)
     }

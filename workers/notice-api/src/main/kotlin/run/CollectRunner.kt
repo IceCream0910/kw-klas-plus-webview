@@ -80,7 +80,11 @@ class CollectRunner(
 
         for (board in due) {
             val previous = db.read { boards.get(it, board.boardId) } ?: BoardState(board.boardId)
-            val excludeIds = Overlap.excludeIds(board, succeeded) { ids -> db.read { notices.ids(it, ids) } } ?: continue
+            val excludeIds = Overlap.excludeIds(board, succeeded) { ids -> db.read { notices.ids(it, ids) } }
+            if (excludeIds == null) {
+                defer(board, previous, now, blockers = board.excludeIdsFrom.filterNot { it in succeeded })
+                continue
+            }
             val isBaseline = previous.baselineAt == null
 
             val fetched = try {
@@ -88,7 +92,7 @@ class CollectRunner(
                     pages.fetchPage(board, page)
                 }
             } catch (e: FetchException) {
-                recordFailure(board, previous, now, e.status, e.message ?: "조회 실패")
+                recordFailure(board, previous, now, e.status, e.message ?: "조회 실패", notable = e.isNotable)
                 continue
             }
             val known = db.read { notices.find(it, board.boardId, fetched.map { n -> n.id }) }.mapValues { it.value.notice }
@@ -172,7 +176,7 @@ class CollectRunner(
             val listed = try {
                 pages.fetchPage(board, step.page, step.category)
             } catch (e: FetchException) {
-                recordFailure(board, state, now, e.status, "backfill ${step.key}: ${e.message ?: "조회 실패"}")
+                recordFailure(board, state, now, e.status, "backfill ${step.key}: ${e.message ?: "조회 실패"}", notable = e.isNotable)
                 continue
             }
             val excludeIds = if (board.excludeIdsFrom.isEmpty()) emptySet() else db.read { notices.ids(it, board.excludeIdsFrom.toSet()) }
@@ -212,6 +216,18 @@ class CollectRunner(
         return notice.copy(title = title)
     }
 
+    // 학과 게시판이 실패한 실행에서는 aicon 목록의 학과 글을 거를 수 없어 조회하지 않는다.
+    // 매분 다시 시도하지 않도록 학과 게시판의 다음 조회 시각까지 미루고, 계속 미뤄지면 알 수 있게 실패로 센다.
+    private suspend fun defer(board: Board, previous: BoardState, now: Instant, blockers: List<String>) {
+        val states = db.read { boards.all(it) }
+        val nextPollAt = blockers.mapNotNull { states[it]?.nextPollAt }.minOrNull()?.let { maxOf(it, now) }
+            ?: (now + board.pollInterval.toJavaDuration())
+        val names = blockers.joinToString { id -> config.boards.firstOrNull { it.boardId == id }?.let { "${it.name}($id)" } ?: id }
+        recordFailure(board, previous, now, status = null, reason = "학과 게시판 ${names}이 실패해 조회를 미뤘습니다", nextPollAt = nextPollAt)
+    }
+
+    private val FetchException.isNotable: Boolean get() = this is ParseException || (status != null && status >= 400)
+
     private suspend fun recordFailure(
         board: Board,
         previous: BoardState,
@@ -219,11 +235,12 @@ class CollectRunner(
         status: Int?,
         reason: String,
         notable: Boolean = status != null && status >= 400,
+        nextPollAt: Instant? = null,
     ) {
         val failures = previous.consecutiveFailures + 1
         val alert = !previous.failureAlerted && (notable || failures >= ALERT_AFTER_FAILURES)
         if (alert) alerter.warn("${board.name}(${board.boardId}) 조회 실패 ${failures}회 연속: $reason")
-        val nextPollAt = now + Backoff.delayAfter(failures, board.pollInterval).toJavaDuration()
+        val nextPollAt = nextPollAt ?: (now + Backoff.delayAfter(failures, board.pollInterval).toJavaDuration())
         db.transaction { conn ->
             boards.save(
                 conn,

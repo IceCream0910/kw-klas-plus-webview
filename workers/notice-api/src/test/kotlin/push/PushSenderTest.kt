@@ -52,9 +52,17 @@ class PushSenderTest {
     }
 
     @Test
+    fun `인증·설정 오류는 모든 발송에 걸리는 문제라 대기열을 지우지 않도록 일시적 오류로 본다`() {
+        assertIs<PushResult.Transient>(FcmErrors.classify(null, httpStatus = 401))
+        assertIs<PushResult.Transient>(FcmErrors.classify(null, httpStatus = 403))
+        assertIs<PushResult.Transient>(FcmErrors.classify(MessagingErrorCode.SENDER_ID_MISMATCH, httpStatus = 403))
+        assertIs<PushResult.Transient>(FcmErrors.classify(MessagingErrorCode.THIRD_PARTY_AUTH_ERROR, httpStatus = 401))
+    }
+
+    @Test
     fun `그 밖의 오류는 영구 오류다`() {
         assertIs<PushResult.Permanent>(FcmErrors.classify(MessagingErrorCode.INVALID_ARGUMENT, httpStatus = 400))
-        assertIs<PushResult.Permanent>(FcmErrors.classify(MessagingErrorCode.SENDER_ID_MISMATCH, httpStatus = 403))
-        assertIs<PushResult.Permanent>(FcmErrors.classify(null, httpStatus = 401))
+        assertIs<PushResult.Permanent>(FcmErrors.classify(null, httpStatus = 400))
+        assertIs<PushResult.Permanent>(FcmErrors.classify(null, httpStatus = 404))
     }
 }

@@ -204,17 +204,43 @@ class CollectRunnerTest {
     }
 
     @Test
-    fun `학과 게시판 하나가 실패하면 aicon은 조회도 상태 갱신도 하지 않는다`() {
+    fun `학과 게시판 하나가 실패하면 aicon은 조회하지 않고 그 학과 게시판의 다음 조회 시각까지 미룬다`() {
         baseline()
         forget("aicon", "3616")
-        val aiconBefore = boardState("aicon")
         http.routes[config.board("cs").pageUrl(1)] = FetchResult.Failure(503, "HTTP 503")
         clock.now = clock.now.plusSeconds(60 * 60)
         run(allDue = false)
         assertTrue(http.requested.none { it.startsWith(config.board("aicon").url) })
-        assertEquals(aiconBefore, boardState("aicon"))
         assertEquals(emptyList(), sender.sent)
         assertEquals(1, boardState("cs").consecutiveFailures)
+        assertEquals(1, boardState("aicon").consecutiveFailures)
+        assertEquals(boardState("cs").nextPollAt, boardState("aicon").nextPollAt)
+        assertEquals(1, db.read { stats.snapshot(it) }.boards.getValue("aicon").failures)
+
+        val jittersBefore = jitters
+        clock.now = clock.now.plusSeconds(60)
+        run(allDue = false)
+        assertEquals(jittersBefore, jitters)
+    }
+
+    @Test
+    fun `학과 게시판 실패로 aicon을 3번 연속 미루면 한 번 경고하고 학과 게시판이 회복되면 함께 조회한다`() {
+        baseline()
+        forget("aicon", "3616")
+        val cs = config.board("cs")
+        http.routes[cs.pageUrl(1)] = FetchResult.Failure(503, "HTTP 503")
+        clock.now = clock.now.plusSeconds(60 * 60)
+        repeat(4) {
+            run(allDue = false)
+            clock.now = maxOf(clock.now, boardState("aicon").nextPollAt!!)
+        }
+        assertEquals(4, boardState("aicon").consecutiveFailures)
+        assertEquals(1, alerter.warnings.count { "인공지능융합대학" in it && "소프트웨어학부" in it }, "${alerter.warnings}")
+
+        http.routes[cs.pageUrl(1)] = fixture(cs, "cs/page1.html")
+        run(allDue = false)
+        assertEquals(0, boardState("aicon").consecutiveFailures)
+        assertEquals(listOf("notice-aicon"), sender.sent.map { it.target })
     }
 
     @Test
@@ -420,6 +446,51 @@ class CollectRunnerTest {
     }
 
     @Test
+    fun `파싱 중 예외가 나면 그 게시판만 실패로 기록하고 나머지 게시판 조회와 발송을 이어 간다`() {
+        baseline()
+        forget("aicon", "3616")
+        val kw = config.board("kw")
+        http.routes[kw.pageUrl(1)] = FetchResult.Success(
+            """
+            <div class="board-list-box"><ul>
+              <li class=""><div class="board-text">
+                <a href="/ko/life/notice.jsp?BoardMode=view&DUID=99999"><strong class='category'>[일반]</strong> 날짜가 깨진 글</a>
+                <p class="info">작성일 2026-13-45 | 수정일 2026-13-45 | 담당</p></div></li>
+            </ul></div>
+            """.trimIndent(),
+        )
+        run()
+        assertEquals(1, boardState("kw").consecutiveFailures)
+        assertEquals(clock.now.plusSeconds(10 * 60), boardState("kw").nextPollAt)
+        assertTrue(alerter.warnings.any { "전체 공지" in it && "파싱" in it }, "${alerter.warnings}")
+        assertEquals(listOf("notice-aicon"), sender.sent.map { it.target })
+        assertEquals(clock.now, recorder.lastRun)
+
+        http.requested.clear()
+        clock.now = clock.now.plusSeconds(60)
+        run(allDue = false)
+        assertTrue("kw" !in requestedBoards())
+    }
+
+    @Test
+    fun `backfill 중 파싱 예외가 나면 그 게시판만 실패로 기록하고 backfill을 미룬다`() {
+        backfillPagesPerRun = 5
+        val ce = config.board("ce")
+        http.routes[ce.pageUrl(4)] = FetchResult.Success(
+            """<table><tbody><tr><td class="w_cell">1</td><td><a href="?admin_mode=read&no=1">글</a></td>""" +
+                """<td class="w_date">2026.12.01</td><td class="w_cell">3</td></tr></tbody></table>""",
+        )
+        repeat(20) {
+            run(allDue = false)
+            clock.now = clock.now.plusSeconds(60)
+        }
+        assertEquals(1, boardState("ce").consecutiveFailures)
+        assertEquals(1, http.requested.count { it == ce.pageUrl(4) })
+        assertTrue(alerter.warnings.any { "컴퓨터정보공학부" in it && "파싱" in it }, "${alerter.warnings}")
+        assertTrue(boardState("ce").backfillCursor != collect.Backfill.DONE)
+    }
+
+    @Test
     fun `backfill 중 조회에 실패하면 그 게시판 backoff가 끝날 때까지 backfill도 미룬다`() {
         backfillPagesPerRun = 5
         val ce = config.board("ce")
@@ -471,8 +542,8 @@ class CollectRunnerTest {
         repeat(3) { i ->
             makeAllDue()
             run()
-            val ce = alerter.warnings.count { "컴퓨터정보공학부" in it }
-            val cs = alerter.warnings.count { "소프트웨어학부" in it }
+            val ce = alerter.warnings.count { it.startsWith("컴퓨터정보공학부(ce)") }
+            val cs = alerter.warnings.count { it.startsWith("소프트웨어학부(cs)") }
             assertEquals(1, ce, "run $i")
             assertEquals(if (i == 2) 1 else 0, cs, "run $i")
         }
