@@ -1,10 +1,12 @@
-# kw-klas-plus-notice
+# 공지 알림 서버 (notice-api)
 
-광운대학교 전체 공지와 학과·단과대학 공지를 주기적으로 조회해 SQLite에 쌓고, 새 글이 올라오면 FCM 토픽으로 [KLAS+](https://github.com/IceCream0910/kw-klas-plus) 앱에 푸시 알림을 보내며, 쌓은 공지를 REST API(`/v1/boards`, `/v1/notices`, `/v1/notices/search`, `/health`)로 제공하는 서버입니다. 제목에 키워드가 들어간 새 글을 따로 알리는 키워드 알림도 보내며, 키워드는 `POST /v1/keywords`로 등록합니다.
+광운대학교 전체 공지와 학과·단과대학 공지를 주기적으로 조회해 SQLite에 쌓고, 새 글이 올라오면 FCM 토픽으로 [KLAS+](https://github.com/kw-service/kw-klas-plus) 앱에 푸시 알림을 보내며, 쌓은 공지를 REST API(`/v1/boards`, `/v1/notices`, `/v1/notices/search`, `/health`)로 제공하는 서버입니다. 제목에 키워드가 들어간 새 글을 따로 알리는 키워드 알림도 보내며, 키워드는 `POST /v1/keywords`로 등록합니다.
+
+웹뷰 저장소의 `workers/` 아래에 있지만 Cloudflare Worker가 아닙니다. 국내 VPS에 Docker로 배포하는 Kotlin(JVM) 서버이고 Next.js 빌드와 npm workspace와는 따로 빌드합니다. 아래 명령은 모두 이 폴더(`workers/notice-api`)에서 실행합니다. 2026-12-19에 `lmmh202/kw-klas-plus-notice`에서 커밋 이력과 함께 옮겨 왔습니다.
 
 API 명세는 [`src/main/resources/openapi.yaml`](src/main/resources/openapi.yaml)(OpenAPI 3.1)에 있습니다. `API_DOCS=true`로 실행하면 `/docs`에서 Swagger UI로 볼 수 있습니다.
 
-- 기능 제안: [IceCream0910/kw-klas-plus#133](https://github.com/IceCream0910/kw-klas-plus/issues/133)
+- 기능 제안: [kw-klas-plus#133](https://github.com/kw-service/kw-klas-plus/issues/133)
 - 구조와 설계 결정, 남은 일: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - 작업 규칙: [`AGENTS.md`](AGENTS.md)
 
@@ -45,7 +47,7 @@ FCM 서비스 계정 키, Discord webhook URL, 상태 파일은 커밋하지 않
 
 ## 배포 명세
 
-배포 환경(CI/CD, 리버스 프록시, 도메인, 비밀 전달)은 운영하는 쪽에서 정합니다. 이 저장소는 이미지와 아래 실행 명세만 제공합니다.
+배포 환경(CI/CD, 리버스 프록시, 도메인, 비밀 전달)은 운영하는 쪽에서 정합니다. 이 폴더는 이미지와 아래 실행 명세만 제공합니다.
 
 ```sh
 docker build -t kw-klas-plus-notice .

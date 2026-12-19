@@ -1,17 +1,27 @@
-name: CI
+name: notice-api
 
 on:
   pull_request:
     branches: [main]
+    paths:
+      - 'workers/notice-api/**'
+      - '.github/workflows/notice-api.yml'
   push:
     branches: [main]
+    paths:
+      - 'workers/notice-api/**'
+      - '.github/workflows/notice-api.yml'
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: notice-api-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    working-directory: workers/notice-api
 
 jobs:
   build:
@@ -39,5 +49,5 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: test-reports
-          path: build/reports/tests/
+          name: notice-api-test-reports
+          path: workers/notice-api/build/reports/tests/

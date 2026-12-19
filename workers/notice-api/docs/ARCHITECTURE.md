@@ -1,6 +1,6 @@
-# kw-klas-plus-notice 아키텍처
+# 공지 알림 서버(notice-api) 아키텍처
 
-광운대학교 공지를 모아 KLAS+ 앱에 푸시 알림으로 보내고 모은 공지를 API로 제공하는 서버입니다. 이 문서에는 서버가 어떻게 동작하는지와 왜 그렇게 정했는지를 적습니다. 빌드·설정·배포 방법은 [README](../README.md)에, API 응답 모델은 [`openapi.yaml`](../src/main/resources/openapi.yaml)에 있습니다.
+광운대학교 공지를 모아 KLAS+ 앱에 푸시 알림으로 보내고 모은 공지를 API로 제공하는 서버입니다. 웹뷰 저장소 [kw-klas-plus-web](https://github.com/kw-service/kw-klas-plus-web)의 `workers/notice-api` 폴더에 있습니다. 이 문서에는 서버가 어떻게 동작하는지와 왜 그렇게 정했는지를 적습니다. 빌드·설정·배포 방법은 [README](../README.md)에, API 응답 모델은 [`openapi.yaml`](../src/main/resources/openapi.yaml)에 있습니다.
 
 - 기능 제안과 메인테이너 논의: [kw-klas-plus#133](https://github.com/kw-service/kw-klas-plus/issues/133)
 - 앱과의 계약(토픽, payload, 앱 동작): kw-klas-plus [ADR-018](https://github.com/kw-service/kw-klas-plus/pull/138)
@@ -298,8 +298,8 @@ SQLite 파일 하나(`/data/notice.db`)를 WAL 모드로 씁니다. 테이블이
 - **경고(Discord)**: 조회 실패(위 [실패 처리](#실패-처리)), 매핑에 없는 카테고리, FCM 발송 실패, DB 열기 실패. `DISCORD_WEBHOOK_URL`이 없으면 로그만 남깁니다. 메시지는 2000자에서 자르고 멘션을 막으며 webhook 주소는 로그에 남기지 않습니다.
 - **하루 요약**: 오전 9시 이후 첫 실행에서 새 글·수정·키워드 발송 수, 대기열 길이, 실패가 있었던 게시판, backfill 진행 중인 게시판, 등록 키워드 수와 상한을 보냅니다.
 - **상태 확인**: 실행이 끝날 때마다 `/data/last-run`에 시각을 남깁니다. 이미지의 `HEALTHCHECK`와 `GET /health` 모두 45분을 기준으로 봅니다. 이것은 루프가 살아 있는지만 보며 게시판 실패는 경고와 하루 요약으로 봅니다.
-- **로그와 비밀**: 로그와 Discord에는 공지 제목과 URL만 남기고 키, 토큰, webhook 주소는 남기지 않습니다. FCM 서비스 계정 키, webhook URL, DB 파일은 저장소에 넣지 않습니다.
-- **배포**: 메인테이너가 운영하는 국내 리전 VPS에 배포합니다. 스포츠융합과학과(`sports`)가 해외 IP를 막기 때문에 국내 IP가 필요합니다. CI/CD, 리버스 프록시, 도메인은 메인테이너가 기존 인프라에 맞춰 정하고 이 저장소는 `Dockerfile`과 실행 명세만 제공합니다([README 「배포 명세」](../README.md#배포-명세)).
+- **로그와 비밀**: 로그와 Discord에는 공지 제목과 URL만 남기고 키, 토큰, webhook 주소는 남기지 않습니다. FCM 서비스 계정 키, webhook URL, DB 파일은 git에 넣지 않습니다.
+- **배포**: 메인테이너가 운영하는 국내 리전 VPS에 배포합니다. 스포츠융합과학과(`sports`)가 해외 IP를 막기 때문에 국내 IP가 필요합니다. CI/CD, 리버스 프록시, 도메인은 메인테이너가 기존 인프라에 맞춰 정하고 이 폴더는 `Dockerfile`과 실행 명세만 제공합니다([README 「배포 명세」](../README.md#배포-명세)).
 - **`sports` 연결**: 국내 VPS 첫 배포에서 연결되는지 확인합니다. 국내 클라우드 IP도 막혀 있으면 `boards.json`에서 다시 빼고, `BoardConfigTest`·`AppConfigTest`의 게시판 수 기대값을 28에서 27로 먼저 바꿉니다.
 - **`chemng` 인증서**: 이 서버는 중간 인증서를 보내지 않지만 JDK 21 `HttpClient`(로컬, Temurin 21 JRE 컨테이너)에서는 열렸습니다. 운영 환경에서 열리지 않으면 `-Dcom.sun.security.enableAIAcaIssuers=true`를 켜거나 중간 인증서를 truststore에 넣습니다. 인증서 검증은 끄지 않습니다.
 - **문자셋**: 컨테이너 JRE를 jlink로 줄일 때는 `english`가 쓰는 `x-windows-949`가 들어 있는 `jdk.charsets` 모듈을 넣어야 합니다.
@@ -356,15 +356,14 @@ SQLite 파일 하나(`/data/notice.db`)를 WAL 모드로 씁니다. 테이블이
 
 | 항목 | 상태 |
 |---|---|
-| 웹뷰 저장소로 옮기는 시점과 모노레포 안 폴더 위치 | 이력을 보존해 `kw-klas-plus-webview`의 하위 폴더로 옮기는 방식에는 동의했습니다(2026-12-16). 구현을 마치고 옮길 수 있게 되면 알리고 정합니다 |
 | 웹뷰 통합 검색에서 서버 검색 API를 쓸지, 학교 사이트 검색을 유지할지, 둘을 합칠지 | 웹뷰 구현 단계(M8)에서 따로 논의합니다. 서버는 그 전까지 검색 API만 제공합니다 |
 | 앱 쪽 결정: 설정 화면을 여는 Bridge 메서드 이름, 기기당 키워드 수 상한, 첫 기본 구독을 켜는 시점 | ADR-018 「정하지 않은 것」에 제안과 함께 남겼습니다. 앱·웹 구현 전에 메인테이너 리뷰로 정합니다 |
 
 ### 남은 단계
 
-M0~M5(저장소 골격, 파서, 판정과 발송, OCI dry-run, DB와 조회 API, 수정 감지와 backfill)는 마쳤습니다. 진행 기록은 git 이력의 `PLAN.md`에 있습니다.
+M0~M6(저장소 골격, 파서, 판정과 발송, OCI dry-run, DB와 조회 API, 수정 감지와 backfill, 웹뷰 저장소로 옮기기)는 마쳤습니다. 진행 기록은 git 이력의 `PLAN.md`에 있습니다.
 
-- **M6. 웹뷰 저장소로 옮기기**: 커밋 이력을 보존해 `kw-klas-plus-webview`의 하위 폴더로 옮깁니다(예: `git filter-repo --to-subdirectory-filter`로 경로를 바꾼 뒤 병합). 옮긴 뒤에는 CI(`ci.yml`)의 `paths` 필터와 `working-directory`를 그 폴더에 맞춥니다.
+- M6에서는 `lmmh202/kw-klas-plus-notice`의 커밋 이력을 `git filter-repo --to-subdirectory-filter`로 `workers/notice-api` 아래 경로로 바꾼 뒤 웹뷰 저장소에 병합했습니다(2026-12-19). 폴더 위치는 메인테이너와 이야기해 정했습니다. CI는 루트의 `.github/workflows/notice-api.yml`로 옮겨 이 폴더가 바뀔 때만 돌게 했습니다.
 - **M7. 국내 VPS 배포와 dry-run**: 메인테이너가 기존 인프라에 맞춰 배포하고, 프록시에 `POST /v1/keywords` 요청 제한을 둡니다. 첫 배포는 새 DB로 시작해 `chemng` 인증서와 `sports` 연결을 확인합니다. 그 뒤 `DRY_RUN=true`로 2주 넘게 운영하며 아래를 봅니다. 조회 주기, 보관 기간, backfill 깊이는 이 결과로 조정합니다.
   - 오탐(옛 글을 새 글로 판정)과 누락, 작성일 가드에 걸린 글(예약 게시처럼 늦게 보이는 글이 있는지)
   - 하루 요약의 수정 발송 수(수정 알림 기본값을 다시 볼지)
