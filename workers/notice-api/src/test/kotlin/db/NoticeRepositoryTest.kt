@@ -164,6 +164,20 @@ class NoticeRepositoryTest {
     }
 
     @Test
+    fun `이번에 고정으로 보이지 않은 그 게시판 글의 고정 표시를 내린다`() {
+        save(
+            notice("kw", "1", "2026-12-01", pinned = true),
+            notice("kw", "2", "2026-12-02", pinned = true),
+            notice("kw", "3", "2026-12-03"),
+            notice("ce", "9", "2026-12-04", pinned = true),
+        )
+        db.transaction { repo.unpinExcept(it, "kw", setOf("2")) }
+        val kw = db.read { repo.find(it, "kw", listOf("1", "2", "3")) }.mapValues { it.value.notice.isPinned }
+        assertEquals(mapOf("1" to false, "2" to true, "3" to false), kw)
+        assertEquals(true, db.read { repo.find(it, "ce", listOf("9")) }.getValue("9").notice.isPinned)
+    }
+
+    @Test
     fun `게시판별 글 ID 집합을 돌려준다`() {
         save(notice("ce", "1", "2026-12-15"), notice("cs", "2", "2026-12-15"), notice("ic", "3", "2026-12-15"))
         assertEquals(setOf("1", "2"), db.read { repo.ids(it, setOf("ce", "cs")) })

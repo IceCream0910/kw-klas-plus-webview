@@ -118,6 +118,11 @@ class CollectRunner(
             val toStore = changes.toStore.map { notice -> titled[notice.id] ?: keepFetchedTitle(board, notice, known[notice.id]) }
             db.transaction { conn ->
                 notices.upsert(conn, toStore, now)
+                // 고정 글은 일반 글보다 앞에 나오므로, 읽은 페이지에 일반 글이 있어야 고정 글을 모두 본 것이다.
+                // 고정 글이 페이지 칸을 차지하는 게시판은 고정 글이 많으면 다음 페이지로 넘어간다.
+                if (fetched.any { !it.isPinned }) {
+                    notices.unpinExcept(conn, board.boardId, toStore.filter { it.isPinned }.map { it.id }.toSet())
+                }
                 fresh.forEach { outbox.add(conn, board.boardId, it.id, NoticeEvent.NEW, now) }
                 val registered = if (fresh.isEmpty()) emptyList() else keywordStore.all(conn)
                 fresh.forEach { notice ->

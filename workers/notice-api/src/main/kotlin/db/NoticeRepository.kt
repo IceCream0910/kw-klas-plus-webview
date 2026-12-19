@@ -80,6 +80,15 @@ class NoticeRepository {
         }
     }
 
+    // 고정이 풀린 옛 글은 증분 수집이 읽는 앞쪽 페이지에 다시 나오지 않아 upsert로는 고정 표시가 내려가지 않는다.
+    fun unpinExcept(conn: Connection, boardId: String, pinnedIds: Set<String>) {
+        val keep = if (pinnedIds.isEmpty()) "" else " AND notice_id NOT IN (${placeholders(pinnedIds.size)})"
+        conn.prepareStatement("UPDATE notices SET is_pinned = 0 WHERE board_id = ? AND is_pinned = 1$keep").use { st ->
+            st.bind(listOf(boardId) + pinnedIds)
+            st.executeUpdate()
+        }
+    }
+
     fun ids(conn: Connection, boardIds: Set<String>): Set<String> {
         if (boardIds.isEmpty()) return emptySet()
         return conn.prepareStatement("SELECT notice_id FROM notices WHERE board_id IN (${placeholders(boardIds.size)})").use { st ->

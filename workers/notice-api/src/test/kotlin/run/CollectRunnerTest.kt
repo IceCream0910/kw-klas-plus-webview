@@ -367,6 +367,87 @@ class CollectRunnerTest {
         assertTrue("99001" in stored("kw"))
     }
 
+    private fun storeUnlistedPinned(id: String) {
+        val pinned = Notice(
+            "kw",
+            id,
+            "고정이 풀린 공지",
+            "https://www.kw.ac.kr/ko/life/notice.jsp?BoardMode=view&DUID=$id",
+            LocalDate.of(2026, 9, 1),
+            isPinned = true,
+            category = "일반",
+            modifiedAt = LocalDate.of(2026, 9, 1),
+        )
+        db.transaction { notices.upsert(it, listOf(pinned), clock.now) }
+    }
+
+    @Test
+    fun `목록에서 더 고정으로 보이지 않는 글은 고정 표시를 내리고 계속 고정인 글은 그대로 둔다`() {
+        baseline()
+        assertTrue(storedNotice("kw", "52442").isPinned)
+        storeUnlistedPinned("30000")
+        run()
+        assertEquals(false, storedNotice("kw", "30000").isPinned)
+        assertEquals(true, storedNotice("kw", "52442").isPinned)
+        assertEquals(emptyList(), sender.sent)
+    }
+
+    @Test
+    fun `읽은 페이지가 모두 고정 글이면 뒤쪽 페이지에 고정 글이 더 있을 수 있어 고정 표시를 바꾸지 않는다`() {
+        baseline()
+        val ic = config.board("ic")
+        val pinned = storedNotice("ic", db.read { notices.ids(it, setOf("ic")) }.first()).copy(id = "99999", isPinned = true)
+        db.transaction { notices.upsert(it, listOf(pinned), clock.now) }
+        run()
+        assertTrue(http.requested.any { it == ic.pageUrl(2) })
+        assertEquals(true, storedNotice("ic", "99999").isPinned)
+    }
+
+    private fun typeBRow(id: String, title: String, date: String, pinned: Boolean) =
+        "<tr><td class=\"w_cell\">" + (if (pinned) "<img src=\"../img/common/ico_nt.gif\">" else id) + "</td>" +
+            "<td class=\"subject\"><a href=\"/department_office/lecture.php?admin_mode=read&no=$id&site_type=4\">$title</a></td>" +
+            "<td class=\"w_date\">$date</td><td class=\"w_cell\">10</td></tr>"
+
+    @Test
+    fun `고정 글이 3페이지까지 이어져도 3페이지에 일반 글이 있으면 고정 표시를 내린다`() {
+        val ic = config.board("ic")
+        http.routes[ic.pageUrl(3)] = FetchResult.Success(
+            "<table><tbody>" +
+                typeBRow("3401", "3페이지 고정 글 1", "2026-03-02", pinned = true) +
+                typeBRow("3400", "3페이지 고정 글 2", "2026-03-01", pinned = true) +
+                typeBRow("3390", "일반 글 1", "2026-02-20", pinned = false) +
+                typeBRow("3389", "일반 글 2", "2026-02-19", pinned = false) +
+                typeBRow("3388", "일반 글 3", "2026-02-18", pinned = false) +
+                "</tbody></table>",
+        )
+        baseline()
+        val pinnedOnPages = db.read { notices.ids(it, setOf("ic")) }.filter { storedNotice("ic", it).isPinned }.toSet()
+        assertTrue(pinnedOnPages.containsAll(setOf("3401", "3400", "3446")), "$pinnedOnPages")
+        val unlisted = storedNotice("ic", "3401").copy(id = "99999")
+        db.transaction { notices.upsert(it, listOf(unlisted), clock.now) }
+
+        run()
+        assertTrue(http.requested.any { it == ic.pageUrl(3) })
+        assertEquals(false, storedNotice("ic", "99999").isPinned)
+        assertTrue(pinnedOnPages.all { storedNotice("ic", it).isPinned })
+        assertEquals(false, storedNotice("ic", "3390").isPinned)
+        assertEquals(emptyList(), sender.sent)
+    }
+
+    @Test
+    fun `조회에 실패하거나 파싱 결과가 0건이면 고정 표시를 바꾸지 않는다`() {
+        baseline()
+        storeUnlistedPinned("30000")
+        val kw = config.board("kw")
+        http.routes[kw.pageUrl(1)] = FetchResult.Failure(503, "HTTP 503")
+        run()
+        assertEquals(true, storedNotice("kw", "30000").isPinned)
+
+        http.routes[kw.pageUrl(1)] = FetchResult.Success("<html><body>점검 중</body></html>")
+        run()
+        assertEquals(true, storedNotice("kw", "30000").isPinned)
+    }
+
     @Test
     fun `학과 게시판은 제목이 바뀌어도 DB만 갱신하고 알리지 않는다`() {
         baseline()
