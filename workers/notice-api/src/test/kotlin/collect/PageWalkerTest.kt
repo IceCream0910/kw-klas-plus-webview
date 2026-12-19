@@ -24,7 +24,7 @@ class PageWalkerTest {
         pages: Map<Int, List<Notice>>,
         stored: List<Notice>?,
         target: Board = board,
-        excluded: Set<String> = emptySet(),
+        seenElsewhere: Set<String> = emptySet(),
     ): Pair<List<String>, List<Int>> {
         val requested = mutableListOf<Int>()
         val lookups = mutableListOf<List<String>>()
@@ -33,7 +33,7 @@ class PageWalkerTest {
             walker.collect(
                 target,
                 isBaseline = stored == null,
-                excluded = excluded,
+                seenElsewhere = seenElsewhere,
                 stored = { ids ->
                     lookups += ids
                     byId.filterKeys { it in ids }
@@ -93,8 +93,8 @@ class PageWalkerTest {
     }
 
     @Test
-    fun `제외할 학과 글도 아는 글로 보고 멈춘다`() {
-        assertEquals(listOf(1), walk(pages, known("other"), excluded = setOf("9")).second)
+    fun `다른 게시판에서 이미 본 글도 아는 글로 보고 멈춘다`() {
+        assertEquals(listOf(1), walk(pages, known("other"), seenElsewhere = setOf("9")).second)
     }
 
     @Test

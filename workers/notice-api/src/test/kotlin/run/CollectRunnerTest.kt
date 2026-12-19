@@ -193,6 +193,53 @@ class CollectRunnerTest {
     }
 
     @Test
+    fun `aicon 페이지의 학과 글이 이번 실행에서 처음 받은 글이면 멈추지 않고 다음 페이지까지 읽는다`() {
+        baseline()
+        val aicon = config.boards.first { it.boardId == "aicon" }
+        val departments = aicon.excludeIdsFrom
+        // aicon 1페이지는 고정 글 5건과 일반 글 5건이다. 일반 글을 모두 이번에 처음 올라온 글로 만든다.
+        val page1 = listOf("3603", "3599", "3597", "3596", "3594")
+        val page2 = listOf("3593", "3592", "3573", "3572", "3571", "3570", "3564", "3556", "3555", "3552")
+        val target = page2.first { it in stored("aicon") }
+        (departments + "aicon").forEach { forget(it, *page1.toTypedArray()) }
+        forget("aicon", target)
+        http.requested.clear()
+
+        run()
+        assertTrue(page1.any { id -> departments.any { id in stored(it) } }, "1페이지에 이번에 받은 학과 글이 있어야 한다")
+        assertTrue(aicon.pageUrl(2) in http.requested)
+        assertTrue(target in stored("aicon"))
+    }
+
+    @Test
+    fun `aicon이 미뤄진 사이 다른 학과 게시판이 먼저 받은 글에서도 멈추지 않고 다음 페이지까지 읽는다`() {
+        baseline()
+        val aicon = config.boards.first { it.boardId == "aicon" }
+        val cs = config.board("cs")
+        val departments = aicon.excludeIdsFrom
+        val page1 = listOf("3603", "3599", "3597", "3596", "3594")
+        val page2 = listOf("3593", "3592", "3573", "3572", "3571", "3570", "3564", "3556", "3555", "3552")
+        val target = page2.first { it in stored("aicon") }
+        (departments + "aicon").forEach { forget(it, *page1.toTypedArray()) }
+        forget("aicon", target)
+
+        // T=60m: cs만 실패해 aicon이 미뤄지고, 다른 학과 게시판은 1페이지 학과 글을 먼저 저장한다.
+        http.routes[cs.pageUrl(1)] = FetchResult.Failure(503, "HTTP 503")
+        clock.now = clock.now.plusSeconds(60 * 60)
+        run(allDue = false)
+        assertTrue(page1.any { id -> (departments - "cs").any { id in stored(it) } }, "미뤄진 사이 다른 학과 게시판이 받은 글이 있어야 한다")
+        assertTrue(target !in stored("aicon"))
+
+        // T=120m: cs가 회복되어 aicon이 조회된다.
+        http.routes[cs.pageUrl(1)] = fixture(cs, "cs/page1.html")
+        http.requested.clear()
+        clock.now = clock.now.plusSeconds(60 * 60)
+        run(allDue = false)
+        assertTrue(aicon.pageUrl(2) in http.requested)
+        assertTrue(target in stored("aicon"))
+    }
+
+    @Test
     fun `aicon 자체 글은 aicon 토픽으로 보낸다`() {
         baseline()
         forget("aicon", "3616")
@@ -548,6 +595,62 @@ class CollectRunnerTest {
         clock.now = clock.now.plusSeconds(10 * 60)
         run(allDue = false)
         assertEquals(1, jitters)
+    }
+
+    @Test
+    fun `시각이 된 게시판이 없어도 대기열에 남은 알림은 다시 보낸다`() {
+        baseline()
+        forget("kw", "53845")
+        sender.resultFor = { PushResult.Transient("UNAVAILABLE") }
+        run()
+        assertEquals(1, pending().size)
+
+        sender.resultFor = { PushResult.Sent }
+        http.requested.clear()
+        jitters = 0
+        clock.now = clock.now.plusSeconds(60)
+        run(allDue = false)
+        assertEquals(listOf("notice-kw-general"), sender.sent.map { it.target })
+        assertEquals(emptyList(), pending())
+        assertEquals(emptyList(), http.requested)
+        assertEquals(0, jitters)
+    }
+
+    @Test
+    fun `시각이 된 게시판이 없어도 날이 바뀌면 보관 정리를 하고 오전 9시 이후면 하루 요약을 보낸다`() {
+        val old = Notice("ce", "old", "옛 글", "https://ce.kw.ac.kr/old", LocalDate.of(2025, 1, 1), isPinned = false)
+        clock.now = kst(2026, 12, 13, 23, 58)
+        run()
+        db.transaction { notices.upsert(it, listOf(old), clock.now.minus(Duration.ofDays(400))) }
+
+        http.requested.clear()
+        clock.now = kst(2026, 12, 14, 0, 1)
+        run(allDue = false)
+        assertEquals(emptyList(), http.requested)
+        assertTrue("old" !in stored("ce"))
+
+        clock.now = kst(2026, 12, 14, 8, 58)
+        run()
+        alerter.summaries.clear()
+        http.requested.clear()
+        clock.now = kst(2026, 12, 14, 9, 1)
+        run(allDue = false)
+        assertEquals(emptyList(), http.requested)
+        assertEquals(1, alerter.summaries.size)
+    }
+
+    @Test
+    fun `일시적 발송 실패가 이어져도 경고는 대기열 항목마다 처음 한 번만 보낸다`() {
+        baseline()
+        forget("kw", "53845")
+        sender.resultFor = { PushResult.Transient("UNAVAILABLE") }
+        run()
+        repeat(3) {
+            clock.now = clock.now.plusSeconds(60)
+            run(allDue = false)
+        }
+        assertEquals(4, pending().single().attempts)
+        assertEquals(1, alerter.warnings.count { "발송 실패" in it })
     }
 
     @Test

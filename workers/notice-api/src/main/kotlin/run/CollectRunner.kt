@@ -66,11 +66,9 @@ class CollectRunner(
         removeUnconfiguredBoards()
         val states = db.read { boards.all(it) }
         val due = Schedule.due(config.boards, states, now)
-        if (due.isEmpty() && backfillTargets(states).isEmpty()) {
-            recorder.recordRunCompleted(clock.now())
-            return
-        }
-        beforeBoards()
+        // 조회할 게시판이 없으면 학교 사이트만 부르지 않는다. 남은 대기열, 보관 정리, 하루 요약은 실행마다 한다.
+        val collecting = due.isNotEmpty() || backfillTargets(states).isNotEmpty()
+        if (collecting) beforeBoards()
         val succeeded = mutableSetOf<String>()
         var freshCount = 0
         var updatedCount = 0
@@ -84,9 +82,17 @@ class CollectRunner(
                 continue
             }
             val isBaseline = previous.baselineAt == null
+            // 학과 글은 aicon이 마지막으로 성공한 실행까지 받은 것만 멈춤 기준으로 쓴다. 그 뒤에 받은 글은 aicon이 아직 지나가지 않았다.
+            // 같은 초에 다시 실행되거나 시계가 뒤로 가도 이번 실행에서 받은 글은 넣지 않도록 상한을 now 직전으로 둔다.
+            val seenByLastSuccess = if (excludeIds.isEmpty() || previous.lastSuccessAt == null) {
+                emptySet()
+            } else {
+                val seenUntil = minOf(previous.lastSuccessAt, now.minusSeconds(1))
+                db.read { notices.ids(it, board.excludeIdsFrom.toSet(), firstSeenAtMost = seenUntil) }
+            }
 
             val fetched = try {
-                walker.collect(board, isBaseline, excludeIds, stored = { ids -> storedNotices(board, ids) }) { page ->
+                walker.collect(board, isBaseline, seenByLastSuccess, stored = { ids -> storedNotices(board, ids) }) { page ->
                     pages.fetchPage(board, page)
                 }
             } catch (e: FetchException) {
@@ -146,12 +152,14 @@ class CollectRunner(
             succeeded += board.boardId
         }
 
-        backfill(now)
+        if (collecting) backfill(now)
         val sent = sendOutbox()
-        log(
-            "실행 완료: 조회 성공 ${succeeded.size}/${due.size}곳, 새 글 ${freshCount}건, 수정 ${updatedCount}건, 키워드 ${keywordCount}건, " +
-                "발송 ${sent}건, 대기 ${db.read { outbox.count(it) }}건",
-        )
+        if (collecting || sent > 0) {
+            log(
+                "실행 완료: 조회 성공 ${succeeded.size}/${due.size}곳, 새 글 ${freshCount}건, 수정 ${updatedCount}건, 키워드 ${keywordCount}건, " +
+                    "발송 ${sent}건, 대기 ${db.read { outbox.count(it) }}건",
+            )
+        }
         purgeOnceADay(now)
         sendDailySummary(now)
         recorder.recordRunCompleted(clock.now())
@@ -294,7 +302,8 @@ class CollectRunner(
                     is PushResult.Transient -> {
                         // 같은 토픽은 이번 실행에서 더 보내지 않고 다음 실행에서 함께 다시 보낸다. 성공한 묶음은 이미 지웠으므로 다시 보내지 않는다.
                         failedTopics += message.topics
-                        alerter.warn("${message.target} 발송 실패(다음 실행에서 다시 보냄): ${result.reason}")
+                        // 대기열은 실행마다 다시 보내므로, 경고는 그 항목이 처음 실패했을 때만 보낸다.
+                        if (chunk.any { it.attempts == 0 }) alerter.warn("${message.target} 발송 실패(다음 실행에서 다시 보냄): ${result.reason}")
                         db.transaction { outbox.recordFailure(it, ids, result.reason) }
                     }
                 }

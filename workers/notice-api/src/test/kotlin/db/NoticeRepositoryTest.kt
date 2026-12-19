@@ -184,4 +184,15 @@ class NoticeRepositoryTest {
         assertEquals(true, db.read { repo.hasAny(it, "ce") })
         assertEquals(false, db.read { repo.hasAny(it, "cni") })
     }
+
+    @Test
+    fun `처음 본 시각이 주어진 시각 이하인 글 ID만 돌려줄 수 있다`() {
+        db.transaction { repo.upsert(it, listOf(notice("ce", "old", "2026-12-15")), t0) }
+        db.transaction {
+            repo.upsert(it, listOf(notice("ce", "new", "2026-12-16"), notice("ce", "old", "2026-12-15")), t0.plusSeconds(3600))
+        }
+        assertEquals(setOf("old"), db.read { repo.ids(it, setOf("ce"), firstSeenAtMost = t0) })
+        assertEquals(setOf("old", "new"), db.read { repo.ids(it, setOf("ce"), firstSeenAtMost = t0.plusSeconds(3600)) })
+        assertEquals(setOf("old", "new"), db.read { repo.ids(it, setOf("ce")) })
+    }
 }

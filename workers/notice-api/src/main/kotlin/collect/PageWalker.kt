@@ -10,7 +10,7 @@ class PageWalker {
     suspend fun collect(
         board: Board,
         isBaseline: Boolean,
-        excluded: Set<String> = emptySet(),
+        seenElsewhere: Set<String> = emptySet(),
         stored: (ids: List<String>) -> Map<String, Notice>,
         fetchPage: suspend (page: Int) -> List<Notice>,
     ): List<Notice> {
@@ -19,7 +19,7 @@ class PageWalker {
             val notices = fetchPage(page)
             if (notices.isEmpty()) break
             collected += notices
-            if (!isBaseline && reachedKnown(board, notices.filterNot { it.isPinned }, excluded, stored)) break
+            if (!isBaseline && reachedKnown(board, notices.filterNot { it.isPinned }, seenElsewhere, stored)) break
         }
         return collected.mergeDuplicates()
     }
@@ -29,11 +29,11 @@ class PageWalker {
     private fun reachedKnown(
         board: Board,
         normal: List<Notice>,
-        excluded: Set<String>,
+        seenElsewhere: Set<String>,
         stored: (List<String>) -> Map<String, Notice>,
     ): Boolean {
         if (normal.isEmpty()) return false
-        if (normal.any { it.id in excluded }) return true
+        if (normal.any { it.id in seenElsewhere }) return true
         val known = stored(normal.map { it.id })
         if (!board.isSortedByModified) return normal.any { it.id in known }
         return normal.all { notice -> known[notice.id]?.modifiedAt?.let { it == notice.modifiedAt } ?: false }

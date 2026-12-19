@@ -89,10 +89,11 @@ class NoticeRepository {
         }
     }
 
-    fun ids(conn: Connection, boardIds: Set<String>): Set<String> {
+    fun ids(conn: Connection, boardIds: Set<String>, firstSeenAtMost: Instant? = null): Set<String> {
         if (boardIds.isEmpty()) return emptySet()
-        return conn.prepareStatement("SELECT notice_id FROM notices WHERE board_id IN (${placeholders(boardIds.size)})").use { st ->
-            st.bind(boardIds.toList())
+        val seen = if (firstSeenAtMost == null) "" else " AND first_seen_at <= ?"
+        return conn.prepareStatement("SELECT notice_id FROM notices WHERE board_id IN (${placeholders(boardIds.size)})$seen").use { st ->
+            st.bind(boardIds.toList() + listOfNotNull(firstSeenAtMost?.epochSecond))
             st.executeQuery().use { rs -> rs.all { it.getString(1) } }.toSet()
         }
     }
