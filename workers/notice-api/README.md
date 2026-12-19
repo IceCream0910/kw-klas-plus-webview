@@ -25,7 +25,7 @@ API 명세는 [`src/main/resources/openapi.yaml`](src/main/resources/openapi.yam
 
 ## 설정
 
-환경변수로 설정합니다. `DRY_RUN`, `QUIET_HOURS`, `API_DOCS`는 `true`나 `false`가 아니면 시작하지 않습니다.
+환경변수로 설정합니다. `DRY_RUN`, `API_DOCS`는 `true`나 `false`가 아니면 시작하지 않습니다.
 
 | 환경변수 | 기본값 |
 |---|---|
@@ -34,7 +34,6 @@ API 명세는 [`src/main/resources/openapi.yaml`](src/main/resources/openapi.yam
 | `DISCORD_WEBHOOK_URL` | 없음 |
 | `STATE_DIR` | `/data` |
 | `BOARDS_FILE` | 이미지 안의 `config/boards.json` |
-| `QUIET_HOURS` | `false` (`true`이면 KST 00~08시에 찾은 글은 08시 이후 발송) |
 | `RETENTION` | `365d` |
 | `API_PORT` | `8080` |
 | `CORS_ORIGINS` | 없음 (쉼표로 구분한 웹뷰 origin) |

@@ -29,7 +29,6 @@ import push.MessageBuilder
 import push.PushMessage
 import push.PushResult
 import push.PushSender
-import push.QuietHours
 import push.TitleCleaner
 import time.Clock
 import time.KST
@@ -44,7 +43,6 @@ class CollectRunner(
     private val sender: PushSender,
     private val alerter: Alerter,
     private val clock: Clock,
-    private val quietHours: QuietHours,
     private val retention: JavaDuration,
     private val dryRun: Boolean,
     private val recorder: RunRecorder,
@@ -149,7 +147,7 @@ class CollectRunner(
         }
 
         backfill(now)
-        val sent = if (quietHours.isQuiet(now)) 0 else sendOutbox()
+        val sent = sendOutbox()
         log(
             "실행 완료: 조회 성공 ${succeeded.size}/${due.size}곳, 새 글 ${freshCount}건, 수정 ${updatedCount}건, 키워드 ${keywordCount}건, " +
                 "발송 ${sent}건, 대기 ${db.read { outbox.count(it) }}건",

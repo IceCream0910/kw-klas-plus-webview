@@ -22,7 +22,6 @@ class AppConfigTest {
         assertNull(config.discordWebhookUrl)
         assertEquals(Path.of("/data"), config.stateDir)
         assertNull(config.boardsFile)
-        assertFalse(config.quietHours)
         assertEquals(365.days, config.retention)
         assertEquals(8080, config.apiPort)
         assertEquals(emptyList<String>(), config.corsOrigins)
@@ -38,7 +37,6 @@ class AppConfigTest {
                 "DISCORD_WEBHOOK_URL" to "https://discord.com/api/webhooks/1/secret",
                 "STATE_DIR" to "/tmp/state",
                 "BOARDS_FILE" to "/config/boards.json",
-                "QUIET_HOURS" to "true",
                 "RETENTION" to "180d",
                 "API_PORT" to "9000",
                 "CORS_ORIGINS" to "https://klasplus.example, http://localhost:3000",
@@ -49,7 +47,6 @@ class AppConfigTest {
         assertEquals(Path.of("/secrets/fcm.json"), config.credentialsPath)
         assertEquals(Path.of("/tmp/state"), config.stateDir)
         assertEquals(Path.of("/config/boards.json"), config.boardsFile)
-        assertTrue(config.quietHours)
         assertEquals(180.days, config.retention)
         assertEquals(9000, config.apiPort)
         assertEquals(listOf("https://klasplus.example", "http://localhost:3000"), config.corsOrigins)
@@ -78,7 +75,6 @@ class AppConfigTest {
     @Test
     fun `참거짓 값이 아니면 거부한다`() {
         assertFailsWith<IllegalArgumentException> { AppConfig.fromEnv(mapOf("DRY_RUN" to "flase")) }
-        assertFailsWith<IllegalArgumentException> { AppConfig.fromEnv(mapOf("QUIET_HOURS" to "1")) }
         assertFailsWith<IllegalArgumentException> { AppConfig.fromEnv(mapOf("API_DOCS" to "yes")) }
     }
 

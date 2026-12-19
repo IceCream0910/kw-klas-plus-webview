@@ -21,7 +21,6 @@ import fetch.Sleeper
 import keyword.Keywords
 import kotlinx.coroutines.runBlocking
 import push.PushResult
-import push.QuietHours
 import time.KST
 import java.io.File
 import java.time.Duration
@@ -72,14 +71,13 @@ class CollectRunnerTest {
 
     private fun kst(y: Int, m: Int, d: Int, h: Int, min: Int): Instant = LocalDateTime.of(y, m, d, h, min).atZone(KST).toInstant()
 
-    private fun runner(quiet: Boolean = false) = CollectRunner(
+    private fun runner() = CollectRunner(
         config = config,
         pages = HttpPageSource(http, Pacer(Random(0), Sleeper {})),
         db = db,
         sender = sender,
         alerter = alerter,
         clock = clock,
-        quietHours = QuietHours(enabled = quiet),
         beforeBoards = { jitters++ },
         backfillPagesPerRun = backfillPagesPerRun,
         keywordLimit = 10,
@@ -90,9 +88,9 @@ class CollectRunnerTest {
     )
 
     // 시나리오 테스트는 매번 모든 게시판을 조회한다. 주기 자체는 allDue = false로 따로 확인한다.
-    private fun run(quiet: Boolean = false, allDue: Boolean = true) = runBlocking {
+    private fun run(allDue: Boolean = true) = runBlocking {
         if (allDue) makeAllDue()
-        runner(quiet).runOnce()
+        runner().runOnce()
     }
 
     private fun baseline() {
@@ -244,16 +242,11 @@ class CollectRunnerTest {
     }
 
     @Test
-    fun `야간 보류를 켜면 야간에 찾은 글은 08시 이후 첫 실행에서 보낸다`() {
+    fun `야간에 찾은 글도 보류하지 않고 바로 보낸다`() {
         baseline()
         clock.now = kst(2026, 12, 13, 3, 0)
         forget("kw", "53845", "53839")
-        run(quiet = true)
-        assertEquals(emptyList(), sender.sent)
-        assertEquals(setOf("53845", "53839"), pending().map { it.noticeId }.toSet())
-
-        clock.now = kst(2026, 12, 13, 8, 5)
-        run(quiet = true)
+        run()
         assertEquals(emptyList(), pending())
         assertEquals(listOf("일반 새 공지", "일반 새 공지"), sender.sent.map { it.title })
     }
@@ -455,15 +448,6 @@ class CollectRunnerTest {
         run()
         assertEquals(emptyList(), sender.sent)
         assertTrue(storedNotice("ce", "3596").title != "옛 제목")
-    }
-
-    @Test
-    fun `야간 보류가 꺼져 있으면 야간에도 바로 보낸다`() {
-        baseline()
-        clock.now = kst(2026, 12, 13, 3, 0)
-        forget("kw", "53845")
-        run()
-        assertEquals(1, sender.sent.size)
     }
 
     @Test

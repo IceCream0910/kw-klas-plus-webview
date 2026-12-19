@@ -13,7 +13,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import push.DryRunPushSender
 import push.FcmPushSender
-import push.QuietHours
 import run.CollectRunner
 import run.HttpPageSource
 import run.LastRunFile
@@ -44,7 +43,6 @@ fun main() = runBlocking {
         sender = sender,
         alerter = alerter,
         clock = Clock.System,
-        quietHours = QuietHours(enabled = config.quietHours),
         retention = config.retention.toJavaDuration(),
         dryRun = config.dryRun,
         recorder = lastRun,

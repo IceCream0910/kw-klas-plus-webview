@@ -12,7 +12,6 @@ data class AppConfig(
     val discordWebhookUrl: String?,
     val stateDir: Path,
     val boardsFile: Path?,
-    val quietHours: Boolean,
     val retention: Duration = DEFAULT_RETENTION,
     val apiPort: Int = DEFAULT_API_PORT,
     val corsOrigins: List<String> = emptyList(),
@@ -25,7 +24,7 @@ data class AppConfig(
 
     override fun toString(): String =
         "AppConfig(dryRun=$dryRun, credentialsPath=$credentialsPath, discordWebhook=${if (discordWebhookUrl != null) "설정됨" else "없음"}, " +
-            "stateDir=$stateDir, boardsFile=$boardsFile, quietHours=$quietHours, " +
+            "stateDir=$stateDir, boardsFile=$boardsFile, " +
             "retention=$retention, apiPort=$apiPort, corsOrigins=$corsOrigins, apiDocs=$apiDocs)"
 
     companion object {
@@ -63,7 +62,6 @@ data class AppConfig(
                 discordWebhookUrl = value("DISCORD_WEBHOOK_URL"),
                 stateDir = Path.of(value("STATE_DIR") ?: "/data"),
                 boardsFile = value("BOARDS_FILE")?.let(Path::of),
-                quietHours = flag("QUIET_HOURS", default = false),
                 retention = retention,
                 apiPort = apiPort,
                 corsOrigins = corsOrigins,
