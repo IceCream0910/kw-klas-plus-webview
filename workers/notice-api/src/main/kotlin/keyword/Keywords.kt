@@ -19,10 +19,11 @@ object Keywords {
     // Android는 270일 동안 활동이 없으면 FCM이 토큰과 토픽 구독을 만료시키므로 그보다 길게 둔다.
     val TTL: java.time.Duration = java.time.Duration.ofDays(365)
 
-    private val WHITESPACE = Regex("""\s+""")
+    private val WHITESPACE = Regex("""[\s\p{Z}]+""")
 
     // 띄어쓰기와 대소문자를 무시하고 맞추므로 키워드와 제목을 같은 규칙으로 정규화한다.
-    private fun fold(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFC).lowercase(Locale.ROOT).replace(WHITESPACE, "")
+    // NFKC로 전각 영문·숫자를 반각으로 모으고, 전각 공백과 NBSP 같은 유니코드 공백도 지운다.
+    private fun fold(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFKC).lowercase(Locale.ROOT).replace(WHITESPACE, "")
 
     fun normalize(raw: String): String? {
         if (raw.length > MAX_INPUT_LENGTH) return null

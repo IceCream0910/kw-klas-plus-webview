@@ -30,6 +30,31 @@ class KeywordsTest {
     }
 
     @Test
+    fun `전각 공백과 NBSP 같은 유니코드 공백도 지운다`() {
+        assertEquals("장학금", Keywords.normalize("장학\u3000금"))
+        assertEquals("장학금", Keywords.normalize("장학\u00A0금"))
+        assertEquals("장학금", Keywords.normalize("장학\u2009금\u2028"))
+        assertEquals(Keywords.topicPrefix("장학금"), Keywords.topicPrefix(Keywords.normalize("장학\u3000금")!!))
+    }
+
+    @Test
+    fun `전각 영문과 숫자는 반각과 같은 키워드로 본다`() {
+        assertEquals("ai장학", Keywords.normalize("ＡＩ장학"))
+        assertEquals("toeic900", Keywords.normalize("ＴＯＥＩＣ９００"))
+    }
+
+    @Test
+    fun `제목의 전각 문자와 유니코드 공백도 같은 규칙으로 맞춘다`() {
+        assertEquals(listOf("ai장학"), Keywords.matching("ＡＩ\u3000장학생 모집", listOf("ai장학")))
+        assertEquals(listOf("수강신청"), Keywords.matching("수강\u00A0신청 안내", listOf("수강신청")))
+    }
+
+    @Test
+    fun `폭 없는 공백은 공백으로 보지 않고 지금처럼 거부한다`() {
+        assertNull(Keywords.normalize("장학\u200B금"))
+    }
+
+    @Test
     fun `제목은 띄어쓰기와 대소문자를 무시하고 부분 일치로 맞춘다`() {
         assertEquals(listOf("수강신청"), Keywords.matching("2027학년도 1학기 수강 신청 안내", listOf("수강신청")))
         assertEquals(listOf("toeic"), Keywords.matching("TOEIC 특강 모집", listOf("toeic")))
