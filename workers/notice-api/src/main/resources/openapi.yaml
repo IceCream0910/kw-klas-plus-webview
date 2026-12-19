@@ -1,0 +1,399 @@
+openapi: 3.1.0
+info:
+  title: KLAS+ 공지 API
+  version: "1"
+  description: |
+    광운대학교 공지를 모아 KLAS+ 웹뷰에 제공하는 API입니다. 로그인은 없습니다. 키워드 등록 외에는 읽기 전용입니다.
+
+    - 모든 응답은 JSON입니다. 게시판이 주지 않는 필드도 `null`로 항상 내보냅니다.
+    - 목록·검색·게시판 응답에는 `Cache-Control: public, max-age=60`, 상태 확인과 키워드 등록에는 `Cache-Control: no-store`가 붙습니다.
+    - 설정(`boards.json`)에서 뺀 게시판의 글은 DB에 남아 있어도 내보내지 않습니다.
+    - 공지는 보관 기간(기본 365일) 안의 글만 있습니다.
+
+paths:
+  /v1/boards:
+    get:
+      summary: 게시판 목록
+      description: 웹뷰 설정 화면과 공지 목록 필터가 쓰는 게시판·카테고리·토픽 목록입니다. `boards.json` 순서대로 돌려줍니다.
+      operationId: listBoards
+      responses:
+        "200":
+          description: 게시판 목록
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardsResponse"
+
+  /v1/notices:
+    get:
+      summary: 공지 목록
+      description: |
+        여러 게시판을 합쳐 최신 순으로 돌려줍니다. 정렬은 `coalesce(modifiedAt, postedAt)` 내림차순이고,
+        같으면 `postedAt`, `boardId`, `noticeId` 내림차순입니다. `nextCursor`를 `cursor`로 넘기면 다음 페이지를 읽습니다.
+      operationId: listNotices
+      parameters:
+        - $ref: "#/components/parameters/Boards"
+        - name: category
+          in: query
+          description: 전체 공지 카테고리 키(`/v1/boards`의 `categories[].key`). 주면 그 카테고리의 전체 공지만 돌려줍니다.
+          schema:
+            type: string
+            examples: [academic]
+        - $ref: "#/components/parameters/Pinned"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          $ref: "#/components/responses/Notices"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /v1/notices/search:
+    get:
+      summary: 공지 검색
+      description: 제목과 작성 부서에서 검색어가 들어간 글을 찾습니다(부분 일치, 영문은 대소문자 구분 없음). 응답과 정렬, 커서는 공지 목록과 같습니다.
+      operationId: searchNotices
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: 검색어. 앞뒤 공백을 뺀 길이가 1~100자여야 합니다.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - $ref: "#/components/parameters/Boards"
+        - $ref: "#/components/parameters/Pinned"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          $ref: "#/components/responses/Notices"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /v1/keywords:
+    post:
+      summary: 키워드 등록
+      description: |
+        키워드 알림에 쓸 키워드를 등록하고 구독할 토픽 접두사를 돌려줍니다.
+
+        - 서버는 키워드 문자열만 저장하고 기기·토큰·요청자는 저장하지 않습니다.
+        - 키워드는 NFKC로 맞추고 영문을 소문자로 바꾼 뒤 유니코드 공백을 모두 지웁니다. 그 결과가 UTF-16 단위로 2~20자여야 합니다(이모지 하나는 2자).
+        - 응답의 `keyword`는 정규화한 키워드입니다. 앱은 이 값을 보여 주고 저장하며, 토픽 해시를 직접 계산하지 않습니다.
+        - 앱은 `<topicPrefix>-<boardId>` 토픽을 구독합니다. 새 글 제목에 키워드가 있으면 그 글의 게시판 토픽으로 보냅니다.
+        - 365일 동안 다시 등록되지 않은 키워드는 지웁니다. 앱은 키워드를 쓰는 동안 주기적으로 다시 등록합니다.
+      operationId: registerKeyword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KeywordRequest"
+      responses:
+        "200":
+          description: 등록함. 이미 있던 키워드는 등록 시각만 갱신함
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KeywordResponse"
+        "400":
+          description: 본문이 JSON이 아니거나 키워드가 규칙에 맞지 않음
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: 본문이 1024바이트를 넘음
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "415":
+          description: Content-Type이 application/json이 아님
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: 등록 키워드 수가 상한에 닿아 새 키워드를 받지 않음. 이미 있던 키워드는 다시 등록할 수 있음
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /health:
+    get:
+      summary: 상태 확인
+      description: DB를 읽을 수 있고 마지막 수집 실행이 45분 안이면 200입니다.
+      operationId: health
+      responses:
+        "200":
+          description: 정상
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        "503":
+          description: 마지막 수집이 45분 넘게 지났거나(`stale`) DB를 읽지 못함(`db_error`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+
+components:
+  parameters:
+    Boards:
+      name: boards
+      in: query
+      description: 쉼표로 구분한 게시판 ID. 빼면 설정의 모든 게시판에서 찾습니다.
+      schema:
+        type: string
+        examples: ["kw,ce"]
+    Pinned:
+      name: pinned
+      in: query
+      description: "`first`이면 고정 공지를 먼저 보여 줍니다."
+      schema:
+        type: string
+        enum: [first]
+    Cursor:
+      name: cursor
+      in: query
+      description: 앞 응답의 `nextCursor`. 형식은 정해져 있지 않으니 그대로 넘깁니다.
+      schema:
+        type: string
+    Limit:
+      name: limit
+      in: query
+      description: 한 번에 돌려줄 글 수
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+  responses:
+    Notices:
+      description: 공지 목록
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/NoticesResponse"
+    BadRequest:
+      description: 모르는 게시판·카테고리, 잘못된 `limit`·`cursor`·`pinned`·`q`
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+  schemas:
+    BoardsResponse:
+      type: object
+      additionalProperties: false
+      required: [boards, departmentsWithoutBoard]
+      properties:
+        boards:
+          type: array
+          items:
+            $ref: "#/components/schemas/Board"
+        departmentsWithoutBoard:
+          type: array
+          description: 학과 공지 게시판이 없는 학과. 앱·웹이 사용자의 학과로 기본 구독을 정할 때 씁니다.
+          items:
+            $ref: "#/components/schemas/DepartmentWithoutBoard"
+
+    Board:
+      type: object
+      additionalProperties: false
+      required: [boardId, name, kind, college, topic, external, categories, departments, fields]
+      properties:
+        boardId:
+          type: string
+          description: 게시판 ID
+          examples: [ce]
+        name:
+          type: string
+          examples: [컴퓨터정보공학부]
+        kind:
+          type: string
+          enum: [main, department, college]
+          description: "`main`은 학교 전체 공지, `department`는 학과, `college`는 단과대"
+        college:
+          type: [string, "null"]
+          description: 학과 게시판이 속한 단과대 게시판 ID
+          examples: [aicon]
+        topic:
+          type: [string, "null"]
+          description: 새 글 FCM 토픽. 전체 공지는 카테고리별 토픽을 쓰므로 `null`입니다.
+          examples: [notice-ce]
+        external:
+          type: boolean
+          description: 게시판 주소가 `kw.ac.kr` 밖이면 `true`
+        categories:
+          type: array
+          description: 전체 공지 카테고리. 다른 게시판은 빈 배열입니다.
+          items:
+            $ref: "#/components/schemas/Category"
+        departments:
+          type: array
+          description: 이 게시판을 학과 공지로 쓰는 학과 이름. 학과 게시판에만 있고 다른 게시판은 빈 배열입니다. 앱·웹은 KLAS 학적의 학과 이름(전공 앞부분)과 맞춰 기본 구독을 정합니다.
+          items:
+            type: string
+          examples: [[경영학부, 국제통상학부]]
+        fields:
+          $ref: "#/components/schemas/ProvidedFields"
+
+    DepartmentWithoutBoard:
+      type: object
+      additionalProperties: false
+      required: [name, college]
+      properties:
+        name:
+          type: string
+          examples: [지능형로봇학과]
+        college:
+          type: [string, "null"]
+          description: 대신 구독할 단과대 게시판 ID. 단과대 게시판도 없으면 `null`입니다.
+          examples: [aicon]
+
+    Category:
+      type: object
+      additionalProperties: false
+      required: [key, name, topic, updatedTopic, defaultSubscribed]
+      properties:
+        key:
+          type: string
+          examples: [academic]
+        name:
+          type: string
+          examples: [학사]
+        topic:
+          type: string
+          description: 새 글 FCM 토픽
+          examples: [notice-kw-academic]
+        updatedTopic:
+          type: string
+          description: 수정 알림 FCM 토픽
+          examples: [notice-kw-academic-updated]
+        defaultSubscribed:
+          type: boolean
+          description: 앱이 처음 구독할 카테고리인지
+
+    ProvidedFields:
+      type: object
+      description: 이 게시판 글에서 값을 얻을 수 있는 필드. DB에 쌓인 글 중 하나라도 값이 있으면 `true`입니다.
+      additionalProperties: false
+      required: [author, modifiedAt, hasAttachment, views]
+      properties:
+        author:
+          type: boolean
+        modifiedAt:
+          type: boolean
+        hasAttachment:
+          type: boolean
+        views:
+          type: boolean
+
+    NoticesResponse:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Notice"
+        nextCursor:
+          type: [string, "null"]
+          description: 다음 페이지 커서. 마지막 페이지면 `null`입니다.
+
+    Notice:
+      type: object
+      additionalProperties: false
+      required: [boardId, noticeId, title, url, category, categoryKey, author, postedAt, modifiedAt, hasAttachment, views, isPinned, external]
+      properties:
+        boardId:
+          type: string
+          examples: [kw]
+        noticeId:
+          type: string
+          description: 게시판 안에서의 글 ID. 미디어커뮤니케이션학부는 상세 주소, 건축학과는 RSS guid입니다.
+          examples: ["53845"]
+        title:
+          type: string
+        url:
+          type: string
+          description: 상세 페이지 주소
+        category:
+          type: [string, "null"]
+          description: 전체 공지 카테고리 이름
+          examples: [학사]
+        categoryKey:
+          type: [string, "null"]
+          description: 전체 공지 카테고리 키
+          examples: [academic]
+        author:
+          type: [string, "null"]
+          description: 작성 부서 또는 작성자
+        postedAt:
+          type: string
+          format: date
+          description: 작성일(KST)
+        modifiedAt:
+          type: [string, "null"]
+          format: date
+          description: 수정일(KST). 목록에 수정일을 주는 게시판만 값이 있습니다.
+        hasAttachment:
+          type: [boolean, "null"]
+        views:
+          type: [integer, "null"]
+        isPinned:
+          type: boolean
+          description: 고정 공지인지
+        external:
+          type: boolean
+          description: 주소가 `kw.ac.kr` 밖이면 `true`. 앱은 Bridge 없는 별도 인앱 WebView로 엽니다.
+
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status, lastRunAt]
+      properties:
+        status:
+          type: string
+          enum: [ok, stale, db_error]
+        lastRunAt:
+          type: [string, "null"]
+          format: date-time
+          description: 마지막 수집 실행이 끝난 시각(UTC)
+
+    KeywordRequest:
+      type: object
+      required: [keyword]
+      properties:
+        keyword:
+          type: string
+          maxLength: 100
+          examples: ["수강 신청"]
+    KeywordResponse:
+      type: object
+      additionalProperties: false
+      required: [keyword, topicPrefix]
+      properties:
+        keyword:
+          type: string
+          description: 정규화한 키워드
+          examples: ["수강신청"]
+        topicPrefix:
+          type: string
+          description: 구독할 토픽의 접두사. 뒤에 `-<boardId>`를 붙임
+          examples: ["notice-q-0123456789abcdef0123456789abcdef"]
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: 거절한 이유

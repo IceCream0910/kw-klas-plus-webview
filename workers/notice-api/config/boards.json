@@ -1,0 +1,336 @@
+{
+  "boards": [
+    {
+      "boardId": "kw",
+      "name": "전체 공지",
+      "kind": "main",
+      "type": "kw-main",
+      "url": "https://www.kw.ac.kr/ko/life/notice.jsp",
+      "categories": [
+        {
+          "name": "일반",
+          "srCategoryId": 0,
+          "key": "general",
+          "topic": "notice-kw-general"
+        },
+        {
+          "name": "학사",
+          "srCategoryId": 1,
+          "key": "academic",
+          "topic": "notice-kw-academic",
+          "defaultSubscribed": true
+        },
+        {
+          "name": "학생",
+          "srCategoryId": 2,
+          "key": "student",
+          "topic": "notice-kw-student"
+        },
+        {
+          "name": "봉사",
+          "srCategoryId": 3,
+          "key": "volunteer",
+          "topic": "notice-kw-volunteer"
+        },
+        {
+          "name": "등록/장학",
+          "srCategoryId": 4,
+          "key": "scholarship",
+          "topic": "notice-kw-scholarship"
+        },
+        {
+          "name": "입학",
+          "srCategoryId": 5,
+          "key": "admission",
+          "topic": "notice-kw-admission"
+        },
+        {
+          "name": "시설",
+          "srCategoryId": 6,
+          "key": "facility",
+          "topic": "notice-kw-facility"
+        },
+        {
+          "name": "병무",
+          "srCategoryId": 7,
+          "key": "military",
+          "topic": "notice-kw-military"
+        },
+        {
+          "name": "외부",
+          "srCategoryId": 8,
+          "key": "external",
+          "topic": "notice-kw-external"
+        },
+        {
+          "name": "국제교류",
+          "srCategoryId": 9,
+          "key": "exchange",
+          "topic": "notice-kw-exchange"
+        },
+        {
+          "name": "국제학생",
+          "srCategoryId": 10,
+          "key": "intl-student",
+          "topic": "notice-kw-intl-student"
+        }
+      ]
+    },
+    {
+      "boardId": "ei",
+      "name": "전자정보공과대학",
+      "kind": "college",
+      "type": "type-a",
+      "url": "https://ei.kw.ac.kr/community/notice.php",
+      "topic": "notice-ei"
+    },
+    {
+      "boardId": "ee",
+      "name": "전자공학과",
+      "kind": "department",
+      "type": "type-a",
+      "url": "https://ee.kw.ac.kr/HTML/department/undergrad_info.php",
+      "topic": "notice-ee",
+      "college": "ei"
+    },
+    {
+      "boardId": "elcomm",
+      "name": "전자통신공학과",
+      "kind": "department",
+      "type": "type-a",
+      "url": "https://elcomm.kw.ac.kr/department/office_notice.php",
+      "topic": "notice-elcomm",
+      "college": "ei"
+    },
+    {
+      "boardId": "radiowave",
+      "name": "전자융합공학과",
+      "kind": "department",
+      "type": "type-a",
+      "url": "https://radiowave.kw.ac.kr/community/s_notice.php",
+      "topic": "notice-radiowave",
+      "college": "ei"
+    },
+    {
+      "boardId": "electric",
+      "name": "전기공학과",
+      "kind": "department",
+      "type": "type-a",
+      "url": "https://electric.kw.ac.kr/community/s_notice.php",
+      "topic": "notice-electric",
+      "college": "ei"
+    },
+    {
+      "boardId": "snme",
+      "name": "전자재료공학과",
+      "kind": "department",
+      "type": "type-a",
+      "url": "https://snme.kw.ac.kr/college/college_notice.php",
+      "topic": "notice-snme",
+      "college": "ei"
+    },
+    {
+      "boardId": "semicon",
+      "name": "반도체시스템공학부",
+      "kind": "department",
+      "type": "type-a",
+      "url": "https://semicon.kw.ac.kr/HTML/community/notice.php",
+      "topic": "notice-semicon",
+      "college": "ei"
+    },
+    {
+      "boardId": "aicon",
+      "name": "인공지능융합대학",
+      "kind": "college",
+      "type": "type-b",
+      "url": "https://aicon.kw.ac.kr/administration/notice.php",
+      "topic": "notice-aicon",
+      "siteType": "",
+      "excludeIdsFrom": [
+        "ce",
+        "cs",
+        "ic",
+        "cni"
+      ]
+    },
+    {
+      "boardId": "cni",
+      "name": "로봇학부",
+      "kind": "department",
+      "type": "type-b",
+      "url": "https://cni.kw.ac.kr/department_office/lecture.php",
+      "topic": "notice-cni",
+      "siteType": "7",
+      "college": "aicon"
+    },
+    {
+      "boardId": "ce",
+      "name": "컴퓨터정보공학부",
+      "kind": "department",
+      "type": "type-b",
+      "url": "https://ce.kw.ac.kr/department_office/lecture.php",
+      "topic": "notice-ce",
+      "siteType": "2",
+      "college": "aicon"
+    },
+    {
+      "boardId": "cs",
+      "name": "소프트웨어학부",
+      "kind": "department",
+      "type": "type-b",
+      "url": "https://cs.kw.ac.kr/department_office/lecture.php",
+      "topic": "notice-cs",
+      "siteType": "3",
+      "college": "aicon"
+    },
+    {
+      "boardId": "ic",
+      "name": "정보융합학부",
+      "kind": "department",
+      "type": "type-b",
+      "url": "https://ic.kw.ac.kr/department_office/lecture.php",
+      "topic": "notice-ic",
+      "siteType": "4",
+      "college": "aicon"
+    },
+    {
+      "boardId": "archi",
+      "name": "건축공학과",
+      "kind": "department",
+      "type": "type-a",
+      "url": "https://archi.kw.ac.kr/community/notice.php",
+      "topic": "notice-archi"
+    },
+    {
+      "boardId": "chemng",
+      "name": "화학공학과",
+      "kind": "department",
+      "type": "type-b",
+      "url": "https://chemng.kw.ac.kr/community/notice.php",
+      "topic": "notice-chemng"
+    },
+    {
+      "boardId": "kwuarch",
+      "name": "건축학과",
+      "kind": "department",
+      "type": "wix-rss",
+      "url": "https://www.kwuarchitecture.com/blog-feed.xml",
+      "listUrl": "https://www.kwuarchitecture.com/blank-1",
+      "topic": "notice-kwuarch"
+    },
+    {
+      "boardId": "chem",
+      "name": "화학과",
+      "kind": "department",
+      "type": "chem-cms",
+      "url": "https://chem.kw.ac.kr/board/department",
+      "topic": "notice-chem"
+    },
+    {
+      "boardId": "sports",
+      "name": "스포츠융합과학과",
+      "kind": "department",
+      "type": "type-b",
+      "url": "https://sports.kw.ac.kr/community/notice.php",
+      "topic": "notice-sports"
+    },
+    {
+      "boardId": "chss",
+      "name": "인문사회과학대학",
+      "kind": "college",
+      "type": "type-a",
+      "url": "https://chss.kw.ac.kr/notice/news.php",
+      "topic": "notice-chss"
+    },
+    {
+      "boardId": "korean",
+      "name": "국어국문학과",
+      "kind": "department",
+      "type": "type-a",
+      "url": "https://korean.kw.ac.kr/community/notice.php",
+      "topic": "notice-korean",
+      "college": "chss"
+    },
+    {
+      "boardId": "english",
+      "name": "영어산업학과",
+      "kind": "department",
+      "type": "type-a",
+      "url": "https://english.kw.ac.kr/new/bulletin/notice.php",
+      "topic": "notice-english",
+      "charset": "x-windows-949",
+      "college": "chss"
+    },
+    {
+      "boardId": "kwmedia",
+      "name": "미디어커뮤니케이션학부",
+      "kind": "department",
+      "type": "wix-sitemap",
+      "url": "https://www.kwmedia.info/sitemap.xml",
+      "topic": "notice-kwmedia",
+      "college": "chss"
+    },
+    {
+      "boardId": "psy",
+      "name": "산업심리학과",
+      "kind": "department",
+      "type": "type-a",
+      "url": "https://psy.kw.ac.kr/community/notice.php",
+      "topic": "notice-psy",
+      "college": "chss"
+    },
+    {
+      "boardId": "kwpa",
+      "name": "행정학과",
+      "kind": "department",
+      "type": "type-a",
+      "url": "https://kwpa.kw.ac.kr/notice/faculty.php",
+      "topic": "notice-kwpa"
+    },
+    {
+      "boardId": "law",
+      "name": "법학부",
+      "kind": "department",
+      "type": "type-a",
+      "url": "https://law.kw.ac.kr/bulletin/notice.php",
+      "topic": "notice-law"
+    },
+    {
+      "boardId": "biz",
+      "name": "경영학부·국제통상학부",
+      "kind": "department",
+      "type": "type-a",
+      "url": "https://biz.kw.ac.kr/community/notice.php",
+      "topic": "notice-biz",
+      "departments": ["경영학부", "국제통상학부"]
+    },
+    {
+      "boardId": "kwlife",
+      "name": "참빛인재대학",
+      "kind": "department",
+      "type": "type-a",
+      "url": "https://kwlife.kw.ac.kr/notice/notice.php",
+      "topic": "notice-kwlife",
+      "departments": ["금융부동산법무학과", "게임콘텐츠학과", "스마트전기전자학과", "스포츠상담재활학과"]
+    },
+    {
+      "boardId": "ingenium",
+      "name": "인제니움대학",
+      "kind": "department",
+      "type": "type-a",
+      "url": "https://ingenium.kw.ac.kr/inform/notice.php",
+      "topic": "notice-ingenium"
+    }
+  ],
+  "departmentsWithoutBoard": [
+    { "name": "환경공학과", "college": null },
+    { "name": "동북아문화산업학부", "college": "chss" },
+    { "name": "수학과", "college": null },
+    { "name": "전자바이오물리학과", "college": null },
+    { "name": "정보콘텐츠학과", "college": null },
+    { "name": "국제학부", "college": null },
+    { "name": "자산관리학과", "college": null },
+    { "name": "글로벌지속가능융합학과", "college": null },
+    { "name": "지능형로봇학과", "college": "aicon" }
+  ]
+}

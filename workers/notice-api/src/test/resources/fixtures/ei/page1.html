@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ko">
+ <head>
+<title>광운대학교 전자정보공과대학</title>
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="referrer" content="strict-origin-when-cross-origin" />
+<meta http-equiv="Expires" content="-1">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1">
+<meta name="keywords" content="전자정보공과대학, 전정공대, 광운대, 광운대학교, 광운대학교 전자정보공과대학">
+<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/font-awesome/4.3.0/css/font-awesome.min.css">
+<link rel="stylesheet" type="text/css" href="/LIB/CSS/jquery.bxslider.css">
+<link rel="stylesheet" type="text/css" href="/LIB/CSS/font2.css">
+<link rel="stylesheet" type="text/css" href="/LIB/CSS/swiper.min.css">
+<link rel="stylesheet" href="/LIB/CSS/board.css">
+<link rel="stylesheet" type="text/css" href="/LIB/CSS/common2.css">
+<link rel="stylesheet" type="text/css" href="/LIB/CSS/table.css">
+<link rel="stylesheet" type="text/css" href="/LIB/CSS/main2.css?ver=1">
+<link rel="stylesheet" type="text/css" href="/LIB/CSS/sub2.css">
+<link rel="stylesheet" type="text/css" href="/LIB/CSS/mobile2.css" media="screen and (min-width:320px) and (max-width:800px)">
+<link rel="stylesheet" href="/LIB/CSS/jquery.bxslider.css">
+<link rel="shortcut icon" href="/img/favicon.ico">
+<link rel="icon" href="/img/favicon.ico">
+</head>
+<body>
+<div bgcolor="#ffffff" id="bg" style="width:100%; height:100%; background:#000000; position:absolute; left:0; top:0; z-index:10; opacity:0.4; filter:alpha(opacity=40); display:none"></div>
+<div class="header" id="header">
+ <div class="head-top">
+ <div class="inner">
+ <div class="left">
+ <ul>
+ <li><a href="https://www.kw.ac.kr/ko/" target="blank">광운대학교</a></li>
+ <li class="boundary">|</li>
+ <li><a href="/webservice/sitemap.php">사이트맵</a></li>
+ </ul>
+ </div>
+ <div class="search_wrap right">
+ <fieldset>
+ <form name='schForm' action="/webservice/search.php" onsubmit="return false">
+ <span class="l_s_ip top_search">
+ <input type="text" name='search' value="" placeholder=" 검색어를 입력하세요." onkeydown="if(event.keyCode==13) { schSubmit(); }" />
+ </span>
+ <a href="javascript:;" class="btn-search">
+ <input type="button" value onclick="schSubmit();" >
+ </a>
+ </form>
+ </fieldset>
+ </div>
+ </div>
+ </div>
+ <div class="head-bottom">
+ <div class="inner">
+ <h1 class="logo">
+ <a href="https://www.kw.ac.kr/ko/" target="_blank"><img src="/img/mainlogo05.png" alt="광운대학교"></a>
+ <a href="/"><img src="/img/mainlogo06.png" alt="광운대 전자정보공과대학"></a>
+ </h1>
+ <div class="menu-box">
+ <ul class="drop-menu"> 
+ <li class="">
+ <a href="/introduction/greeting.php">대학소개</a>
+ <ul class="depth-menu">
+ <li><a href="/introduction/greeting.php">학장인사말</a></li> 
+ <li><a href="/introduction/dean.php">역대학장</a></li> 
+ <li><a href="/introduction/purpose.php">교육목표</a></li> 
+ <li><a href="/introduction/organization.php">조직 및 기구표</a></li> 
+ <li><a href="/introduction/professor.php">교수소개</a></li> 
+ <li><a href="/introduction/campus.php">캠퍼스안내</a></li>
+ </ul>
+ </li> 
+ <li class="">
+ <a href="/department/department01/faculty.php">학과소개</a>
+ <ul class="depth-menu">
+ <li><a href="/department/department01/faculty.php">전자공학과</a></li> 
+ <li><a href="/department/department02/faculty.php">전자통신공학과</a></li> 
+ <li><a href="/department/department03/faculty.php">전자융합공학과</a></li> 
+ <li><a href="/department/department04/faculty.php">전기공학과</a></li> 
+ <li><a href="/department/department05/faculty.php">전자재료공학과</a></li> 
+ <li><a href="/department/department07/faculty.php">반도체시스템공학부</a></li>
+ </ul>
+ </li> 
+ <li class="">
+ <a href="/curricular/engineering.php">교육 · 연구</a>
+ <ul class="depth-menu"> 
+ <li><a href="/curricular/engineering.php">공학인증</a></li> 
+ <li><a href="/introduction/scholarship.php">장학제도</a></li>
+ <li><a href="/curricular/lab.php">연구활동</a></li> 
+ <li><a href="/kwix/kwix.php">KWIX</a></li>
+ <li><a href="/curricular/semiconductor.php">반도체특성화대학사업단</a></li>
+ </ul>
+ </li> 
+ <li class="">
+ <a href="/student/classroom_rule.php">학생활동</a>
+ <ul class="depth-menu"> 
+ <li><a href="/student/classroom_rule.php">학생지원서비스</a></li> 
+ <li><a href="/student/council.php">학생회</a></li> 
+ <li><a href="/student/meeting_introduce.php">학과소모임</a></li> 
+ <li><a href="/student/exhibition.php">FEDEC</a></li> 
+ </ul>
+ </li> 
+ <li class="">
+ <a href="/community/newsletter.php">알림광장</a>
+ <ul class="depth-menu"> 
+ <li><a href="/community/notice.php">공지사항</a></li> 
+ <li><a href="/community/newsletter.php">전정대뉴스</a></li> 
+ <li><a href="/community/free.php">자유게시판</a></li> 
+ <li><a href="/newsletter/newsletter.php?BoardMode=view&UID=2196" class="topMenu_news">뉴스레터</a></li> 
+ </ul>
+ </li> 
+ </ul>
+ </div>
+ </div>
+ <div class="depth-wrap">&nbsp;</div>
+ </div>
+</div>
+<div class="quick-box">
+ <ul>
+ <li>
+ <a href="/community/notice.php">
+ <img src="/img/quick01.png">
+ <p>공지사항</p>
+ </a> 
+ </li>
+ <li>
+ <a href="/kwix/kwix.php">
+ <img src="/img/quick03.png">
+ <p>KWIX</p>
+ </a> 
+ </li>
+ <li>
+ <a href="https://grad.kw.ac.kr/" target="_blank">
+ <img src="/img/quick02.png">
+ <p>대학원</p>
+ </a> 
+ </li>
+ <li>
+ <a href="https://job.kw.ac.kr/" target="_blank">
+ <img src="/img/quick04.png">
+ <p>취업·채용</p>
+ </a> 
+ </li>
+ <li>
+ <a href=""><img src="/img/quick05.png"></a> 
+ </li>
+ </ul>
+</div>
+<div class="sub_visual_wrap ei05">
+ <h2>알림광장</h2>
+</div>
+<div class="pc_on">
+<div id="nav_header_fix">
+ <nav>
+ <ul>
+ <li class="first">
+ <div class="nav_title"><a href="">알림광장</a></div>
+ </li>
+ <li class="second">
+ <div class="nav_title">
+ <a href="">공지사항</a>
+ <span class=''></span> </div>
+ </li>
+ <li class="third">
+ <div class="nav_title">
+ <a href=""></a>
+ </div>
+ </li>
+ </ul>
+ <ol>
+ <li><a href="http://www.facebook.com/Kwangwoon.EI" target="_blank"><img src="/img/facebook.png" alt="페이스북" /></a></li>
+ </ol>
+ </nav>
+</div>
+</div>
+<div class="contents">
+ <div class="center_wrap">
+ <div id="container" class="loaded">
+ <div class="side">
+ <div class="side_title">
+ <div class="inner_wrap">
+ <strong>알림광장</strong>
+ </div>
+ </div>
+ <nav class="side_menu">
+ <ul class="depth2_menu">
+ <li class="depth2_list actived">
+ <a class="depth2_anchor" href="/community/notice.php" target="_self">공지사항</a>
+ </li>
+ <li class="depth2_list " >
+ <a class="depth2_anchor" href="/community/newsletter.php" target="_self">전정대뉴스</a>
+ </li>
+ <li class="depth2_list ">
+ <a class="depth2_anchor" href="/community/free.php" target="_self">자유게시판</a>
+ </li>
+ <li class="depth2_list ">
+ <a class="depth2_anchor" style="cursor:pointer" target="_self">뉴스레터</a>
+ <ul class="depth3_menu">
+ <li class="depth3_list ">
+ <a class="depth3_anchor" href="/newsletter/newsletter.php" target="_self" >지난호</a>
+ </li>
+ </ul>
+ </li>
+ </ul>
+ </nav>
+</div>
+<div class="right_wrap">
+ <h2 class="sub_title">공지사항</h2> 
+<link rel="stylesheet" type="text/css" href="/LIB/CSS/board.css">
+<div class="default_con">
+ <form name='boardSearchFrm'>
+ <div class="list_sort_wrap">
+ <div class="list_search">
+ <p class="l_s_input">
+ <input type="text" name="searchKey" value="" placeholder="검색어를 입력하세요">
+ </p>
+ <p class="l_s_btn"><a class="schBtn" >
+ <img src="/Board/img/btn_search.gif" alt="" width=""></a>
+ </p>
+ </div>
+ </div>
+ </form>
+ <div class="notice_list">
+ <table class="board_table" >
+ <form name='List' method='post'>
+ <caption>
+ </caption>
+ <colgroup>
+ <col width="48px">
+ <col >
+ <col width="">
+ <col width="">
+ <col width="110px">
+ </colgroup>
+ <thead>
+ <tr>
+ <th scope="col" class="d_no">No.</th>
+ <th scope="col" class="d_sj">제목</th>
+ <th scope="col" class="d_ck">글쓴이</th>
+ <th scope="col" class="d_dt">등록일</th>
+ <th scope="col" class="d_ck">조회</th>
+ </tr>
+ </thead>
+ <tbody>
+ <tr class="notice_tr">
+ <td class="d_no"><img src='/Board/img/icon_notice.gif'></td>
+ <td class="d_sj tl" >
+ <b class="subject_widthcol">
+ <a href="/community/notice.php?BoardMode=view&UID=2522&CURRENT_PAGE=1">해동열람실 방치 물품 수거 및 폐기 처분 예고 </a>
+ </b>
+ </td>
+ <td class="d_ck"><span>관리자</span></td>
+ <td class="d_dt"><span>2026-04-03</span></td>
+ <td class="d_ck"><span>6427</span></td>
+ </tr>
+ <tr class="notice_tr">
+ <td class="d_no"><img src='/Board/img/icon_notice.gif'></td>
+ <td class="d_sj tl" >
+ <b class="subject_widthcol">
+ <a href="/community/notice.php?BoardMode=view&UID=1644&CURRENT_PAGE=1">비마관 2층 휴게실(해동 앞) 공유기 설치 안내 </a>
+ </b>
+ </td>
+ <td class="d_ck"><span>관리자</span></td>
+ <td class="d_dt"><span>2023-03-17</span></td>
+ <td class="d_ck"><span>16853</span></td>
+ </tr>
+ <tr class="notice_tr">
+ <td class="d_no"><img src='/Board/img/icon_notice.gif'></td>
+ <td class="d_sj tl" >
+ <b class="subject_widthcol">
+ <a href="/community/notice.php?BoardMode=view&UID=1633&CURRENT_PAGE=1">비마관 202호 개방형실습실 야간 운영 안내 </a>
+ </b>
+ </td>
+ <td class="d_ck"><span>관리자</span></td>
+ <td class="d_dt"><span>2023-03-03</span></td>
+ <td class="d_ck"><span>16725</span></td>
+ </tr>
+ <tr>
+ <td class="d_no"><span>142</span></td>
+ <td class="d_sj tl" >
+ <a href="/community/notice.php?BoardMode=view&UID=2613&CURRENT_PAGE=1">[키사이트테크놀로지스코리아] 반도체 분야 Solution Engineer 채용 </a>
+ </td>
+ <td class="d_ck"><span>관리자</span></td>
+ <td class="d_dt"><span>2026-09-16</span></td>
+ <td class="d_ck"><span>1167</span></td>
+ </tr>
+ <tr>
+ <td class="d_no"><span>141</span></td>
+ <td class="d_sj tl" >
+ <a href="/community/notice.php?BoardMode=view&UID=2528&CURRENT_PAGE=1">2026-1학기 공학설계입문 전시회(FEDEC) 점수 공개 </a>
+ </td>
+ <td class="d_ck"><span>관리자</span></td>
+ <td class="d_dt"><span>2026-06-12</span></td>
+ <td class="d_ck"><span>1919</span></td>
+ </tr>
+ <tr>
+ <td class="d_no"><span>140</span></td>
+ <td class="d_sj tl" >
+ <a href="/community/notice.php?BoardMode=view&UID=2526&CURRENT_PAGE=1">【반도체특성화대학사업단】반도체특성화대학사업단 양성 학생 2기 합격자 안내 </a>
+ </td>
+ <td class="d_ck"><span>운영자</span></td>
+ <td class="d_dt"><span>2026-04-24</span></td>
+ <td class="d_ck"><span>3692</span></td>
+ </tr>
+ <tr>
+ <td class="d_no"><span>139</span></td>
+ <td class="d_sj tl" >
+ <a href="/community/notice.php?BoardMode=view&UID=2524&CURRENT_PAGE=1">【반도체특성화대학사업단】학생 선발을 위한 사업설명회 PDF 자료 </a>
+ </td>
+ <td class="d_ck"><span>운영자</span></td>
+ <td class="d_dt"><span>2026-04-06</span></td>
+ <td class="d_ck"><span>3521</span></td>
+ </tr>
+ <tr>
+ <td class="d_no"><span>138</span></td>
+ <td class="d_sj tl" >
+ <a href="/community/notice.php?BoardMode=view&UID=2523&CURRENT_PAGE=1">【반도체특성화대학사업단】반도체특성화대학사업단 양성 학생 2기 모집 공고 </a>
+ </td>
+ <td class="d_ck"><span>운영자</span></td>
+ <td class="d_dt"><span>2026-04-03</span></td>
+ <td class="d_ck"><span>3683</span></td>
+ </tr>
+ <tr>
+ <td class="d_no"><span>137</span></td>
+ <td class="d_sj tl" >
+ <a href="/community/notice.php?BoardMode=view&UID=2520&CURRENT_PAGE=1">【반도체특성화대학사업단】학생 선발을 위한 사업설명회 개최 안내 </a>
+ </td>
+ <td class="d_ck"><span>운영자</span></td>
+ <td class="d_dt"><span>2026-03-24</span></td>
+ <td class="d_ck"><span>2982</span></td>
+ </tr>
+ <tr>
+ <td class="d_no"><span>136</span></td>
+ <td class="d_sj tl" >
+ <a href="/community/notice.php?BoardMode=view&UID=2519&CURRENT_PAGE=1">Agentic FPGA Backend Optimization Competition 신청 안내 </a>
+ </td>
+ <td class="d_ck"><span>관리자</span></td>
+ <td class="d_dt"><span>2026-03-23</span></td>
+ <td class="d_ck"><span>2637</span></td>
+ </tr>
+ <tr>
+ <td class="d_no"><span>135</span></td>
+ <td class="d_sj tl" >
+ <a href="/community/notice.php?BoardMode=view&UID=2479&CURRENT_PAGE=1">[반도체특성화대학사업단] ARM 프로세서 설계기술 교육생 모집 안내(2026.2.9.~ 2.12.) </a>
+ </td>
+ <td class="d_ck"><span>운영자</span></td>
+ <td class="d_dt"><span>2026-02-02</span></td>
+ <td class="d_ck"><span>3184</span></td>
+ </tr>
+ <tr>
+ <td class="d_no"><span>134</span></td>
+ <td class="d_sj tl" >
+ <a href="/community/notice.php?BoardMode=view&UID=2477&CURRENT_PAGE=1">[반도체특성화대학사업단] 첨단 분야 글로벌 교육과정 프로그램 추천 학생 선발 안내(~2/8) </a>
+ </td>
+ <td class="d_ck"><span>운영자</span></td>
+ <td class="d_dt"><span>2026-01-30</span></td>
+ <td class="d_ck"><span>3468</span></td>
+ </tr>
+ <tr>
+ <td class="d_no"><span>133</span></td>
+ <td class="d_sj tl" >
+ <a href="/community/notice.php?BoardMode=view&UID=2463&CURRENT_PAGE=1">[반도체특성화대학사업단] 풀커스텀칩설계 ㆍ디지털칩설계 EDA TOOL 사전 교육 안내 </a>
+ </td>
+ <td class="d_ck"><span>운영자</span></td>
+ <td class="d_dt"><span>2025-12-08</span></td>
+ <td class="d_ck"><span>3992</span></td>
+ </tr>
+ <tr>
+ <td class="d_no"><span>132</span></td>
+ <td class="d_sj tl" >
+ <a href="/community/notice.php?BoardMode=view&UID=2459&CURRENT_PAGE=1">2025-2학기 공학설계입문 전시회(FEDEC) 점수 공개 </a>
+ </td>
+ <td class="d_ck"><span>관리자</span></td>
+ <td class="d_dt"><span>2025-12-04</span></td>
+ <td class="d_ck"><span>3097</span></td>
+ </tr>
+ <tr>
+ <td class="d_no"><span>131</span></td>
+ <td class="d_sj tl" >
+ <a href="/community/notice.php?BoardMode=view&UID=2457&CURRENT_PAGE=1">[반도체특성화대학사업단] '연구실 인턴십' 선발 결과 안내 </a>
+ </td>
+ <td class="d_ck"><span>운영자</span></td>
+ <td class="d_dt"><span>2025-11-28</span></td>
+ <td class="d_ck"><span>4203</span></td>
+ </tr>
+ <tr>
+ <td class="d_no"><span>130</span></td>
+ <td class="d_sj tl" >
+ <a href="/community/notice.php?BoardMode=view&UID=2455&CURRENT_PAGE=1">[광운대 경력개발팀 X 대한상공 회의소 서울기술교육센터] 겨울 간식 이벤트 New </a>
+ </td>
+ <td class="d_ck"><span>관리자</span></td>
+ <td class="d_dt"><span>2025-11-26</span></td>
+ <td class="d_ck"><span>2763</span></td>
+ </tr>
+ <tr>
+ <td class="d_no"><span>129</span></td>
+ <td class="d_sj tl" >
+ <a href="/community/notice.php?BoardMode=view&UID=2453&CURRENT_PAGE=1">토스 25년도 2학기 Frontend Platform Assistant 모집 </a>
+ </td>
+ <td class="d_ck"><span>관리자</span></td>
+ <td class="d_dt"><span>2025-11-21</span></td>
+ <td class="d_ck"><span>2279</span></td>
+ </tr>
+ <tr>
+ <td class="d_no"><span>128</span></td>
+ <td class="d_sj tl" >
+ <a href="/community/notice.php?BoardMode=view&UID=2447&CURRENT_PAGE=1">[반도체특성화대학사업단] '연구실 인턴십' 모집 안내 </a>
+ </td>
+ <td class="d_ck"><span>운영자</span></td>
+ <td class="d_dt"><span>2025-11-13</span></td>
+ <td class="d_ck"><span>5479</span></td>
+ </tr>
+ <tr>
+ <td class="d_no"><span>127</span></td>
+ <td class="d_sj tl" >
+ <a href="/community/notice.php?BoardMode=view&UID=2433&CURRENT_PAGE=1">[근로장학] 2025학년도 2학기 반도체특성화대학사업단 근로장학생 신청 안내 </a>
+ </td>
+ <td class="d_ck"><span>운영자</span></td>
+ <td class="d_dt"><span>2025-10-23</span></td>
+ <td class="d_ck"><span>4345</span></td>
+ </tr>
+ <tr>
+ <td class="d_no"><span>126</span></td>
+ <td class="d_sj tl" >
+ <a href="/community/notice.php?BoardMode=view&UID=2406&CURRENT_PAGE=1">[공지] 2025학년도 인공지능반도체ㆍ시스템반도체 연계전공 합격자 안내 </a>
+ </td>
+ <td class="d_ck"><span>운영자</span></td>
+ <td class="d_dt"><span>2025-10-02</span></td>
+ <td class="d_ck"><span>5375</span></td>
+ </tr>
+ <tr>
+ <td class="d_no"><span>125</span></td>
+ <td class="d_sj tl" >
+ <a href="/community/notice.php?BoardMode=view&UID=2401&CURRENT_PAGE=1">[공지] 인공지능반도체ㆍ시스템반도체 연계전공 과정 추가 모집 신청(9.22~9.26) 안내 </a>
+ </td>
+ <td class="d_ck"><span>운영자</span></td>
+ <td class="d_dt"><span>2025-09-19</span></td>
+ <td class="d_ck"><span>5264</span></td>
+ </tr>
+ <tr>
+ <td class="d_no"><span>124</span></td>
+ <td class="d_sj tl" >
+ <a href="/community/notice.php?BoardMode=view&UID=2379&CURRENT_PAGE=1">[공지] 인공지능반도체 ㆍ시스템반도체 연계전공 과정 예비 신청 (9.8 월 ~ 9.12 금) </a>
+ </td>
+ <td class="d_ck"><span>운영자</span></td>
+ <td class="d_dt"><span>2025-09-05</span></td>
+ <td class="d_ck"><span>5938</span></td>
+ </tr>
+ <tr>
+ <td class="d_no"><span>123</span></td>
+ <td class="d_sj tl" >
+ <a href="/community/notice.php?BoardMode=view&UID=2285&CURRENT_PAGE=1">【반도체특성화대학사업단】 반도체특성화대학사업 설명회 개최 </a>
+ </td>
+ <td class="d_ck"><span>운영자</span></td>
+ <td class="d_dt"><span>2025-08-28</span></td>
+ <td class="d_ck"><span>4471</span></td>
+ </tr>
+ </tbody>
+ </form>
+ </table> 
+ <form name='pwForm' method='post' onsubmit='return pwSubmit();'>
+ <input type='hidden' name='UID' >
+ <input type='hidden' name='BoardMode' value='pwcheck2'>
+ <div class="pw_pop" id="qna_pwd" style="display:none;">
+ <p class="poptitle">비밀번호 확인</p>
+ <p class="info">이 게시글의 비밀번호를 입력해주세요</p>
+ <p class="input_pw">
+ <input type="password" maxlength="20" name="passwd" id=""/>
+ <a style="cursor:pointer" onclick="pwSubmit()" title="확인" class="btn_com">확인</a>
+ </p>
+ <a style='cursor:pointer' class="btn_close" onclick="pwNone()"><img src="/Board/img/btn_close.png" alt=""></a>
+ </div>
+ </form>
+ <div class="btn_list b_r">
+ </div>
+<div class="paging_wrap">
+<div class='paginate'><a href='/community/notice.php?BOARD_CODE=notice&CURRENT_PAGE=1' OnFocus='this.blur();' class='prevEnd'><img src='/img/page/prevEnd01.gif'></a><span><strong class='first'>1</strong><a href='/community/notice.php?BOARD_CODE=notice&CURRENT_PAGE=2' OnFocus='this.blur();'>2</a><a href='/community/notice.php?BOARD_CODE=notice&CURRENT_PAGE=3' OnFocus='this.blur();'>3</a><a href='/community/notice.php?BOARD_CODE=notice&CURRENT_PAGE=4' OnFocus='this.blur();'>4</a><a href='/community/notice.php?BOARD_CODE=notice&CURRENT_PAGE=5' OnFocus='this.blur();'>5</a><a href='/community/notice.php?BOARD_CODE=notice&CURRENT_PAGE=6' OnFocus='this.blur();'>6</a><a href='/community/notice.php?BOARD_CODE=notice&CURRENT_PAGE=7' OnFocus='this.blur();'>7</a><a href='/community/notice.php?BOARD_CODE=notice&CURRENT_PAGE=8' OnFocus='this.blur();'>8</a></span><a href='/community/notice.php?BOARD_CODE=notice&CURRENT_PAGE=8' OnFocus='this.blur();' class='nextEnd'><img src='/img/page/nextEnd01.gif'></a></div></div>
+ </div>
+</div>
+<iframe name='hidden_frame' width='500' height='500' style="display:none;"></iframe>
+<iframe name='BoardProcessFrame' width='500' height='500' style='display:none'></iframe>
+ </div>
+ </div> 
+</div> <footer> 
+ <div class="top">
+ <div class="inner">
+ <ul>
+ <li><a href="https://www.kw.ac.kr/ko/info/privacy.jsp">개인정보처리방침</a></li>
+ </ul>
+ </div>
+ </div>
+ <div class="bottom">
+ <div class="inner">
+ <h1><img src="/img/mainlogo02.png" alt="광운대 전자정보공과대학"></h1>
+ <div class="bottom01">
+ <div class="bottom02">
+ <address>서울시 노원구 광운로 20(월계동 447-1) 광운대학교(01897) </address>
+ <span class="boundary">|</span>
+ <p>대표전화 02.940.5101</p>
+ <span class="boundary">|</span>
+ <p>팩스번호 02.940.8174</p>
+ </div>
+ <p>COPYRIGHT©KWANGWOON UNIVERSITY. ALL RIGHTS RESERVED</p>
+ </div>
+ </div>
+ <div>
+ </footer>
+ </body>
+</html>
