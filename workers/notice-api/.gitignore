@@ -7,7 +7,7 @@ build/
 .DS_Store
 local.properties
 
-# 비밀과 런타임 상태 (PLAN.md 「배포」)
+# 비밀과 런타임 상태 (docs/ARCHITECTURE.md 「운영」)
 .env
 .env.*
 *service-account*.json

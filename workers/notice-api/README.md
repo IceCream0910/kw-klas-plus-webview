@@ -5,7 +5,7 @@
 API 명세는 [`src/main/resources/openapi.yaml`](src/main/resources/openapi.yaml)(OpenAPI 3.1)에 있습니다. `API_DOCS=true`로 실행하면 `/docs`에서 Swagger UI로 볼 수 있습니다.
 
 - 기능 제안: [IceCream0910/kw-klas-plus#133](https://github.com/IceCream0910/kw-klas-plus/issues/133)
-- 설계와 결정: [`PLAN.md`](PLAN.md)
+- 구조와 설계 결정, 남은 일: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - 작업 규칙: [`AGENTS.md`](AGENTS.md)
 
 ## 요구 사항
@@ -25,7 +25,7 @@ API 명세는 [`src/main/resources/openapi.yaml`](src/main/resources/openapi.yam
 
 ## 설정
 
-환경변수로 설정합니다. 자세한 내용은 [`PLAN.md`의 설정](PLAN.md#설정)을 봅니다.
+환경변수로 설정합니다. `DRY_RUN`, `QUIET_HOURS`, `API_DOCS`는 `true`나 `false`가 아니면 시작하지 않습니다.
 
 | 환경변수 | 기본값 |
 |---|---|

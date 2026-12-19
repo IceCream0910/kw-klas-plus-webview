@@ -1,11 +1,11 @@
 # kw-klas-plus-notice 작업 규칙
 
-광운대학교 공지를 조회해 새 글을 FCM 토픽으로 보내는 서버입니다. 설계와 결정은 `PLAN.md`가 기준입니다.
+광운대학교 공지를 조회해 새 글을 FCM 토픽으로 보내는 서버입니다. 구조와 설계 결정은 `docs/ARCHITECTURE.md`가 기준입니다.
 
 ## 작업 전
 
-- `PLAN.md`의 동작 규칙, 게시판 목록, 단계, 정할 것을 확인합니다.
-- 결정이 바뀌거나 새로 정해지면 코드와 함께 `PLAN.md`를 갱신합니다. 「정할 것」에 있는 항목은 임의로 확정하지 않고 사용자에게 묻습니다.
+- `docs/ARCHITECTURE.md`의 동작 규칙과 「남은 일과 정할 것」을 확인합니다. 게시판 목록과 주소는 `config/boards.json`에 있습니다.
+- 결정이 바뀌거나 새로 정해지면 코드와 함께 `docs/ARCHITECTURE.md`를 갱신합니다. 「정할 것」에 있는 항목은 임의로 확정하지 않고 사용자에게 묻습니다. 「아직 합의하지 않은 설계」를 바꿀 때도 사용자에게 알립니다.
 - 기능 배경은 [IceCream0910/kw-klas-plus#133](https://github.com/IceCream0910/kw-klas-plus/issues/133)에 있습니다.
 
 ## 학교 서버
@@ -18,7 +18,7 @@
 ## 발송과 계약
 
 - `DRY_RUN`의 기본값은 `true`입니다. 실제 발송 경로를 기본으로 켜지 않습니다.
-- 토픽 이름, payload 필드(`v`), 알림 탭 동작은 kw-klas-plus 앱과의 계약입니다. 바꿀 때는 `PLAN.md`에 적고 사용자에게 알립니다. kw-klas-plus의 `docs/ARCHITECTURE.md`와 ADR도 함께 바뀌어야 합니다.
+- 토픽 이름, payload 필드(`v`), 알림 탭 동작은 kw-klas-plus 앱과의 계약입니다. 바꿀 때는 이 저장소의 `docs/ARCHITECTURE.md`에 적고 사용자에게 알립니다. kw-klas-plus의 `docs/ARCHITECTURE.md`와 ADR도 함께 바뀌어야 합니다.
 - 중복 발송은 허용하고 누락은 허용하지 않는다는 원칙을 지킵니다.
 
 ## 보안
