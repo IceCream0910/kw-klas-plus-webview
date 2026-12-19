@@ -293,6 +293,81 @@ class CollectRunnerTest {
     }
 
     @Test
+    fun `DB에 없는 옛 글이 수정되어 목록에 오면 수정 토픽으로 알리고 수정일도 오래된 글은 저장만 한다`() {
+        baseline()
+        forget("kw", "53681", "52442")
+        logs.clear()
+        run()
+        val message = sender.sent.single()
+        assertEquals("notice-kw-general-updated", message.target)
+        assertEquals("일반 공지 수정", message.title)
+        assertEquals("updated", message.data["event"])
+        assertEquals("53681", message.data["noticeId"])
+        assertTrue("53681" in stored("kw") && "52442" in stored("kw"))
+        assertEquals(1, db.read { stats.snapshot(it) }.sentUpdated)
+        assertTrue(logs.any { "작성일 가드" in it && "52442" in it && "수정일 2026-12-07" in it }, "$logs")
+
+        run()
+        assertEquals(1, sender.sent.size)
+    }
+
+    private fun kwPage(vararg rows: String) = FetchResult.Success(
+        "<div class=\"board-list-box\"><ul>" + rows.joinToString("") + "</ul></div>",
+    )
+
+    private fun kwRow(id: String, category: String, title: String, posted: String, modified: String) =
+        "<li class=\"\"><div class=\"board-text\"><a href=\"/ko/life/notice.jsp?BoardMode=view&DUID=$id\">" +
+            "<strong class='category'>[$category]</strong> $title</a>" +
+            "<p class=\"info\">작성일 $posted | 수정일 $modified | 담당</p></div></li>"
+
+    @Test
+    fun `보관 기간이 지나 지워진 글이 수정되어 다시 나오면 수정 알림이 간다`() {
+        baseline()
+        val old = Notice(
+            "kw",
+            "40000",
+            "옛 공지",
+            "https://www.kw.ac.kr/ko/life/notice.jsp?BoardMode=view&DUID=40000",
+            LocalDate.of(2025, 1, 2),
+            isPinned = false,
+            category = "일반",
+            modifiedAt = LocalDate.of(2025, 1, 2),
+        )
+        db.transaction { notices.upsert(it, listOf(old), clock.now.minus(Duration.ofDays(400))) }
+        clock.now = kst(2026, 12, 14, 12, 0)
+        run()
+        assertTrue("40000" !in stored("kw"))
+
+        http.routes[config.board("kw").pageUrl(1)] = kwPage(
+            kwRow("40000", "일반", "옛 공지", "2025-01-02", "2026-12-14"),
+            kwRow("53845", "일반", "본 글", "2026-12-11", "2026-12-11"),
+        )
+        run()
+        assertEquals(listOf("notice-kw-general-updated"), sender.sent.map { it.target })
+        assertEquals("40000", sender.sent.single().data["noticeId"])
+    }
+
+    @Test
+    fun `backfill이 증분 수집보다 먼저 읽은 수정된 옛 글은 저장하지 않고 다음 증분 수집에서 알린다`() {
+        backfillPagesPerRun = 5
+        val kw = config.board("kw")
+        val general = kw.categoryByName("일반")!!
+        http.routes[kw.pageUrl(1, general)] = kwPage(kwRow("99001", "일반", "고친 옛 공지", "2026-11-01", "2026-12-13"))
+        run(allDue = false)
+        assertTrue("99001" !in stored("kw"))
+        assertEquals(emptyList(), sender.sent)
+
+        http.routes[kw.pageUrl(1)] = kwPage(
+            kwRow("99001", "일반", "고친 옛 공지", "2026-11-01", "2026-12-13"),
+            kwRow("53845", "일반", "본 글", "2026-12-11", "2026-12-11"),
+        )
+        clock.now = clock.now.plusSeconds(10 * 60)
+        run(allDue = false)
+        assertEquals(listOf("notice-kw-general-updated"), sender.sent.map { it.target })
+        assertTrue("99001" in stored("kw"))
+    }
+
+    @Test
     fun `학과 게시판은 제목이 바뀌어도 DB만 갱신하고 알리지 않는다`() {
         baseline()
         setStored("ce", "3596") { it.copy(title = "옛 제목") }

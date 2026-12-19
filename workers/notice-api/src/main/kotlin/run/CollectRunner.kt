@@ -103,7 +103,10 @@ class CollectRunner(
             }
 
             if (changes.isBaseline) log("${board.boardId}: 기준선 ${changes.toStore.size}건")
-            changes.guarded.forEach { log("${board.boardId}: 작성일 가드 ${it.id} ${it.postedAt} ${it.title} ${it.url}") }
+            changes.guarded.forEach {
+                val modified = it.modifiedAt?.let { date -> " 수정일 $date" }.orEmpty()
+                log("${board.boardId}: 작성일 가드 ${it.id} ${it.postedAt}$modified ${it.title} ${it.url}")
+            }
             val fresh = changes.fresh.mapNotNull { sendable(board, it) }
             fresh.forEach { log("${board.boardId}: 새 글 ${it.id} ${it.postedAt} ${it.title} ${it.url}") }
             freshCount += fresh.size

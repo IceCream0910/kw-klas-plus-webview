@@ -130,6 +130,39 @@ class ChangeDetectorTest {
     }
 
     @Test
+    fun `DB에 없는 글은 작성일이 지났어도 수정일이 3일 안이면 수정 이벤트로 본다`() {
+        val old = today.minusDays(30)
+        val listed = listOf(
+            kw("edited", old, today),
+            kw("edge", old, today.minusDays(3)),
+            kw("stale", old, today.minusDays(4)),
+            kw("new", today.minusDays(1), today),
+            kw("0", old, old),
+        )
+        val result = detector.detect(listed, mapOf("0" to kw("0", old, old)), isBaseline = false, now = now, detectUpdates = true)!!
+        assertEquals(listOf("edited", "edge"), result.updated.map { it.id })
+        assertEquals(listOf("new"), result.fresh.map { it.id })
+        assertEquals(listOf("stale"), result.guarded.map { it.id })
+        assertEquals(listed.map { it.id }, result.toStore.map { it.id })
+    }
+
+    @Test
+    fun `수정 감지를 하지 않는 게시판은 DB에 없는 옛 글을 수정일과 관계없이 가드에 건다`() {
+        val old = today.minusDays(30)
+        val result = detector.detect(listOf(kw("edited", old, today)), known("0"), isBaseline = false, now = now, detectUpdates = false)!!
+        assertEquals(emptyList(), result.updated)
+        assertEquals(listOf("edited"), result.guarded.map { it.id })
+    }
+
+    @Test
+    fun `backfill은 작성일이 지났어도 수정일이 3일 안인 글은 증분 수집에 남긴다`() {
+        val old = today.minusDays(30)
+        val listed = listOf(kw("edited", old, today), kw("edge", old, today.minusDays(3)), kw("stale", old, today.minusDays(4)))
+        val result = detector.backfillable(listed, known = emptySet(), now = now, excludeIds = emptySet())
+        assertEquals(listOf("stale"), result.map { it.id })
+    }
+
+    @Test
     fun `파싱 결과가 0건이면 판정하지 않는다`() {
         assertNull(detector.detect(emptyList(), known("1"), isBaseline = false, now = now))
     }
