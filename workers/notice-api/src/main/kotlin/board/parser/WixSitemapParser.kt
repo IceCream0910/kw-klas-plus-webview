@@ -15,14 +15,16 @@ class WixSitemapParser(private val board: Board) : NoticeParser {
 
     override fun parse(html: String): List<Notice> = Jsoup.parse(html, Parser.xmlParser()).select("url").mapNotNull { entry ->
         val url = entry.selectFirst("loc")?.text()?.trim() ?: return@mapNotNull null
-        val lastmod = entry.selectFirst("lastmod")?.text() ?: return@mapNotNull null
+        // 사이트맵에는 작성일이 없어 lastmod를 둘 다에 넣는다. 작성일은 처음 본 값으로 고정한다(CollectRunner).
+        val lastmod = NoticeDates.parseLastmod(entry.selectFirst("lastmod")?.text() ?: return@mapNotNull null)
         Notice(
             boardId = board.boardId,
             id = url,
             title = titleFromSlug(url),
             url = url,
-            postedAt = NoticeDates.parseLastmod(lastmod),
+            postedAt = lastmod,
             isPinned = false,
+            modifiedAt = lastmod,
         )
     }
 

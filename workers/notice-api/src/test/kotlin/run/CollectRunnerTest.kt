@@ -762,6 +762,24 @@ class CollectRunnerTest {
     }
 
     @Test
+    fun `미디어커뮤니케이션학부는 처음 본 lastmod를 작성일로 유지하고 바뀐 lastmod는 수정일로 저장한다`() {
+        clock.now = kst(2026, 12, 3, 12, 0)
+        baseline()
+        forget("kwmedia", kwmediaFirst)
+        run()
+        assertEquals(LocalDate.of(2026, 12, 2), storedNotice("kwmedia", kwmediaFirst).postedAt)
+        assertEquals(LocalDate.of(2026, 12, 2), storedNotice("kwmedia", kwmediaFirst).modifiedAt)
+
+        setStored("kwmedia", kwmediaFirst) { it.copy(postedAt = LocalDate.of(2026, 11, 25), modifiedAt = LocalDate.of(2026, 11, 25)) }
+        run()
+        val stored = storedNotice("kwmedia", kwmediaFirst)
+        assertEquals(LocalDate.of(2026, 11, 25), stored.postedAt)
+        assertEquals(LocalDate.of(2026, 12, 2), stored.modifiedAt)
+        assertEquals("[미디어] 2027학년도 1학기 프론티어장학금 신청 안내", stored.title)
+        assertEquals(1, sender.sent.size)
+    }
+
+    @Test
     fun `보관 기간이 지난 글을 하루 한 번 지운다`() {
         val old = Notice("ce", "old", "옛 글", "https://ce.kw.ac.kr/old", LocalDate.of(2025, 1, 1), isPinned = false)
         db.transaction { notices.upsert(it, listOf(old), clock.now.minus(Duration.ofDays(400))) }

@@ -36,7 +36,7 @@ class WixSitemapParserTest {
     }
 
     @Test
-    fun `글 사이트맵에서 상세 주소를 ID로, lastmod를 날짜로 읽는다`() {
+    fun `글 사이트맵에서 상세 주소를 ID로, lastmod를 작성일과 수정일로 읽는다`() {
         val notices = parser.parse(Fixtures.read("kwmedia/notices-sitemap.xml"))
         assertEquals(86, notices.size)
         assertEquals(86, notices.map { it.id }.toSet().size)
@@ -44,6 +44,7 @@ class WixSitemapParserTest {
         assertEquals(firstUrl, first.id)
         assertEquals(firstUrl, first.url)
         assertEquals(LocalDate.of(2026, 12, 2), first.postedAt)
+        assertEquals(LocalDate.of(2026, 12, 2), first.modifiedAt)
         assertEquals(false, first.isPinned)
         assertTrue(notices.any { "&apos;" !in it.id && "'" in it.id })
     }

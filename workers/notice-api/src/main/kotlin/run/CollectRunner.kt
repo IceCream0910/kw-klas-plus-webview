@@ -115,7 +115,7 @@ class CollectRunner(
             updatedCount += updated.size
 
             val titled = fresh.associateBy { it.id }
-            val toStore = changes.toStore.map { notice -> titled[notice.id] ?: keepFetchedTitle(board, notice, known[notice.id]) }
+            val toStore = changes.toStore.map { notice -> titled[notice.id] ?: keepStoredFields(board, notice, known[notice.id]) }
             db.transaction { conn ->
                 notices.upsert(conn, toStore, now)
                 // 고정 글은 일반 글보다 앞에 나오므로, 읽은 페이지에 일반 글이 있어야 고정 글을 모두 본 것이다.
@@ -205,9 +205,10 @@ class CollectRunner(
     private fun storedNotices(board: Board, ids: List<String>): Map<String, Notice> =
         db.read { notices.find(it, board.boardId, ids) }.mapValues { it.value.notice }
 
-    // 미디어커뮤니케이션학부는 목록(사이트맵)에 제목이 없어 새 글일 때 상세 페이지에서 읽은 제목을 계속 쓴다.
-    private fun keepFetchedTitle(board: Board, notice: Notice, stored: Notice?): Notice =
-        if (board.type == BoardType.WIX_SITEMAP && stored != null) notice.copy(title = stored.title) else notice
+    // 미디어커뮤니케이션학부는 목록(사이트맵)에 제목과 작성일이 없다. 새 글일 때 상세 페이지에서 읽은 제목과
+    // 처음 본 lastmod(작성일)를 계속 쓰고, 그 뒤로 바뀌는 lastmod는 수정일로만 둔다.
+    private fun keepStoredFields(board: Board, notice: Notice, stored: Notice?): Notice =
+        if (board.type == BoardType.WIX_SITEMAP && stored != null) notice.copy(title = stored.title, postedAt = stored.postedAt) else notice
 
     private fun removeUnconfiguredBoards() = db.transaction { conn ->
         boards.deleteExcept(conn, boardIds)

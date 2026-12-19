@@ -350,10 +350,11 @@ SQLite, WAL 모드, `PRAGMA user_version`으로 마이그레이션 버전을 관
 | B·B' 유형(`ce`, `cs`, `ic`, `cni`, `aicon`, `chemng`) | 있음 | 없음 | 없음(열: 번호·제목·작성일·조회수) | 없음 | 있음 |
 | 스포츠융합과학과 `sports`(B') | 있음 | 없음 | 없음 | 있음(`clip_icon.png`) | 있음 |
 | 화학과 `chem` | 있음 | 없음 | 있음(`작성자`) | 없음 | 있음 |
-| 미디어커뮤니케이션학부 `kwmedia` | 사이트맵 `lastmod`(수정일) | `lastmod` | 없음 | 없음 | 없음 |
+| 미디어커뮤니케이션학부 `kwmedia` | 처음 본 `lastmod`(고정) | 사이트맵 `lastmod` | 없음 | 없음 | 없음 |
 | 건축학과 `kwuarch` | RSS `pubDate` | 없음 | 없음 | 없음 | 없음 |
 
 - 이 결과에 따라 수정 감지는 전체 공지만 지원합니다(2026-12-16 결정). `kwmedia`는 `lastmod`가 수정일이지만 작성일이 따로 없어 새 글과 수정을 구분하기 어려우므로 수정 알림을 보내지 않습니다.
+- `kwmedia` 작성일(2026-12-19 고침): 처음 본 날의 `lastmod`를 작성일로 저장하고 이후에는 바꾸지 않으며, 매번 바뀌는 `lastmod`는 수정일로 저장합니다. 이전에는 실행마다 `lastmod`로 작성일을 덮어써서 글을 고치면 API의 작성일이 바뀌었고, 수정일은 늘 비어 있었습니다. 새 글은 처음 본 `lastmod`가 게시 시각이라 작성일이 정확하지만, 기준선에서 저장한 글은 기준선 시점의 마지막 수정일이 작성일로 남습니다. 수정일이 생겨도 수정 감지는 전체 공지만 하므로 알림은 바뀌지 않습니다. 상세 페이지에서 실제 작성일을 읽을지와, 제목을 고치면 Wix가 상세 주소(ID)를 바꾸는지는 M7 dry-run에서 확인합니다.
 - A·B 유형의 첨부 표시는 목록에 없습니다(fixture에서 첨부 아이콘을 찾지 못함). 해당 필드는 `null`입니다. `sports`만 제목 칸에 첨부 아이콘이 있어 `true`·`false`로 읽습니다(2026-12-16 M4 구현 때 확인).
 
 ### 경고와 상태 확인 (Discord)
@@ -576,7 +577,7 @@ M0~M3은 알림 전용 설계로 진행했고, 2026-12-15 범위 확장으로 M4
 - [x] `NoticeRepository`: upsert(처음 본 시각·마지막으로 본 시각), 게시판·카테고리별 목록, 커서 페이지네이션, 고정 공지 먼저, `LIKE` 검색(`%`·`_` 이스케이프), 보관 정리 테스트 → 구현
 - [x] `BoardStateRepository`, `OutboxRepository`, `StatsRepository`: 기존 `State`의 수집 상태·backoff·대기열·하루 통계를 테이블로 옮김. 같은 이벤트는 대기열에서 합치고, 실패한 항목은 시도 횟수와 오류를 남김
 - [x] `ChangeDetector`: DB 기반 새 글 판정, 기준선(`boards.baseline_at`이 없을 때), 작성일 가드, aicon 겹침. 학과 글과 겹치는 aicon 글은 aicon 글로 저장하지 않고, 페이지 넘김에서는 아는 글로 봅니다
-- [x] `CollectRunner`: 기존 `NoticeRunner` 시나리오 테스트를 DB 기반으로 옮김. 공지 저장·대기열·수집 상태·통계를 게시판마다 한 트랜잭션으로. `kwmedia`는 새 글 때 읽은 상세 페이지 제목을 계속 유지. 보관 정리는 하루 한 번
+- [x] `CollectRunner`: 기존 `NoticeRunner` 시나리오 테스트를 DB 기반으로 옮김. 공지 저장·대기열·수집 상태·통계를 게시판마다 한 트랜잭션으로. `kwmedia`는 새 글 때 읽은 상세 페이지 제목을 계속 유지(2026-12-19부터 처음 본 `lastmod`인 작성일도 유지). 보관 정리는 하루 한 번
 - [x] API: `/v1/boards`, `/v1/notices`, `/v1/notices/search`, `/health` 테스트 → 구현(Ktor Server 3.5.0, CIO 엔진). 응답 모델을 웹뷰 `kwNotice.js` 필드와 대조. `CORS_ORIGINS`, `Cache-Control`
 - [x] 설정: `RETENTION`, `API_PORT`, `CORS_ORIGINS` 추가, 코드에 남아 있던 `QUIET_HOURS` 기본값 `true`를 PLAN대로 `false`로 고침. `boards.json` 카테고리에 `defaultSubscribed`(일반·학사, 2026-12-17에 학사만으로 바꿈)
 - [x] `state/`, `SeenIds` 제거. last-run 기록은 `LastRunFile`로 분리
